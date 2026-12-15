@@ -1,6 +1,7 @@
 // Minimal viem wiring for BSC testnet (chain 97) + injected wallet.
 import { createPublicClient, createWalletClient, custom, http, defineChain } from 'viem'
 import { CHAIN, PAYROLL_VAULT_ADDRESS, PAYROLL_VAULT_ABI, TOKEN_ADDRESS, TOKEN_ABI } from '../config.js'
+import { ensureBscTestnet } from './switchChain.js'
 
 export const bscTestnet = defineChain({
   id: CHAIN.id,
@@ -21,14 +22,8 @@ export async function connectWallet() {
   const walletClient = createWalletClient({ chain: bscTestnet, transport: custom(window.ethereum) })
   const [address] = await walletClient.requestAddresses()
   const chainId = await walletClient.getChainId()
-  if (chainId !== CHAIN.id) {
-    try {
-      await walletClient.switchChain({ id: CHAIN.id })
-    } catch {
-      await walletClient.addChain({ chain: bscTestnet })
-      await walletClient.switchChain({ id: CHAIN.id })
-    }
-  }
+  // Rabby-safe: switch, on 4902 add chain with full params, switch again.
+  if (chainId !== CHAIN.id) await ensureBscTestnet(window.ethereum)
   return { walletClient, address }
 }
 

@@ -19,7 +19,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
  * for the book; history is your own record on this device).
  */
 export default function TransferPanel({ ctx }) {
-  const { mode, wallet, busy, run, say } = ctx
+  const { mode, wallet, busy, wrongChain, run, say } = ctx
   const cpay = PAYROLL_TOKENS.find((t) => t.id === 'cpay')
   const [to, setTo] = useState('')
   const [amount, setAmount] = useState('')
@@ -93,7 +93,7 @@ export default function TransferPanel({ ctx }) {
               I checked the address — sending {amount || '…'} cPAY to {isAddress(to) ? short(to) : '…'}.
               The amount will not be visible publicly and cannot be reversed.
             </label>
-            <button onClick={confidentialSend} disabled={!!busy} className={`${btnPrimary} min-h-[52px] text-base`}>
+            <button onClick={confidentialSend} disabled={!!busy || wrongChain} className={`${btnPrimary} min-h-[52px] text-base`}>
               {busy === 'transfer' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
               Send cPAY confidentially
             </button>
@@ -143,7 +143,7 @@ export default function TransferPanel({ ctx }) {
               <input type="checkbox" checked={exAck} onChange={(e) => setExAck(e.target.checked)} className="mt-1 h-4 w-4" />
               Network BSC, memo checked, amount public after unwrap, and this is a testnet simulation.
             </label>
-            <button onClick={exchangeSend} disabled={!!busy} className={`${btnPrimary} min-h-[52px] text-base`}>
+            <button onClick={exchangeSend} disabled={!!busy || wrongChain} className={`${btnPrimary} min-h-[52px] text-base`}>
               {busy === 'exchange-transfer' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Landmark className="h-5 w-5" />}
               Send PAY to exchange address
             </button>

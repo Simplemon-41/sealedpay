@@ -30,7 +30,7 @@ const toRaw = (v, dec) => BigInt(Math.round(Number(v) * 10 ** dec))
 const fromRaw = (raw, dec) => Number(raw) / 10 ** dec
 
 export default function SwapPanel({ ctx }) {
-  const { mode, wallet, busy, run, say } = ctx
+  const { mode, wallet, busy, wrongChain, run, say } = ctx
   const [pairId, setPairId] = useState('pay-bnb')
   const [amount, setAmount] = useState('')
   const [slippage, setSlippage] = useState('1')
@@ -158,7 +158,7 @@ export default function SwapPanel({ ctx }) {
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
           <input className={inputCls} type="number" min="0" placeholder="Amount (cPAY)"
             value={unwrapAmt} onChange={(e) => setUnwrapAmt(e.target.value)} />
-          <button onClick={unwrap} disabled={!!busy || !deployed} className={`${btnPrimary} min-h-[48px]`}>
+          <button onClick={unwrap} disabled={!!busy || wrongChain || !deployed} className={`${btnPrimary} min-h-[48px]`}>
             {busy === 'unwrap' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}
             Unwrap to PAY
           </button>
@@ -189,11 +189,11 @@ export default function SwapPanel({ ctx }) {
             <input className={`${inputCls} w-24`} type="number" min="0" max="50" step="0.1"
               value={slippage} onChange={(e) => setSlippage(e.target.value)} />
           </label>
-          <button onClick={swap} disabled={!!busy || !deployed} className={`${btnPrimary} min-h-[52px] text-base`}>
+          <button onClick={swap} disabled={!!busy || wrongChain || !deployed} className={`${btnPrimary} min-h-[52px] text-base`}>
             {busy === 'swap' ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowDownUp className="h-5 w-5" />}
             Swap {pair.label}
           </button>
-          <button onClick={usdtFaucet} disabled={!!busy || !deployed} className={btnGhost}>
+          <button onClick={usdtFaucet} disabled={!!busy || wrongChain || !deployed} className={btnGhost}>
             <Fuel className="h-4 w-4" /> Claim demo USDT faucet
           </button>
           <p className="flex items-start gap-2 text-xs text-slate-500">

@@ -349,7 +349,10 @@ export default function App() {
     : live.auditor && wallet.address.toLowerCase() === live.auditor.toLowerCase() ? 'AUDITOR'
     : (live.roster ?? []).some((a) => a.toLowerCase() === wallet.address.toLowerCase()) ? 'EMPLOYEE' : null
 
-  const ctx = { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, gaslessPayload, say, run }
+  // Wrong chain: every live transaction button locks (panels disable on
+  // busy) with the banner in WalletButton explaining why. Demo stays usable.
+  const wrongChain = isConnected && connectedChainId !== CHAIN.id
+  const ctx = { mode, demo, roster, forms, setF, actions, busy: busy || (mode === 'live' && wrongChain ? 'wrong-chain' : ''), wrongChain, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, gaslessPayload, say, run }
 
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
@@ -380,7 +383,7 @@ export default function App() {
               <WalletButton roleBadge={roleBadge} onNotice={say} />
             </div>
         </>} />
-        <LandingTop faucet={{ connected: !!wallet, busy: busy === 'faucet', onClaim: () => { setMode('live'); setTokenId('cpay'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }); actions.claimFaucet() } }} />
+        <LandingTop faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }); actions.claimFaucet() } }} />
 
         <div id="app" className="mt-16 scroll-mt-6">
           <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">The app</p>
@@ -487,7 +490,7 @@ export default function App() {
             ))}
             {(mode === 'demo' ? demo.runStatus : live?.runStatus) === 'Rejected' && <span className="rounded-full bg-red-500 px-2.5 py-1 font-mono text-xs font-bold text-white">Rejected</span>}
             {(mode === 'demo' ? demo.runStatus : live?.runStatus) === 'PendingVerification' && (
-              <button onClick={actions.finalizeRun} disabled={!!busy} className={btnPrimary}>Finalize with verified sum-check proof</button>
+              <button onClick={actions.finalizeRun} disabled={!!busy || (mode === 'live' && wrongChain)} className={btnPrimary}>Finalize with verified sum-check proof</button>
             )}
             <span className="text-slate-500">Claim only while Active.</span>
           </div>

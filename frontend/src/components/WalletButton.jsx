@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  useBalance, useConnect, useConnectors, useConnection, useDisconnect, useSwitchChain,
+  useBalance, useConnect, useConnectors, useConnection, useDisconnect,
 } from 'wagmi'
 import { formatEther } from 'viem'
 import { AlertTriangle, CheckCircle2, Loader2, LogOut, QrCode, Smartphone, Wallet, X } from 'lucide-react'
 import { CHAIN } from '../config.js'
 import { hasWalletConnect } from '../lib/wagmi.js'
+import { claimAutoSwitch, ensureBscTestnet, resetAutoSwitch } from '../lib/switchChain.js'
 import { btn, btnGhost, btnPrimary, short } from './ui.jsx'
 
 const isMobile = () =>
@@ -25,7 +26,8 @@ export default function WalletButton({ roleBadge, onNotice }) {
   const connectors = useConnectors()
   const { mutateAsync: connectAsync, isPending: connecting, variables } = useConnect()
   const { mutate: disconnect } = useDisconnect()
-  const { mutateAsync: switchChainAsync, isPending: switching } = useSwitchChain()
+  const [switching, setSwitching] = useState(false)
+  const switchingRef = useRef(false)
   const { data: balance } = useBalance({
     address, chainId: CHAIN.id, query: { enabled: Boolean(address) && chainId === CHAIN.id },
   })
@@ -40,24 +42,63 @@ export default function WalletButton({ roleBadge, onNotice }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // Switch via the raw EIP-1193 provider so Rabby gets the add-chain
+  // fallback (4902 -> wallet_addEthereumChain -> switch again).
+  async function switchToBsc(conn = connector) {
+    if (switchingRef.current) return false
+    switchingRef.current = true
+    setSwitching(true)
+    try {
+      const provider = await conn?.getProvider()
+      await ensureBscTestnet(provider)
+      onNotice?.('ok', 'Sudah pindah ke BSC testnet (chain 97). Testnet saja — tanpa dana nyata.')
+      return true
+    } catch (e) {
+      onNotice?.('error', e.shortMessage || e.message || 'Gagal pindah jaringan.')
+      return false
+    } finally {
+      switchingRef.current = false
+      setSwitching(false)
+    }
+  }
+
   async function pick(c) {
     try {
-      const res = await connectAsync({ connector: c, chainId: CHAIN.id })
+      // Connect WITHOUT forcing chain 97: Rabby rejects the switch for a
+      // chain it does not know yet, which used to fail the whole connect.
+      const res = await connectAsync({ connector: c })
       setOpen(false)
-      onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
+      if (res.chainId === CHAIN.id) {
+        onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
+      } else {
+        onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} — pindah otomatis ke BSC testnet…`)
+        // Auto-switch once; claim the slot so the effect below does not
+        // fire a second prompt for the same connection.
+        if (claimAutoSwitch(`${res.accounts[0]}:${c.uid}`)) await switchToBsc(c)
+      }
     } catch (e) {
       onNotice?.('error', e.shortMessage || e.message || 'Connection rejected.')
     }
   }
 
   async function fixChain() {
-    try {
-      await switchChainAsync({ chainId: CHAIN.id }) // adds the chain if missing
-      onNotice?.('ok', 'Switched to BSC testnet (chain 97).')
-    } catch (e) {
-      onNotice?.('error', e.shortMessage || e.message || 'Could not switch network.')
-    }
+    await switchToBsc()
   }
+
+  // Auto-switch once when a wallet (re)connects on the wrong chain —
+  // injected/Rabby/MetaMask/Trust/Binance and WalletConnect alike.
+  // Rejection does not loop; the banner below stays for a manual retry.
+  useEffect(() => {
+    if (!isConnected || !wrongChain || !address || !connector) return
+    if (!claimAutoSwitch(`${address}:${connector.uid}`)) return
+    switchToBsc(connector)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConnected, wrongChain, address, connector])
+
+  // A fresh connection may auto-switch again.
+  useEffect(() => {
+    if (!isConnected && address && connector) resetAutoSwitch(`${address}:${connector.uid}`)
+  }, [isConnected, address, connector])
 
   // EIP-6963 discovered wallets carry their own name/icon; the plain injected
   // connector is the in-app-browser / generic fallback.
@@ -85,7 +126,7 @@ export default function WalletButton({ roleBadge, onNotice }) {
           {wrongChain && (
             <button onClick={fixChain} disabled={switching} className={btnPrimary}>
               {switching ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
-              Switch to BSC testnet
+              Pindah ke BSC Testnet
             </button>
           )}
           <button onClick={() => disconnect()} className={btnGhost} aria-label="Disconnect wallet">
@@ -96,6 +137,21 @@ export default function WalletButton({ roleBadge, onNotice }) {
         <button onClick={() => setOpen(true)} className={`${btnPrimary} min-h-[48px] px-5`}>
           <Wallet className="h-5 w-5" /> Connect Wallet
         </button>
+      )}
+
+      {wrongChain && (
+        <div role="alert" className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-amber-500/60 bg-amber-950/95 p-4 shadow-2xl backdrop-blur sm:bottom-5">
+          <AlertTriangle className="h-6 w-6 shrink-0 text-amber-300" />
+          <p className="min-w-[220px] flex-1 text-sm text-amber-100">
+            <span className="font-extrabold">Jaringan salah — kamu di chain {chainId}.</span>{' '}
+            SealedPay hanya jalan di BSC testnet (chain 97). Tombol transaksi nonaktif
+            sampai kamu pindah jaringan.
+          </p>
+          <button onClick={fixChain} disabled={switching} className={`${btnPrimary} min-h-[48px] px-5`}>
+            {switching ? <Loader2 className="h-5 w-5 animate-spin" /> : <AlertTriangle className="h-5 w-5" />}
+            Pindah ke BSC Testnet
+          </button>
+        </div>
       )}
 
       <AnimatePresence>
