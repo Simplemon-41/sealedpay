@@ -17,6 +17,7 @@ contracts/broadcast/*/dry-run/
 # Misc
 .DS_Store
 
-# contracts/ is an embedded template clone; excluded until its .git is stripped with owner approval
-contracts/
+
+contracts/broadcast/**/dry-run/
+*.recovery.lock
 .github/

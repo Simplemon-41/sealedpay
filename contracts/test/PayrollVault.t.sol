@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.27;
+
+import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
+import {PayrollVault} from "../src/PayrollVault.sol";
+import {MockConfidentialToken} from "./mocks/MockConfidentialToken.sol";
+import {euint64, euint128, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
+
+/// Demo scenario (also the hackathon demo script): Alice 2,500 + Bob 3,500
+/// = total 6,000 (token base units in tests; on testnet multiply by 1e6).
+contract PayrollVaultTest is TestFhevm {
+    PayrollVault vault;
+    MockConfidentialToken token;
+    address vaultAddress;
+    Account employer;
+    Account alice;
+    Account bob;
+    Account auditor;
+
+    uint64 constant ALICE_SALARY = 2_500;
+    uint64 constant BOB_SALARY = 3_500;
+    uint64 constant TOTAL = ALICE_SALARY + BOB_SALARY; // 6,000
+    uint64 constant EMPLOYER_BALANCE = 1_000_000;
+
+    function setUp() public override {
+        super.setUp();
+        employer = makeAccount("employer");
+        alice = makeAccount("alice");
+        bob = makeAccount("bob");
+        auditor = makeAccount("auditor");
+        token = new MockConfidentialToken();
+        vm.prank(employer.addr);
+        vault = new PayrollVault(address(token));
+        vaultAddress = address(vault);
+        // Employer holds confidential tokens and authorizes the vault as
+        // operator (on BSC testnet: mint USDCMock -> wrap -> setOperator).
+        token.mint(employer.addr, EMPLOYER_BALANCE);
+        vm.startPrank(employer.addr);
+        token.setOperator(vaultAddress, uint48(block.timestamp + 1 days));
+        address[] memory employees = new address[](2);
+        employees[0] = alice.addr;
+        employees[1] = bob.addr;
+        vault.addEmployees(employees);
+        vm.stopPrank();
+    }
+
+    // ---- helpers ------------------------------------------------------------
+
+    function _setSalary(address employee, uint64 amount) internal {
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(amount, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vault.setSalary(employee, enc, proof);
+    }
+
+    function _setupSalaries() internal {
+        _setSalary(alice.addr, ALICE_SALARY);
+        _setSalary(bob.addr, BOB_SALARY);
+    }
+
+    /// createRun + fundRun; returns runId parked in PendingVerification.
+    function _fundRun(uint64 total) internal returns (uint256 runId) {
+        vm.prank(employer.addr);
+        runId = vault.createRun();
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(total, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vault.fundRun(runId, enc, proof);
+    }
+
+    /// Public-decrypt the sum-check boolean and relay proof to finalizeRun,
+    /// exactly like the frontend/relayer does on testnet.
+    function _finalize(uint256 runId) internal returns (bool matches) {
+        bytes memory proof;
+        (matches, proof) = decryptPublicWithSignatures(vault.runMatches(runId));
+        vault.finalizeRun(runId, matches, proof);
+    }
+
+    function _activeRun() internal returns (uint256 runId) {
+        _setupSalaries();
+        runId = _fundRun(TOTAL);
+        assertTrue(_finalize(runId));
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Active));
+    }
+
+    function _tokenBalance(address who, uint256 key) internal returns (uint64) {
+        return decrypt(token.confidentialBalanceOf(who), address(token), key);
+    }
+
+    // ---- ACL / selective disclosure ------------------------------------------
+
+    function test_employeeDecryptsOwnSalaryOnly() public {
+        _setupSalaries();
+        assertEq(decrypt(vault.salaryOf(alice.addr), vaultAddress, alice.key), ALICE_SALARY);
+        assertEq(decrypt(vault.salaryOf(bob.addr), vaultAddress, bob.key), BOB_SALARY);
+        // ACL matrix: salary = vault + that employee only. Not coworker,
+        // not employer, not auditor.
+        assertTrue(vault.canDecryptSalary(alice.addr, alice.addr));
+        assertFalse(vault.canDecryptSalary(alice.addr, bob.addr));
+        assertFalse(vault.canDecryptSalary(bob.addr, alice.addr));
+        assertFalse(vault.canDecryptSalary(alice.addr, employer.addr));
+        assertFalse(vault.canDecryptSalary(alice.addr, auditor.addr));
+    }
+
+    function test_auditorSeesTotalNotSalaries() public {
+        _setupSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 runId = _fundRun(TOTAL);
+        // Auditor decrypts total + funded, never individual salaries.
+        assertEq(decrypt(vault.totalPayroll(), vaultAddress, auditor.key), TOTAL);
+        assertEq(decrypt(vault.runTotal(runId), vaultAddress, auditor.key), TOTAL);
+        assertEq(decrypt(vault.runFunded(runId), vaultAddress, auditor.key), TOTAL);
+        assertTrue(vault.canDecryptTotal(auditor.addr));
+        assertFalse(vault.canDecryptTotal(employer.addr));
+        assertFalse(vault.canDecryptSalary(alice.addr, auditor.addr));
+        assertFalse(vault.canDecryptSalary(bob.addr, auditor.addr));
+        // Sum-check boolean is public by design.
+        assertTrue(decryptPublic(vault.runMatches(runId)));
+    }
+
+    function test_tokenBalanceAclEmployeeOnly() public {
+        uint256 runId = _activeRun();
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertTrue(token.canDecryptBalance(alice.addr, alice.addr));
+        assertFalse(token.canDecryptBalance(alice.addr, bob.addr));
+        assertFalse(token.canDecryptBalance(alice.addr, employer.addr));
+        assertFalse(token.canDecryptBalance(alice.addr, auditor.addr));
+        // Vault escrow balance: nobody outside vault/token can decrypt.
+        assertFalse(token.canDecryptBalance(vaultAddress, employer.addr));
+        assertFalse(token.canDecryptBalance(vaultAddress, alice.addr));
+    }
+
+    // ---- lifecycle happy path --------------------------------------------------
+
+    function test_fundFinalizeClaimEndToEnd() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.PendingVerification));
+        // Claim before Active reverts.
+        vm.prank(alice.addr);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.PendingVerification
+            )
+        );
+        vault.claim(runId);
+
+        assertTrue(_finalize(runId));
+        assertEq(decrypt(vault.claimableOf(runId, alice.addr), vaultAddress, alice.key), ALICE_SALARY);
+        // Funding moved real encrypted tokens employer -> vault.
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE - TOTAL);
+
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertEq(_tokenBalance(alice.addr, alice.key), ALICE_SALARY);
+        assertEq(decrypt(vault.paidOf(alice.addr), vaultAddress, alice.key), ALICE_SALARY);
+        assertEq(decrypt(vault.claimableOf(runId, alice.addr), vaultAddress, alice.key), 0);
+
+        vm.prank(bob.addr);
+        vault.claim(runId);
+        assertEq(_tokenBalance(bob.addr, bob.key), BOB_SALARY);
+        // Everyone claimed -> Completed, open run cleared.
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Completed));
+        assertEq(vault.openRunId(), 0);
+    }
+
+    function test_secondRunAccumulatesTokenBalance() public {
+        uint256 run1 = _activeRun();
+        vm.prank(alice.addr);
+        vault.claim(run1);
+        vm.prank(bob.addr);
+        vault.claim(run1);
+        uint256 run2 = _fundRun(TOTAL);
+        assertTrue(_finalize(run2));
+        vm.prank(alice.addr);
+        vault.claim(run2);
+        assertEq(_tokenBalance(alice.addr, alice.key), 2 * ALICE_SALARY);
+        assertEq(decrypt(vault.paidOf(alice.addr), vaultAddress, alice.key), 2 * ALICE_SALARY);
+    }
+
+    // ---- adversarial -----------------------------------------------------------
+
+    function test_doubleClaimReverts() public {
+        uint256 runId = _activeRun();
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        vm.prank(alice.addr);
+        vm.expectRevert(PayrollVault.AlreadyClaimed.selector);
+        vault.claim(runId);
+    }
+
+    function test_totalMismatchRejectedAndRefunded() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL - 1); // underfunded by 1
+        assertFalse(_finalize(runId));
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Rejected));
+        assertEq(vault.openRunId(), 0);
+        // Full refund, no credits, claim impossible.
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE);
+        vm.prank(alice.addr);
+        vm.expectRevert(
+            abi.encodeWithSelector(PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.Rejected)
+        );
+        vault.claim(runId);
+        // Alice never received tokens: balance handle is uninitialized (zero).
+        assertEq(euint64.unwrap(token.confidentialBalanceOf(alice.addr)), bytes32(0));
+    }
+
+    function test_underfundedEmployerBalanceRejectedAndRefunded() public {
+        // Employer balance below payroll total: ERC-7984 transfer caps,
+        // sum-check fails on actual transferred amount, capped amount refunded.
+        MockConfidentialToken token2 = new MockConfidentialToken();
+        vm.prank(employer.addr);
+        PayrollVault vault2 = new PayrollVault(address(token2));
+        token2.mint(employer.addr, ALICE_SALARY);
+        vm.startPrank(employer.addr);
+        token2.setOperator(address(vault2), uint48(block.timestamp + 1 days));
+        vault2.addEmployee(alice.addr);
+        vault2.addEmployee(bob.addr);
+        vm.stopPrank();
+        (externalEuint64 encA, bytes memory proofA) = encryptUint64(ALICE_SALARY, address(vault2), employer.addr);
+        vm.prank(employer.addr);
+        vault2.setSalary(alice.addr, encA, proofA);
+        (externalEuint64 encB, bytes memory proofB) = encryptUint64(BOB_SALARY, address(vault2), employer.addr);
+        vm.prank(employer.addr);
+        vault2.setSalary(bob.addr, encB, proofB);
+        vm.prank(employer.addr);
+        uint256 runId = vault2.createRun();
+        (externalEuint64 encT, bytes memory proofT) = encryptUint64(TOTAL, address(vault2), employer.addr);
+        vm.prank(employer.addr);
+        vault2.fundRun(runId, encT, proofT);
+        (bool matches, bytes memory proof) = decryptPublicWithSignatures(vault2.runMatches(runId));
+        assertFalse(matches);
+        vault2.finalizeRun(runId, matches, proof);
+        assertEq(uint256(vault2.runState(runId)), uint256(PayrollVault.RunState.Rejected));
+        assertEq(decrypt(token2.confidentialBalanceOf(employer.addr), address(token2), employer.key), ALICE_SALARY);
+    }
+
+    function test_finalizeWithForgedBooleanReverts() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL - 1); // real answer: false
+        (, bytes memory proof) = decryptPublicWithSignatures(vault.runMatches(runId));
+        // Frontend lies and claims match=true with the genuine proof for false.
+        vm.expectRevert();
+        vault.finalizeRun(runId, true, proof);
+        // Garbage proof also reverts; run stays pending.
+        vm.expectRevert();
+        vault.finalizeRun(runId, false, hex"deadbeef");
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.PendingVerification));
+    }
+
+    function test_finalizeReplayReverts() public {
+        uint256 runId = _activeRun();
+        (bool matches, bytes memory proof) = decryptPublicWithSignatures(vault.runMatches(runId));
+        vm.expectRevert(
+            abi.encodeWithSelector(PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.Active)
+        );
+        vault.finalizeRun(runId, matches, proof);
+    }
+
+    function test_salaryFrozenWhileRunPendingOrActive() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL);
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(9_999, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.setSalary(alice.addr, enc, proof);
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.addEmployee(auditor.addr);
+        assertTrue(_finalize(runId));
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.setSalary(alice.addr, enc, proof);
+    }
+
+    function test_duplicateEmployeeReverts() public {
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.AlreadyEmployee.selector);
+        vault.addEmployee(alice.addr);
+        address[] memory dup = new address[](2);
+        dup[0] = auditor.addr;
+        dup[1] = auditor.addr;
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.AlreadyEmployee.selector);
+        vault.addEmployees(dup);
+    }
+
+    function test_cancelPendingRefundsAndUnlocks() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL);
+        vm.prank(employer.addr);
+        vault.cancelRun(runId);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Cancelled));
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE);
+        assertEq(vault.openRunId(), 0);
+        // Salaries unfrozen, a fresh run can proceed end to end.
+        _setSalary(alice.addr, ALICE_SALARY);
+        uint256 run2 = _fundRun(TOTAL);
+        assertTrue(_finalize(run2));
+    }
+
+    function test_cancelActiveAfterClaimReverts() public {
+        uint256 runId = _activeRun();
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        vm.prank(employer.addr);
+        vm.expectRevert(
+            abi.encodeWithSelector(PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.Active)
+        );
+        vault.cancelRun(runId);
+        // Bob can still claim; run completes normally.
+        vm.prank(bob.addr);
+        vault.claim(runId);
+        assertEq(_tokenBalance(bob.addr, bob.key), BOB_SALARY);
+    }
+
+    function test_cancelActiveBeforeAnyClaimRefunds() public {
+        uint256 runId = _activeRun();
+        vm.prank(employer.addr);
+        vault.cancelRun(runId);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Cancelled));
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE);
+    }
+
+    function test_fundRunWithoutOperatorReverts() public {
+        _setupSalaries();
+        vm.prank(employer.addr);
+        token.setOperator(vaultAddress, uint48(block.timestamp - 1));
+        assertFalse(vault.employerOperatorSet());
+        vm.prank(employer.addr);
+        uint256 runId = vault.createRun();
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(TOTAL, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.OperatorNotSet.selector);
+        vault.fundRun(runId, enc, proof);
+    }
+
+    function test_onlyEmployerManages() public {
+        vm.prank(alice.addr);
+        vm.expectRevert(PayrollVault.NotEmployer.selector);
+        vault.addEmployee(auditor.addr);
+        vm.prank(alice.addr);
+        vm.expectRevert(PayrollVault.NotEmployer.selector);
+        vault.createRun();
+    }
+
+    function test_secondOpenRunReverts() public {
+        _setupSalaries();
+        vm.prank(employer.addr);
+        uint256 runId = vault.createRun();
+        vm.prank(employer.addr);
+        vm.expectRevert(abi.encodeWithSelector(PayrollVault.RunAlreadyOpen.selector, runId));
+        vault.createRun();
+    }
+
+    function test_salaryUpdateKeepsTotalConsistent() public {
+        _setupSalaries();
+        _setSalary(alice.addr, 3_000);
+        uint256 runId = _fundRun(3_000 + BOB_SALARY);
+        assertTrue(_finalize(runId));
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertEq(_tokenBalance(alice.addr, alice.key), 3_000);
+    }
+
+    function test_nonEmployeeCannotClaim() public {
+        uint256 runId = _activeRun();
+        vm.prank(auditor.addr);
+        vm.expectRevert(PayrollVault.NotEmployee.selector);
+        vault.claim(runId);
+    }
+}

@@ -183,7 +183,7 @@ npm run dev        # http://127.0.0.1:5173 — demo mode works with no wallet
 npm run build      # production build (dist/)
 ```
 
-Contract tests (once `contracts/` lands in the repo; Foundry required):
+Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
@@ -214,7 +214,7 @@ forge script script/DeployPayrollVault.s.sol \
 - [x] Frontend employer/employee/auditor, demo + live modes
 - [x] Live E2E run completed onchain (runId 1, Completed) — [E2E_LIVE.md](E2E_LIVE.md)
 - [x] Public repo: https://github.com/Simplemon-41/confidential-payroll-bnb
-- [ ] Contract sources pushed (strip embedded template `.git` first)
+- [x] Contract sources pushed
 - [ ] GitHub Pages demo live + public verification
 - [ ] Workshop Zama 22 Dec 2026 17:00 WIB
 - [ ] X thread, 3-min video, HackQuest submission (select Zama track)
