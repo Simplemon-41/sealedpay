@@ -7,7 +7,11 @@ Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
 - **Demo**: https://simplemon-41.github.io/confidential-payroll-bnb/
-  (GitHub Pages deployment pending final enablement — see Status)
+  (live on GitHub Pages; **WalletConnect is active** with the project's own
+  Reown projectId — QR on laptop, deep link into the wallet app on phone.
+  The demo origin is allowlisted in Reown; allowlist propagation can take
+  up to 6 hours, so if the QR is rejected for domain reasons, retry later
+  or use a browser-extension / in-app wallet meanwhile.)
 - **Code**: https://github.com/Simplemon-41/confidential-payroll-bnb
 - **PayrollVault (BSC testnet, chain 97)**:
   `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea`

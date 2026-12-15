@@ -21,3 +21,43 @@
 body { background: #070d1a; color: #e2e8f0; font-family: var(--font-sans); }
 ::selection { background: #059669; color: #fff; }
 input[type="number"]::-webkit-inner-spin-button { opacity: .3; }
+
+/* Premium hero */
+.hero-shell {
+  background:
+    radial-gradient(900px 480px at 85% -20%, rgba(16,185,129,.28), transparent 60%),
+    radial-gradient(700px 420px at 0% 110%, rgba(34,211,238,.18), transparent 55%),
+    linear-gradient(145deg, #0a1628 0%, #071120 55%, #05140f 100%);
+}
+.hero-grid {
+  position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image:
+    linear-gradient(rgba(148,163,184,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 90% at 50% 0%, black, transparent 75%);
+}
+.hero-orb { position: absolute; border-radius: 9999px; filter: blur(60px); pointer-events: none; }
+.hero-orb-a { width: 340px; height: 340px; right: -80px; top: -140px; background: rgba(16,185,129,.35); }
+.hero-orb-b { width: 280px; height: 280px; left: -100px; bottom: -160px; background: rgba(34,211,238,.28); }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: .4rem;
+  border: 1px solid rgba(52,211,153,.35); background: rgba(16,185,129,.10);
+  color: #6ee7b7; border-radius: 9999px; padding: .35rem .75rem;
+  font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+}
+.hero-badge-cyan { border-color: rgba(34,211,238,.35); background: rgba(34,211,238,.10); color: #67e8f9; }
+.hero-badge-amber { border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.10); color: #fcd34d; }
+.cipher-stream {
+  max-width: 100%;
+  overflow: hidden; white-space: nowrap; border-radius: .75rem;
+  border: 1px solid rgba(52,211,153,.18); background: rgba(6,78,59,.25);
+  padding: .45rem .7rem; font-family: var(--font-mono); font-size: 11px; color: #6ee7b7;
+}
+.cipher-stream span { display: inline-block; animation: cipher-slide 16s linear infinite; }
+@keyframes cipher-slide { from { transform: translateX(0); } to { transform: translateX(-38%); } }
+@media (prefers-reduced-motion: reduce) {
+  .cipher-stream span { animation: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }

@@ -9,6 +9,8 @@ import {
 import { useConnection, useWalletClient } from 'wagmi'
 import { PAYROLL_VAULT_ADDRESS, PAYROLL_TOKENS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
 import WalletButton from './components/WalletButton.jsx'
+import Hero from './components/Hero.jsx'
+import { LandingTop, LandingBottom, SiteFooter } from './components/Landing.jsx'
 import SwapPanel from './features/swap/SwapPanel.jsx'
 import TransferPanel from './features/transfer/TransferPanel.jsx'
 import QuantumPanel from './features/quantum/QuantumPanel.jsx'
@@ -351,47 +353,39 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
       <main className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 sm:pb-8">
-        {/* Header */}
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-emerald-400 uppercase">
-              <ShieldCheck className="h-4 w-4" /> BNB Privacy Hackathon · Zama Track · <Atom className="h-4 w-4" /> Quantum-resistant FHE (lattice/TFHE)
-            </div>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Confidential Payroll
-            </h1>
-            <p className="mt-2 max-w-xl text-slate-400">
-              Salaries encrypted with Zama FHE on BNB Chain. The contract adds and
-              compares ciphertexts it cannot read — each employee decrypts only
-              their own pay, an auditor only the total.
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <div className="flex rounded-xl border border-slate-700 bg-slate-900/80 p-1" role="tablist" aria-label="Mode">
-              <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+        <Hero controls={<>
+            <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1 backdrop-blur" role="tablist" aria-label="Mode">
+              <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
                 <FlaskConical className="h-4 w-4" /> Demo — no wallet
               </button>
-              <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+              <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
                 <Radio className="h-4 w-4" /> Live · BSC testnet
               </button>
             </div>
-            <WalletButton roleBadge={roleBadge} onNotice={say} />
-            {mode === 'live' && (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="font-bold tracking-wider uppercase">Salary token</span>
-                <div className="flex rounded-xl border border-slate-700 bg-slate-900/80 p-1" role="tablist" aria-label="Salary token">
-                  {PAYROLL_TOKENS.map((t) => (
-                    <button role="tab" aria-selected={tokenId === t.id} key={t.id} onClick={() => { setTokenId(t.id); setLive(null) }}
-                      className={`${btn} ${tokenId === t.id ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
-                      {t.symbol}
-                    </button>
-                  ))}
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+              {mode === 'live' && (
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <span className="font-bold tracking-wider uppercase">Salary token</span>
+                  <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1" role="tablist" aria-label="Salary token">
+                    {PAYROLL_TOKENS.map((t) => (
+                      <button role="tab" aria-selected={tokenId === t.id} key={t.id} onClick={() => { setTokenId(t.id); setLive(null) }}
+                        className={`${btn} ${tokenId === t.id ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+                        {t.symbol}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </header>
+              )}
+              <WalletButton roleBadge={roleBadge} onNotice={say} />
+            </div>
+        </>} />
+        <LandingTop />
 
+        <div id="app" className="mt-16 scroll-mt-6">
+          <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">The app</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Run a confidential payroll</h2>
+          <p className="mt-2 max-w-2xl text-slate-400">Demo mode mirrors the contract locally — no wallet needed. Live mode talks to the real PayrollVault on BSC testnet.</p>
+        </div>
         {/* Honest privacy boundary */}
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
@@ -527,13 +521,8 @@ export default function App() {
           {role === 'company' && <CompanyPanel ctx={ctx} />}
           {role === 'whitepaper' && <WhitepaperPanel />}        </motion.div>
 
-        <footer className="mt-10 border-t border-slate-800 pt-5 text-xs text-slate-500">
-          <p>
-            PayrollVault <a className="font-mono text-slate-300 hover:text-emerald-300" href={`${CHAIN.explorer}/address/${PAYROLL_VAULT_ADDRESS}`} target="_blank" rel="noreferrer">{PAYROLL_VAULT_ADDRESS}</a>{' '}
-            · BSC testnet (chain 97) · Zama Protocol FHE (<span className="font-mono">@fhevm/solidity</span> 0.14.9, relayer SDK input encryption + EIP-712 authorized decryption).
-            Testnet demo — no real funds. Payouts are confidential transfers of Zama cUSDCMock (ERC-7984, underlying USDCMock 6 decimals); amounts and balances stay encrypted, addresses/timing are public.
-          </p>
-        </footer>
+        <LandingBottom onWhitepaper={() => { setRole('whitepaper'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }) }} />
+        <SiteFooter vaultAddress={PAYROLL_VAULT_ADDRESS} explorer={CHAIN.explorer} />
       </main>
       {/* Sticky thumb-reach connect bar on phones */}
       {!isConnected && (

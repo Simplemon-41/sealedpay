@@ -3,16 +3,17 @@
 // provider for in-app wallet browsers on phones, and WalletConnect
 // (QR on laptop, deep link into mobile wallet apps from a phone browser).
 //
-// WalletConnect needs a free Reown projectId owned by the project:
-// set VITE_WALLETCONNECT_PROJECT_ID at build time (cloud.reown.com, free,
-// no card). Without it the WalletConnect option is shown disabled with an
-// explanation — we never ship someone else's projectId.
+// WalletConnect uses the project's own free Reown projectId. A projectId is
+// a public client identifier (not a secret); the production demo value is
+// committed as config below and can be overridden at build time with
+// VITE_WALLETCONNECT_PROJECT_ID. The demo origin is allowlisted in Reown.
 import { createConfig, http } from 'wagmi'
 import { injected } from 'wagmi/connectors/injected'
 import { walletConnect } from 'wagmi/connectors/walletConnect'
 import { bscTestnet } from './chain.js'
 
-export const WALLETCONNECT_PROJECT_ID = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? ''
+export const WALLETCONNECT_PROJECT_ID =
+  import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '4c75b726818c695d44860adafd5c8347'
 export const hasWalletConnect = Boolean(WALLETCONNECT_PROJECT_ID)
 
 const connectors = [injected({ shimDisconnect: true })]

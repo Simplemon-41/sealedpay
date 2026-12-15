@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  ArrowDown, ArrowRight, ArrowLeftRight, Atom, BadgeCheck, BookOpen, Building2,
+  ChevronDown, Coins, Eye, Fuel, Code2, KeyRound, Lock, SearchCheck, Send,
+  ShieldCheck, UserCheck, Users,
+} from 'lucide-react'
+
+function Reveal({ children, delay = 0, className = '' }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div className={className}
+      initial={reduce ? false : { opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </motion.div>
+  )
+}
+
+function SectionHead({ eyebrow, title, sub }) {
+  return (
+    <Reveal className="mx-auto max-w-2xl text-center">
+      <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">{eyebrow}</p>
+      <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{title}</h2>
+      {sub && <p className="mt-3 leading-relaxed text-slate-400">{sub}</p>}
+    </Reveal>
+  )
+}
+
+const FEATURES = [
+  [Lock, 'Encrypted salaries, end to end', 'Every salary is a Zama FHE ciphertext. The contract sums and verifies payroll it cannot read — no plaintext amount ever touches the chain.'],
+  [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
+  [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
+  [ArrowLeftRight, 'Swap & transfer', 'Unwrap cPAY to public PAY and swap to BNB or USDT, or transfer confidentially wallet-to-wallet with the amount hidden.'],
+  [Atom, 'Anti-quantum by design', 'TFHE lattice cryptography from the post-quantum family protects recorded ciphertexts, plus ML-DSA signatures for approvals.'],
+  [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
+]
+
+const STEPS = [
+  [Users, 'Employer funds blind', 'Salaries are encrypted in the browser and funded as one encrypted total. A homomorphic sum-check proves the total matches — without revealing any salary.'],
+  [UserCheck, 'Employee decrypts & claims', 'Each employee reveals only their own pay with an authorized decryption, then claims confidentially — gasless, holding zero tBNB.'],
+  [SearchCheck, 'Auditor verifies the total', 'Selective disclosure: the auditor decrypts the run total only. Individual salaries stay denied by ACL, verified live.'],
+]
+
+export function LandingTop() {
+  return (
+    <>
+      <section aria-label="Features" className="mt-14">
+        <SectionHead eyebrow="Why confidential payroll"
+          title="Payroll the whole internet cannot read"
+          sub="Onchain payroll today leaks every salary to coworkers and competitors. This one keeps amounts encrypted while staying fully verifiable." />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map(([Icon, title, desc], i) => (
+            <Reveal key={title} delay={(i % 3) * 0.08}>
+              <article className="group h-full rounded-3xl border border-slate-800 bg-gradient-to-b from-slate-900/80 to-slate-950/80 p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:shadow-[0_20px_50px_-20px_rgba(16,185,129,0.5)]">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-500/12 text-emerald-300 transition group-hover:scale-110 group-hover:bg-emerald-500/20">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 font-extrabold text-white">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="How it works" className="mt-16">
+        <SectionHead eyebrow="How it works" title="Three roles, one encrypted truth"
+          sub="The same run, seen three ways — and each view is enforced by cryptography, not by trusting a server." />
+        <ol className="relative mt-8 grid gap-4 lg:grid-cols-3">
+          <div aria-hidden="true" className="absolute top-10 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent lg:block" />
+          {STEPS.map(([Icon, title, desc], i) => (
+            <Reveal key={title} delay={i * 0.12}>
+              <li className="relative h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 text-center transition hover:border-cyan-400/40">
+                <span className="relative mx-auto grid h-14 w-14 place-items-center rounded-full border border-emerald-400/30 bg-slate-950 text-emerald-300 shadow-[0_0_30px_rgba(16,185,129,0.35)]">
+                  <Icon className="h-6 w-6" />
+                  <span className="absolute -top-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-emerald-500 text-xs font-extrabold text-white">{i + 1}</span>
+                </span>
+                <h3 className="mt-4 font-extrabold text-white">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
+              </li>
+            </Reveal>
+          ))}
+        </ol>
+        <Reveal className="mt-8 text-center">
+          <a href="#app" className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
+            Try the live app <ArrowDown className="h-5 w-5" />
+          </a>
+          <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
+        </Reveal>
+      </section>
+    </>
+  )
+}
+
+const ALLOC = [
+  ['Treasury payroll', 60, 'bg-emerald-400'],
+  ['Swap liquidity', 15, 'bg-cyan-400'],
+  ['Ecosystem reserve', 20, 'bg-violet-400'],
+  ['Demo faucet', 5, 'bg-amber-400'],
+]
+
+const FAQS = [
+  ['Can anyone see my salary?', 'No. Salaries, claimable balances and token balances are FHE ciphertexts. Only you can decrypt your own pay; the auditor can decrypt the run total only, and that boundary is enforced by the FHE ACL — we verified live that an auditor decrypting an individual salary is denied.'],
+  ['Do employees need BNB for gas?', 'No. Employees sign a claim authorization offchain and the employer sponsors the tBNB gas (meta-transaction). We proved it live: an employee with exactly 0 tBNB claimed 100 cPAY.'],
+  ['What is cPAY?', 'Our ERC-7984 confidential salary token with a fixed supply of 100,000,000, minted once at genesis — there is no mint function after that. It is the token employees receive, never the gas token; gas is always tBNB. Testnet tokens have no monetary value and no return is promised.'],
+  ['How do I cash out to BNB or USDT?', 'Unwrap cPAY 1:1 to public PAY, then swap on the built-in pool to tBNB or USDT, or transfer PAY to an exchange deposit address. The unwrapped amount becomes public; your remaining cPAY balance stays encrypted.'],
+  ['Is it really anti-quantum?', 'The confidentiality layer is: Zama TFHE is lattice-based, from the post-quantum family, so recorded salary ciphertexts do not fall to Shor\'s algorithm. Approvals can be signed with ML-DSA. Wallet keys and BSC consensus are still ECDSA — we state that boundary plainly instead of claiming the whole chain is post-quantum.'],
+  ['Is this mainnet? Are funds real?', 'No — everything runs on BSC testnet (chain 97) for the BNB Privacy Hackathon, Zama track. Demo mode needs no wallet at all; live mode uses testnet tokens only.'],
+]
+
+export function LandingBottom({ onWhitepaper }) {
+  const [openFaq, setOpenFaq] = useState(0)
+  return (
+    <>
+      <section aria-label="cPAY tokenomics" className="mt-16">
+        <SectionHead eyebrow="cPAY tokenomics" title="Fixed supply. No mint. Ever."
+          sub="100,000,000 cPAY minted once at genesis — enough for a mid-size company's payroll for years, in a round number anyone can audit." />
+        <Reveal className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-800 bg-slate-900/60 p-6">
+          <div className="flex h-5 overflow-hidden rounded-full" role="img" aria-label="cPAY allocation: treasury 60 percent, ecosystem reserve 20, swap liquidity 15, demo faucet 5">
+            {ALLOC.map(([label, pct, cls]) => (
+              <div key={label} className={`${cls} transition-all duration-700`} style={{ width: `${pct}%` }} title={`${label} ${pct}%`} />
+            ))}
+          </div>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {ALLOC.map(([label, pct, cls]) => (
+              <li key={label} className="flex items-center gap-2.5 text-sm">
+                <span className={`h-3 w-3 shrink-0 rounded ${cls}`} />
+                <span className="flex-1 text-slate-300">{label}</span>
+                <span className="font-mono font-bold text-white">{pct}%</span>
+                <span className="font-mono text-xs text-slate-500">{pct}M cPAY</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            The demo faucet (10,000 cPAY per address per day) spends from its 5% allocation —
+            it never mints. No yield or return is promised; testnet tokens have no monetary value.
+          </p>
+        </Reveal>
+      </section>
+
+      <section aria-label="Security" className="mt-16">
+        <SectionHead eyebrow="Security" title="Audited like an adversary would"
+          sub="We hunted our own product for the smallest hole before shipping it — every finding proven with a failing test first, then fixed and locked with regression tests." />
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {[
+            [ShieldCheck, '57/57 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters.'],
+            [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
+            [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
+          ].map(([Icon, title, desc], i) => (
+            <Reveal key={title} delay={i * 0.08}>
+              <article className="h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:-translate-y-1 hover:border-emerald-400/40">
+                <Icon className="h-6 w-6 text-emerald-300" />
+                <h3 className="mt-3 font-extrabold text-white">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal className="mt-8 overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-emerald-950/70 via-slate-900/80 to-cyan-950/50 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-300">
+              <BookOpen className="h-7 w-7" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-xl font-extrabold text-white">Read the whitepaper</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                Problem, FHE architecture, ACL matrix, tokenomics, threat model and the road
+                from testnet to mainnet — with every boundary stated honestly.
+              </p>
+            </div>
+            <button onClick={onWhitepaper}
+              className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-white px-6 font-extrabold text-slate-900 transition hover:bg-emerald-100">
+              Open whitepaper <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
+        </Reveal>
+      </section>
+
+      <section aria-label="FAQ" className="mt-16">
+        <SectionHead eyebrow="FAQ" title="Questions, answered plainly" />
+        <div className="mx-auto mt-8 max-w-3xl space-y-3">
+          {FAQS.map(([q, a], i) => (
+            <Reveal key={q} delay={i * 0.04}>
+              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 transition hover:border-slate-600">
+                <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} aria-expanded={openFaq === i}
+                  className="flex min-h-[56px] w-full items-center gap-3 px-5 py-3 text-left font-bold text-slate-100">
+                  <span className="flex-1">{q}</span>
+                  <ChevronDown className={`h-5 w-5 shrink-0 text-emerald-300 transition-transform duration-300 ${openFaq === i ? 'rotate-180' : ''}`} />
+                </button>
+                {openFaq === i && <p className="px-5 pb-5 text-sm leading-relaxed text-slate-400">{a}</p>}
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
+export function SiteFooter({ vaultAddress, explorer }) {
+  return (
+    <footer className="mt-16 overflow-hidden rounded-[2rem] border border-slate-800 bg-gradient-to-b from-slate-900/80 to-slate-950 p-6 sm:p-8">
+      <div className="grid gap-8 md:grid-cols-[1.3fr_1fr_1fr]">
+        <div>
+          <p className="flex items-center gap-2 text-lg font-extrabold text-white">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300"><Lock className="h-4.5 w-4.5" /></span>
+            Confidential Payroll
+          </p>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-400">
+            Encrypted salaries with selective disclosure — Zama FHE on BNB Chain.
+            Built for the BNB Privacy Hackathon, Zama track.
+          </p>
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300">
+            <BadgeCheck className="h-3.5 w-3.5" /> BSC testnet · no real funds
+          </p>
+        </div>
+        <nav aria-label="Product">
+          <h3 className="text-xs font-extrabold tracking-[0.18em] text-slate-500 uppercase">Product</h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[['#app', 'Launch app'], ['#app', 'Employer'], ['#app', 'Employee'], ['#app', 'Auditor']].map(([href, label], i) => (
+              <li key={label + i}><a href={href} className="text-slate-300 transition hover:text-emerald-300">{label}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Resources">
+          <h3 className="text-xs font-extrabold tracking-[0.18em] text-slate-500 uppercase">Resources</h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-emerald-300"><Code2 className="h-4 w-4" /> GitHub repository</a></li>
+            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb/blob/main/WHITEPAPER.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Whitepaper</a></li>
+            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb/blob/main/SECURITY_AUDIT.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Security audit</a></li>
+            <li><a href={`${explorer}/address/${vaultAddress}`} target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">PayrollVault on explorer</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div className="mt-8 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-800 pt-5 text-xs text-slate-500">
+        <span>PayrollVault <span className="font-mono text-slate-400">{vaultAddress}</span></span>
+        <span>· Zama Protocol FHE · ERC-7984 confidential tokens</span>
+        <span>· Amounts and balances stay encrypted; addresses and timing are public.</span>
+        <span className="ms-auto inline-flex items-center gap-1"><Send className="h-3.5 w-3.5" /> Testnet demo — never send real funds.</span>
+      </div>
+    </footer>
+  )
+}
