@@ -155,9 +155,13 @@ Public: roster addresses, run timing/state, claim events, sum-check boolean.
 Demo mode in the frontend simulates ciphertext handles locally and labels
 them as simulated; live mode talks to the real contracts. The browser-wallet
 live path uses the same SDK config proven by the Node E2E run, but has not
-yet been exercised from a real browser wallet; GitHub Pages cannot set
-COOP/COEP headers, so WASM threading behaviour on the public demo is
-reported as-is after deployment.
+yet been exercised from a real browser wallet. GitHub Pages cannot set
+COOP/COEP headers (verified 16 Dec 2026: no such headers served,
+`crossOriginIsolated === false`, no SharedArrayBuffer), so WASM runs
+single-threaded on the public demo; demo mode is unaffected and verified
+working there (employee decrypt 2,500, auditor total 6,000, no console
+errors). Live-mode SDK encryption from a browser wallet on Pages is
+therefore slower/untested, not blocked by design.
 
 ## Judging criteria mapping (Zama track)
 
@@ -215,6 +219,6 @@ forge script script/DeployPayrollVault.s.sol \
 - [x] Live E2E run completed onchain (runId 1, Completed) — [E2E_LIVE.md](E2E_LIVE.md)
 - [x] Public repo: https://github.com/Simplemon-41/confidential-payroll-bnb
 - [x] Contract sources pushed
-- [ ] GitHub Pages demo live + public verification
+- [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [ ] Workshop Zama 22 Dec 2026 17:00 WIB
 - [ ] X thread, 3-min video, HackQuest submission (select Zama track)

@@ -1,4 +1,4 @@
-# Video demo script (3 minutes) — draft, record after demo URL live
+# Video demo script (3 minutes) — draft, demo URL live — ready to record
 
 0:00–0:25 Problem. Screen: public explorer showing a salary payment.
 "Payroll is the finance flow that cannot run in public. Onchain today,
