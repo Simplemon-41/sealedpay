@@ -6,6 +6,7 @@ import {
   SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
+import AddToWallet from './AddToWallet.jsx'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -158,6 +159,9 @@ export function FaucetGuide({ faucet }) {
           ? 'Wallet connected on BSC testnet — the claim button sends the real claimDemo transaction from your wallet.'
           : 'Connect your wallet first (header button), then the claim button sends the real claimDemo transaction from your wallet.'}
       </p>
+      <Reveal>
+        <AddToWallet />
+      </Reveal>
     </section>
   )
 }
