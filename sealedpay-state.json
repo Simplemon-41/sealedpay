@@ -1,0 +1,90 @@
+{
+  "steps": {
+    "requestFundFaucet": {
+      "txHash": "0x3ec4ccaae17731a2ece70af39407d1c12798c1cb57d9ddccf8dfaaad75782cf0",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688645,
+      "gasUsed": "591499"
+    },
+    "finalizeFundFaucet": {
+      "txHash": "0xc950321934b77c8b428798d921fe9d65683b94540764bc0d25616e19c3536c79",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688671,
+      "gasUsed": "404041"
+    },
+    "requestUnwrap": {
+      "txHash": "0x29d84e7c61d89ed9eeb4a339b665f9eb98c80103f07b6df27a0c81c31affe57c",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688823,
+      "gasUsed": "547354"
+    },
+    "finalizeUnwrap": {
+      "txHash": "0x7f99b81d24c4e75f6eb4b5a4f73133adebc82cbea82bf9f1f6b500439990b3ae",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688850,
+      "gasUsed": "436192"
+    },
+    "approve-pay-bnb": {
+      "txHash": "0x513d2dc631fcc041ca1008f107c1c663a3b44abc29fa71f73fa5199c7c2fcde3",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688853,
+      "gasUsed": "46179"
+    },
+    "addLiquidityPAYBNB": {
+      "txHash": "0xbade76cff4a38dcca2ab100f8493c17479f8a838ccf92da30b277f052e3c1cc9",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688865,
+      "gasUsed": "104227"
+    },
+    "approve-pay-usdt": {
+      "txHash": "0x2a972771665cba3025c02155a92d1767f43c959653427b4a7e017a15be0bdb21",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688876,
+      "gasUsed": "46179"
+    },
+    "approve-usdt": {
+      "txHash": "0xa4443c230accf3462ca50810865e53d8850abaf0719efbe71525dc0130838b7a",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688887,
+      "gasUsed": "46157"
+    },
+    "addLiquidityPAYUSDT": {
+      "txHash": "0x687631afd19d92b5d66b75a0810468dd362ab18372c5e106c38c21c2ce6b9a37",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688898,
+      "gasUsed": "120446"
+    },
+    "fund-carol-tbnb": {
+      "txHash": "0x7ea71fe59408c83ad5f0c69c2e0cc43f22389d78d6a053aed4f396b9baef246b",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148688901,
+      "gasUsed": "21000"
+    },
+    "carol-claimDemo-10cpay": {
+      "txHash": "0x0310d6a2ddb599fc099676167eb262a7e15124dc26dc077da62a4521af26e095",
+      "from": "0x1F221dd8b556FdD86769Bb0A990A10aD89954f88",
+      "block": 148688912,
+      "gasUsed": "369071"
+    }
+  },
+  "addresses": {
+    "cpay": "0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69",
+    "pay": "0xa550107a8eaA7DF5B68bC1F79E7221689b305214",
+    "vaultCpay": "0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819",
+    "swap": "0x99f7e102489465c99dbcc069E2E2C1F2261aD91F",
+    "usdt": "0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "carol": "0x1F221dd8b556FdD86769Bb0A990A10aD89954f88"
+  },
+  "faucetFundingRequestId": "0x1333a3cf31b6670b1e86ed2cdd1815e242b94c8a25fd5cca1001f3b2644d50e5",
+  "unwrapRequestId": "0xdf2630ffb74be95a6bd7401ea4dc7c9ebad3211f0e7fe908e676663715f066ba",
+  "carolCpayBalanceDecrypted": "10000000",
+  "final": {
+    "faucetRemaining": "4999990000000",
+    "reservePayBnb": "1000000000",
+    "reserveBnb": "1000000000000000",
+    "reservePayUsdt": "1000000000",
+    "reserveUsdt": "1000000000",
+    "employerTbnbWei": "3179120300000000"
+  }
+}

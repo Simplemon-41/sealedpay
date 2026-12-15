@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Atom, BadgeCheck, EyeOff, Fingerprint, Lock, Radio, ShieldCheck } from 'lucide-react'
+import Logo from './Logo.jsx'
 
 function Counter({ to, suffix = '', decimals = 0 }) {
   const reduce = useReducedMotion()
@@ -45,7 +46,12 @@ export default function Hero({ controls }) {
 
       <div className="relative grid min-w-0 items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
-          <motion.div {...fade(reduce)} className="flex flex-wrap gap-2">
+          <motion.div {...fade(reduce)} className="mb-5 flex items-center gap-3">
+            <Logo className="h-11 w-11 drop-shadow-[0_0_18px_rgba(52,211,153,0.55)]" />
+            <span className="text-xl font-extrabold tracking-tight text-white">Sealed<span className="text-emerald-300">Pay</span></span>
+            <span className="hidden text-sm text-slate-400 sm:inline">Confidential payroll on BNB Chain, sealed by FHE</span>
+          </motion.div>
+          <motion.div {...fade(reduce, 0.04)} className="flex flex-wrap gap-2">
             <span className="hero-badge"><ShieldCheck className="h-3.5 w-3.5" /> BNB Privacy Hackathon · Zama Track</span>
             <span className="hero-badge hero-badge-cyan"><Atom className="h-3.5 w-3.5" /> Anti-quantum FHE</span>
             <span className="hero-badge hero-badge-amber"><Radio className="h-3.5 w-3.5" /> BSC testnet · chain 97</span>
@@ -53,13 +59,12 @@ export default function Hero({ controls }) {
 
           <motion.h1 {...fade(reduce, 0.08)}
             className="mt-5 text-[2.65rem] leading-[0.98] font-extrabold tracking-tight text-white sm:text-6xl">
-            Confidential<br />
-            <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Payroll</span>
-            <span className="text-emerald-400">.</span>
+            Sealed<span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Pay</span><span className="text-emerald-400">.</span><br />
+            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Payroll nobody can read.</span>
           </motion.h1>
 
           <motion.p {...fade(reduce, 0.16)} className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Salaries encrypted with Zama FHE on BNB Chain. The contract adds and
+            Confidential payroll on BNB Chain, sealed by FHE. Salaries are encrypted with Zama FHE. The contract adds and
             compares ciphertexts it cannot read — each employee decrypts only
             their own pay, an auditor only the total.
           </motion.p>

@@ -86,12 +86,12 @@ export default function EmployerPanel({ ctx }) {
     {mode === 'live' && tokenOpt.faucet && (
       <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>
         <p className="mb-3 text-sm text-slate-400">
-          Claim 10,000 cPAY from the 5% faucet allocation of the 100,000,000 fixed supply.
+          Claim 10 cPAY from the 5% faucet allocation of the 100,000,000 fixed supply.
           No new mint, 24h cooldown — enough to fund demo payroll runs.
         </p>
         <button onClick={actions.claimFaucet} disabled={!!busy} className={btnPrimary}>
           {busy === 'faucet' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
-          Claim 10,000 cPAY faucet
+          Claim 10 cPAY faucet
         </button>
       </Card>
     )}

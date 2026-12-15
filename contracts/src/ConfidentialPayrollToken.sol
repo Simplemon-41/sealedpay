@@ -6,7 +6,7 @@ import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC7984} from "./IERC7984.sol";
 import {PayrollToken} from "./PayrollToken.sol";
 
-/// @title ConfidentialPayrollToken (cPAY) — ERC-7984 salary token, fixed supply
+/// @title SealedPay cPAY (ConfidentialPayrollToken) — ERC-7984 salary token, fixed supply
 /// @notice Full ERC-7984 confidential fungible token (see IERC7984):
 /// encrypted balances and total supply, time-bounded operators (no
 /// approve/allowance), transfers move min(requested, balance) and return
@@ -24,7 +24,7 @@ import {PayrollToken} from "./PayrollToken.sol";
 /// faucet 5%, ecosystem reserve 20%; on testnet the deployer holds all
 /// allocations except the faucet reserve held by this contract).
 ///
-/// Demo faucet: claimDemo() transfers 10,000 cPAY from a faucet allocation
+/// Demo faucet: claimDemo() transfers 10 cPAY from a faucet allocation
 /// held by this contract, funded by the treasury via requestFundFaucet +
 /// finalizeFundFaucet (a transfer, not a mint), once per 24h per address,
 /// and stops when the allocation is exhausted. Funding is two-step with a
@@ -49,7 +49,7 @@ import {PayrollToken} from "./PayrollToken.sol";
 /// amount at or below your balance.
 contract ConfidentialPayrollToken is ZamaMultiChainConfig, IERC7984 {
     uint64 public constant TOTAL_SUPPLY = 100_000_000_000_000; // 100,000,000 cPAY, 6 decimals
-    uint64 public constant FAUCET_AMOUNT = 10_000_000_000; // 10,000 cPAY, 6 decimals
+    uint64 public constant FAUCET_AMOUNT = 10_000_000; // 10 cPAY, 6 decimals — small drip by design
     uint256 public constant FAUCET_COOLDOWN = 24 hours;
 
     /// @notice Treasury that received the full fixed supply at genesis and
@@ -125,7 +125,7 @@ contract ConfidentialPayrollToken is ZamaMultiChainConfig, IERC7984 {
     // ---- ERC-7984 metadata / views -----------------------------------------
 
     function name() external pure returns (string memory) {
-        return "Confidential Payroll Token";
+        return "SealedPay cPAY";
     }
 
     function symbol() external pure returns (string memory) {
@@ -208,7 +208,7 @@ contract ConfidentialPayrollToken is ZamaMultiChainConfig, IERC7984 {
         emit FaucetFunded(requestId, cleartextAmount);
     }
 
-    /// @notice Claim 10,000 demo cPAY from the faucet allocation. Once per
+    /// @notice Claim 10 demo cPAY from the faucet allocation. Once per
     /// 24h per address; reverts when the allocation is exhausted.
     function claimDemo() external {
         uint256 last = lastFaucetClaimAt[msg.sender];

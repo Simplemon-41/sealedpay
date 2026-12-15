@@ -1,4 +1,4 @@
-# Confidential Payroll — Frontend
+# SealedPay — Frontend
 
 One-page demo, three roles (Employer / Employee / Auditor), two modes:
 

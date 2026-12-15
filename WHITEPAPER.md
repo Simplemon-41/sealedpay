@@ -1,9 +1,11 @@
-# Confidential Payroll on BNB Chain — Whitepaper
+# SealedPay — Confidential payroll on BNB Chain, sealed by FHE
+
+## Whitepaper
 
 **Version 1.0 · 16 December 2026 · BSC testnet (chain 97)**
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain
-Finance). Demo: https://simplemon-41.github.io/confidential-payroll-bnb/ ·
-Code: https://github.com/Simplemon-41/confidential-payroll-bnb
+Finance). Demo: https://simplemon-41.github.io/sealedpay/ ·
+Code: https://github.com/Simplemon-41/sealedpay
 
 This document describes a working testnet system, not a token sale. No
 yield, return, or future value is promised for any token mentioned.
@@ -97,7 +99,7 @@ audit against the allocation table.
 | --- | ---: | ---: | --- |
 | Treasury payroll | 60% | 60,000,000 cPAY | Employer payroll funding |
 | Swap liquidity | 15% | 15,000,000 cPAY | Unwrapped to PAY to seed swap pools |
-| Demo faucet | 5% | 5,000,000 cPAY | 10,000 cPAY per address per 24h on testnet |
+| Demo faucet | 5% | 5,000,000 cPAY | 10 cPAY per address per 24h on testnet |
 | Ecosystem reserve | 20% | 20,000,000 cPAY | Future integrations, audits, grants |
 
 On testnet the deployer/treasury holds all allocations except the faucet
@@ -270,14 +272,14 @@ internal review, not an external audit.
 
 | Contract | Address |
 | --- | --- |
-| ConfidentialPayrollToken (cPAY) | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` |
-| PayrollToken (PAY) | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` |
-| PayrollVault (cPAY, gasless) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` |
+| SealedPay cPAY (ConfidentialPayrollToken) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` |
+| PayrollToken (PAY) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` |
+| PayrollVault (cPAY, gasless) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` |
 | cUSDCMock (Zama official wrapper) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | UsdtMock (USDT) | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
-| SimpleSwap | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` |
+| SimpleSwap | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` |
 | Treasury / employer | `0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF` |
 
 Live end-to-end proofs (real testnet transactions, decrypted values,

@@ -23,9 +23,9 @@ if (hasWalletConnect) {
       projectId: WALLETCONNECT_PROJECT_ID,
       showQrModal: true, // QR on desktop; wallet deep links on mobile
       metadata: {
-        name: 'Confidential Payroll',
+        name: 'SealedPay',
         description: 'Confidential payroll with Zama FHE on BNB Chain testnet',
-        url: 'https://simplemon-41.github.io/confidential-payroll-bnb/',
+        url: 'https://simplemon-41.github.io/sealedpay/',
         icons: [],
       },
     }),

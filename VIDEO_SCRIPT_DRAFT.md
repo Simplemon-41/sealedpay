@@ -2,7 +2,7 @@
 
 0:00–0:25 Problem. Screen: public explorer showing a salary payment.
 "Payroll is the finance flow that cannot run in public. Onchain today,
-every salary leaks. We fixed that with FHE."
+every salary leaks. SealedPay fixes that with FHE."
 
 0:25–0:55 Employer flow. Add two employees, set encrypted salaries,
 fund the run. Point at ciphertexts onchain: "The chain sees handles,
@@ -20,7 +20,7 @@ salaries stay sealed — show the denied decryption attempt.
 operator, roster and timing public by design. Tests and threat model
 in the repo.
 
-2:40–3:00 Close. Demo: https://simplemon-41.github.io/confidential-payroll-bnb/
+2:40–3:00 Close. Demo: https://simplemon-41.github.io/sealedpay/
 PayrollVault BSC testnet: 0x61486F5C6B6e2ff65e55e251E15957C3caA47aea
-Code: https://github.com/Simplemon-41/confidential-payroll-bnb
-Zama track, BNB Privacy Hackathon. "Payroll that verifies without revealing."
+Code: https://github.com/Simplemon-41/sealedpay
+Zama track, BNB Privacy Hackathon. "SealedPay — payroll that verifies without revealing."

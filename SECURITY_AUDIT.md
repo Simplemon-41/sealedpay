@@ -22,7 +22,7 @@ BSC validators, frontend, GitHub Pages hosting.
 counter with the requested amount, but the underlying ERC-7984 transfer
 caps at the treasury balance. Funding more than the treasury holds would
 leave `faucetRemaining` permanently higher than the actual reserve;
-later `claimDemo()` calls would transfer less than 10,000 cPAY (capped)
+later `claimDemo()` calls would transfer less than 10 cPAY (capped)
 while still decrementing the full amount and burning the caller's 24h
 cooldown. Treasury-only and self-inflicted, but an accounting invariant
 (`faucetRemaining == reserve`) must hold by construction, not by trust.
@@ -111,7 +111,7 @@ Regression: `test_zeroOutputSwapReverts`.
   only to the requesting user, relaying is permissionless but cannot
   redirect.
 - **Faucet exhaustion.** `claimDemo` reverts `FaucetExhausted` when the
-  allocation drops below 10,000 cPAY and enforces a 24h per-address
+  allocation drops below 10 cPAY and enforces a 24h per-address
   cooldown (`test_faucetStopsWhenAllocationExhausted`,
   `test_faucetCooldown`). Sybil addresses can each claim — inherent to a
   demo faucet, bounded by the 5M allocation. USDT mock faucet is the

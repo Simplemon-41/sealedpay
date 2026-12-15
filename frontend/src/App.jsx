@@ -304,8 +304,9 @@ export default function App() {
     }),
     claimFaucet: () => run('faucet', async () => {
       const w = requireWallet()
-      const hash = await writeToken(w.walletClient, w.address, 'claimDemo', [], tokenOpt.token)
-      say('ok', `Demo faucet: 10,000 ${tokenOpt.symbol} claimed from the fixed-supply faucet allocation (no new mint).`, `${CHAIN.explorer}/tx/${hash}`)
+      const cpay = PAYROLL_TOKENS.find((t) => t.id === 'cpay')
+      const hash = await writeToken(w.walletClient, w.address, 'claimDemo', [], cpay.token)
+      say('ok', 'Demo faucet: 10 cPAY claimed from the fixed-supply faucet allocation (no new mint). Balance stays encrypted — reveal it in the Employee tab.', `${CHAIN.explorer}/tx/${hash}`)
     }),
     // Gasless sponsored claim: employee signs EIP-712 (no tBNB needed),
     // employer/sponsor submits claimFor and pays the tBNB gas.
@@ -379,11 +380,11 @@ export default function App() {
               <WalletButton roleBadge={roleBadge} onNotice={say} />
             </div>
         </>} />
-        <LandingTop />
+        <LandingTop faucet={{ connected: !!wallet, busy: busy === 'faucet', onClaim: () => { setMode('live'); setTokenId('cpay'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }); actions.claimFaucet() } }} />
 
         <div id="app" className="mt-16 scroll-mt-6">
           <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">The app</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Run a confidential payroll</h2>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Run a SealedPay payroll</h2>
           <p className="mt-2 max-w-2xl text-slate-400">Demo mode mirrors the contract locally — no wallet needed. Live mode talks to the real PayrollVault on BSC testnet.</p>
         </div>
         {/* Honest privacy boundary */}

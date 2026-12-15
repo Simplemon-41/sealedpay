@@ -17,7 +17,8 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
     Account bob;
 
     uint64 constant SUPPLY = 100_000_000_000_000; // 100M cPAY
-    uint64 constant FAUCET = 10_000_000_000; // 10,000 cPAY
+    uint64 constant FAUCET = 10_000_000; // 10 cPAY per claim
+    uint64 constant ALICE_FUNDS = 10_000_000_000; // 10,000 cPAY from treasury
 
     function setUp() public override {
         super.setUp();
@@ -45,6 +46,14 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
         cpay.finalizeFundFaucet(requestId, cleartext, decryptProof);
     }
 
+    /// Treasury pays alice ALICE_FUNDS directly (salary-style), so transfer
+    /// and unwrap tests are not limited by the 10 cPAY faucet drip.
+    function _giveAlice() internal {
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(ALICE_FUNDS, address(cpay), treasury.addr);
+        vm.prank(treasury.addr);
+        cpay.confidentialTransfer(alice.addr, enc, proof);
+    }
+
     function _supplyHandle() internal view returns (bytes32) {
         return euint64.unwrap(cpay.confidentialTotalSupply());
     }
@@ -52,7 +61,7 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
     // ---- fixed supply / metadata ----------------------------------------------
 
     function test_metadataAndInterfaces() public view {
-        assertEq(cpay.name(), "Confidential Payroll Token");
+        assertEq(cpay.name(), "SealedPay cPAY");
         assertEq(cpay.symbol(), "cPAY");
         assertEq(cpay.decimals(), 6);
         assertTrue(cpay.supportsInterface(0x4958f2a4)); // ERC-7984
@@ -168,46 +177,38 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
     // ---- ERC-7984 transfer semantics ----------------------------------------------
 
     function test_transferCapsAtBalanceAndReturnsTransferred() public {
-        _fundFaucet(5_000_000_000_000);
-        vm.prank(alice.addr);
-        cpay.claimDemo(); // alice: 10,000 cPAY
+        _giveAlice(); // alice: 10,000 cPAY
 
         // Request 25,000 > balance: moves exactly the balance (cap).
         (externalEuint64 enc, bytes memory proof) = encryptUint64(25_000_000_000, address(cpay), alice.addr);
         vm.prank(alice.addr);
         euint64 transferred = cpay.confidentialTransfer(bob.addr, enc, proof);
-        assertEq(decrypt(transferred, address(cpay), alice.key), FAUCET);
+        assertEq(decrypt(transferred, address(cpay), alice.key), ALICE_FUNDS);
         assertEq(_balance(alice.addr, alice.key), 0);
-        assertEq(_balance(bob.addr, bob.key), FAUCET);
+        assertEq(_balance(bob.addr, bob.key), ALICE_FUNDS);
     }
 
     function test_confidentialTransferExactAmountBetweenWallets() public {
-        _fundFaucet(5_000_000_000_000);
-        vm.prank(alice.addr);
-        cpay.claimDemo(); // alice: 10,000 cPAY
+        _giveAlice(); // alice: 10,000 cPAY
         // Alice sends bob exactly 25 cPAY, amount encrypted end to end.
         (externalEuint64 enc, bytes memory proof) = encryptUint64(25_000_000, address(cpay), alice.addr);
         vm.prank(alice.addr);
         cpay.confidentialTransfer(bob.addr, enc, proof);
         assertEq(_balance(bob.addr, bob.key), 25_000_000);
-        assertEq(_balance(alice.addr, alice.key), FAUCET - 25_000_000);
+        assertEq(_balance(alice.addr, alice.key), ALICE_FUNDS - 25_000_000);
         // Bob's balance is his alone to decrypt.
         assertFalse(cpay.canDecryptBalance(bob.addr, alice.addr));
     }
 
     function test_balanceAclHolderOnly() public {
-        _fundFaucet(5_000_000_000_000);
-        vm.prank(alice.addr);
-        cpay.claimDemo();
+        _giveAlice();
         assertTrue(cpay.canDecryptBalance(alice.addr, alice.addr));
         assertFalse(cpay.canDecryptBalance(alice.addr, bob.addr));
         assertFalse(cpay.canDecryptBalance(alice.addr, treasury.addr));
     }
 
     function test_operatorTimeBounded() public {
-        _fundFaucet(5_000_000_000_000);
-        vm.prank(alice.addr);
-        cpay.claimDemo();
+        _giveAlice();
 
         // Bob is not alice's operator: transferFrom reverts.
         (externalEuint64 enc, bytes memory proof) = encryptUint64(1_000_000_000, address(cpay), bob.addr);
@@ -240,9 +241,7 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
     // ---- unwrap -------------------------------------------------------------------
 
     function _fundAlice() internal {
-        _fundFaucet(5_000_000_000_000);
-        vm.prank(alice.addr);
-        cpay.claimDemo(); // 10,000 cPAY
+        _giveAlice(); // 10,000 cPAY from treasury
     }
 
     function test_unwrapLocksCpayAndMintsPay() public {
@@ -260,7 +259,7 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
         assertEq(pay.balanceOf(alice.addr), 100_000_000); // 100 PAY
         assertEq(pay.totalSupply(), 100_000_000);
         // Remaining cPAY balance stays encrypted and exact; supply unchanged.
-        assertEq(_balance(alice.addr, alice.key), FAUCET - 100_000_000);
+        assertEq(_balance(alice.addr, alice.key), ALICE_FUNDS - 100_000_000);
         assertEq(_supplyHandle(), supplyBefore);
         (, bool finalized) = cpay.unwrapRequest(requestId);
         assertTrue(finalized);
@@ -310,9 +309,9 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
         vm.prank(alice.addr);
         bytes32 requestId = cpay.requestUnwrap(enc, proof);
         (uint64 cleartext, bytes memory decryptProof) = decryptPublicWithSignatures(cpay.unwrapAmount(requestId));
-        assertEq(cleartext, FAUCET);
+        assertEq(cleartext, ALICE_FUNDS);
         cpay.finalizeUnwrap(requestId, cleartext, decryptProof);
-        assertEq(pay.balanceOf(alice.addr), FAUCET);
+        assertEq(pay.balanceOf(alice.addr), ALICE_FUNDS);
         assertEq(_balance(alice.addr, alice.key), 0);
     }
 }

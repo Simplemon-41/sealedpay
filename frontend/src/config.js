@@ -104,9 +104,9 @@ export const ZAMA_BSC_TESTNET_CONFIG = {
 // Addresses filled after the cPAY deployment (see README).
 export const PAYROLL_TOKENS = [
   {
-    id: 'cpay', symbol: 'cPAY', name: 'Confidential Payroll Token (ours)',
-    token: '0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5',
-    vault: '0x841eb21E25c5F5f39F005647147097f21cF15bdB',
+    id: 'cpay', symbol: 'cPAY', name: 'SealedPay cPAY (ours)',
+    token: '0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69',
+    vault: '0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819',
     faucet: true, gasless: true,
   },
   {
@@ -121,9 +121,9 @@ export const PAYROLL_TOKENS = [
 // Filled after deployment. Unwrapping makes ONLY the swapped amount public;
 // the remaining cPAY balance stays encrypted.
 export const SWAP = {
-  payToken: '0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866',
+  payToken: '0xa550107a8eaA7DF5B68bC1F79E7221689b305214',
   usdtToken: '0x7eaacd8f2b8ff692a8b0ccd96d72de438f87da39',
-  amm: '0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8',
+  amm: '0x99f7e102489465c99dbcc069E2E2C1F2261aD91F',
 }
 
 export const ERC20_ABI = parseAbi([

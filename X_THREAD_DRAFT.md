@@ -3,8 +3,9 @@
 1/ Payroll can't run in public. Every onchain salary payment today leaks
 amounts, raises, and pay bands to coworkers and competitors.
 
-We built confidential payroll on BNB Chain with @zama FHE for the BNB
-Privacy Hackathon. Salaries stay encrypted onchain. 🧵
+We built SealedPay — confidential payroll on BNB Chain, sealed by
+@zama FHE — for the BNB Privacy Hackathon. Salaries stay encrypted
+onchain. 🧵
 
 2/ The contract computes on salaries it cannot see:
 - Sum check: encrypted salary entries must add up to the funded total
@@ -23,8 +24,8 @@ Live proof: full run on BSC testnet, Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock, 
 Amounts never appear in plaintext onchain. We say this in the UI too.
 
 5/ Live on BSC testnet. PayrollVault: 0x61486F5C6B6e2ff65e55e251E15957C3caA47aea
-Demo: https://simplemon-41.github.io/confidential-payroll-bnb/
-Code: https://github.com/Simplemon-41/confidential-payroll-bnb
+Demo: https://simplemon-41.github.io/sealedpay/
+Code: https://github.com/Simplemon-41/sealedpay
 
 Built for the Zama track, BNB Privacy Hackathon. Feedback welcome —
 especially from anyone who has tried to run payroll onchain.

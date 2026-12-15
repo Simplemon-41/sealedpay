@@ -3,7 +3,7 @@ pragma solidity ^0.8.27;
 
 import {ERC20Base} from "./ERC20Base.sol";
 
-/// @title PayrollToken (PAY) — public ERC-20 counterpart of cPAY
+/// @title SealedPay PayrollToken (PAY) — public ERC-20 counterpart of cPAY
 /// @notice PAY is what cPAY unwraps into (1:1, both 6 decimals) so salary
 /// can be swapped on a plain AMM (SimpleSwap: PAY/tBNB, PAY/USDT). PAY
 /// balances and transfers are fully public — that is the honest privacy
@@ -23,7 +23,7 @@ contract PayrollToken is ERC20Base {
     error MinterAlreadySet();
     error NotMinter();
 
-    constructor() ERC20Base("Payroll Token", "PAY") {
+    constructor() ERC20Base("SealedPay Payroll Token", "PAY") {
         deployer = msg.sender;
     }
 

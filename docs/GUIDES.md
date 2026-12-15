@@ -1,6 +1,6 @@
-# Guides — employer, employee, auditor
+# SealedPay guides — employer, employee, auditor
 
-Confidential payroll on BSC testnet (chain 97). Amounts are encrypted
+SealedPay: confidential payroll on BNB Chain, sealed by FHE. BSC testnet (chain 97). Amounts are encrypted
 end to end; this guide is the short operational version. Full design:
 [README](../README.md) · [WHITEPAPER](../WHITEPAPER.md) ·
 [SECURITY_AUDIT](../SECURITY_AUDIT.md) · live proof:
@@ -12,7 +12,7 @@ Both vaults support gasless sponsored claims.
 
 ## Employer
 
-1. **Hold the salary token.** cPAY: claim 10,000 demo cPAY from the
+1. **Hold the salary token.** cPAY: claim 10 demo cPAY from the
    faucet (`claimDemo`, once per 24h) or receive a confidential transfer.
    cUSDCMock: mint USDCMock, approve the wrapper, `wrap`.
 2. **Register the roster** — `addEmployees([...])`. Addresses are public;

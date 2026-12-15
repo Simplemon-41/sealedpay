@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown, ArrowRight, ArrowLeftRight, Atom, BadgeCheck, BookOpen, Building2,
-  ChevronDown, Coins, Eye, Fuel, Code2, KeyRound, Lock, SearchCheck, Send,
-  ShieldCheck, UserCheck, Users,
+  ChevronDown, Coins, ExternalLink, Eye, Fuel, Code2, KeyRound, Loader2, Lock, Radio,
+  SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
+import Logo from './Logo.jsx'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -44,11 +45,11 @@ const STEPS = [
   [SearchCheck, 'Auditor verifies the total', 'Selective disclosure: the auditor decrypts the run total only. Individual salaries stay denied by ACL, verified live.'],
 ]
 
-export function LandingTop() {
+export function LandingTop({ faucet }) {
   return (
     <>
       <section aria-label="Features" className="mt-14">
-        <SectionHead eyebrow="Why confidential payroll"
+        <SectionHead eyebrow="Why SealedPay"
           title="Payroll the whole internet cannot read"
           sub="Onchain payroll today leaks every salary to coworkers and competitors. This one keeps amounts encrypted while staying fully verifiable." />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -91,9 +92,76 @@ export function LandingTop() {
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
         </Reveal>
       </section>
+      <FaucetGuide faucet={faucet} />
     </>
   )
 }
+const FAUCET_STEPS = [
+  [Wallet, '1 · Connect your wallet',
+   'Laptop: MetaMask, Rabby, Trust or Binance extension, or scan the WalletConnect QR with your phone. Phone: tap Connect Wallet and pick WalletConnect to open your wallet app, then come back here after approving.'],
+  [Radio, '2 · Switch to BSC testnet (chain 97)',
+   'SealedPay runs on BNB Smart Chain testnet. If your wallet is on another network, the connect button offers a one-tap switch/add-network — approve it in your wallet.'],
+  [Fuel, '3 · Get free tBNB for gas',
+   'Open the zalalena BSC faucet, paste your wallet address, solve the captcha and claim 0.0005 tBNB. One claim per address per hour; a little tBNB covers many testnet transactions. Employees claiming salary do not need tBNB at all — claims are gasless, the employer sponsors.'],
+  [Coins, '4 · Claim 10 cPAY here',
+   'With your wallet connected on BSC testnet, tap the claim button below. 10 cPAY per address every 24 hours, paid from the 5% demo-faucet allocation of the 100,000,000 fixed supply — never newly minted. Your balance arrives encrypted; reveal it yourself in the Employee tab.'],
+  [BadgeCheck, '5 · Try a sealed payroll',
+   'Switch to Live mode, add an employee (your second wallet works), set an encrypted salary, fund the run, then claim from the employee wallet — or stay in Demo mode to see the whole flow with no wallet at all.'],
+]
+
+export function FaucetGuide({ faucet }) {
+  return (
+    <section id="faucet" aria-label="How to claim the faucet" className="mt-16 scroll-mt-6">
+      <SectionHead eyebrow="Try it yourself" title="How to claim the faucet"
+        sub="Free testnet tokens in about two minutes, on phone or laptop. No real funds anywhere in this demo." />
+      <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {FAUCET_STEPS.map(([Icon, title, desc], i) => (
+          <Reveal key={title} delay={(i % 3) * 0.08}>
+            <li className="h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-amber-400/40">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-500/12 text-amber-300">
+                <Icon className="h-5 w-5" />
+              </span>
+              <h3 className="mt-4 font-extrabold text-white">{title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
+              {i === 2 && (
+                <a href="https://faucet.zalalena.com/bsc" target="_blank" rel="noreferrer"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-amber-400/40 px-4 text-sm font-extrabold text-amber-300 transition hover:bg-amber-400/10">
+                  Open tBNB faucet <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
+              {i === 3 && (
+                <button onClick={faucet?.onClaim} disabled={faucet?.busy}
+                  className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 disabled:opacity-60">
+                  {faucet?.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Coins className="h-5 w-5" />}
+                  Claim 10 cPAY faucet
+                </button>
+              )}
+            </li>
+          </Reveal>
+        ))}
+        <Reveal delay={0.16}>
+          <li className="h-full rounded-3xl border border-red-400/30 bg-red-950/30 p-5">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-red-500/12 text-red-300">
+              <ShieldAlert className="h-5 w-5" />
+            </span>
+            <h3 className="mt-4 font-extrabold text-white">Stay safe</h3>
+            <ul className="mt-1.5 list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-slate-300">
+              <li>Testnet only — tBNB and cPAY here have no monetary value. Never send real funds to demo addresses.</li>
+              <li>Never enter your seed phrase or private key on any website, including this one. SealedPay only asks your wallet to sign.</li>
+              <li>Already claimed today? The cPAY faucet cooldown is 24 hours per address; the tBNB faucet allows one claim per hour.</li>
+            </ul>
+          </li>
+        </Reveal>
+      </ol>
+      <p className="mt-4 text-center text-xs text-slate-500">
+        {faucet?.connected
+          ? 'Wallet connected on BSC testnet — the claim button sends the real claimDemo transaction from your wallet.'
+          : 'Connect your wallet first (header button), then the claim button sends the real claimDemo transaction from your wallet.'}
+      </p>
+    </section>
+  )
+}
+
 
 const ALLOC = [
   ['Treasury payroll', 60, 'bg-emerald-400'],
@@ -135,7 +203,7 @@ export function LandingBottom({ onWhitepaper }) {
             ))}
           </ul>
           <p className="mt-4 text-xs leading-relaxed text-slate-500">
-            The demo faucet (10,000 cPAY per address per day) spends from its 5% allocation —
+            The demo faucet (10 cPAY per address per day) spends from its 5% allocation —
             it never mints. No yield or return is promised; testnet tokens have no monetary value.
           </p>
         </Reveal>
@@ -205,13 +273,13 @@ export function SiteFooter({ vaultAddress, explorer }) {
     <footer className="mt-16 overflow-hidden rounded-[2rem] border border-slate-800 bg-gradient-to-b from-slate-900/80 to-slate-950 p-6 sm:p-8">
       <div className="grid gap-8 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
-          <p className="flex items-center gap-2 text-lg font-extrabold text-white">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300"><Lock className="h-4.5 w-4.5" /></span>
-            Confidential Payroll
+          <p className="flex items-center gap-2.5 text-lg font-extrabold text-white">
+            <Logo className="h-9 w-9" />
+            Sealed<span className="-ms-2.5 text-emerald-300">Pay</span>
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-400">
-            Encrypted salaries with selective disclosure — Zama FHE on BNB Chain.
-            Built for the BNB Privacy Hackathon, Zama track.
+            Confidential payroll on BNB Chain, sealed by FHE. Encrypted salaries
+            with selective disclosure — built for the BNB Privacy Hackathon, Zama track.
           </p>
           <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300">
             <BadgeCheck className="h-3.5 w-3.5" /> BSC testnet · no real funds
@@ -220,7 +288,7 @@ export function SiteFooter({ vaultAddress, explorer }) {
         <nav aria-label="Product">
           <h3 className="text-xs font-extrabold tracking-[0.18em] text-slate-500 uppercase">Product</h3>
           <ul className="mt-3 space-y-2 text-sm">
-            {[['#app', 'Launch app'], ['#app', 'Employer'], ['#app', 'Employee'], ['#app', 'Auditor']].map(([href, label], i) => (
+            {[['#app', 'Launch app'], ['#faucet', 'Claim faucet'], ['#app', 'Employer'], ['#app', 'Employee'], ['#app', 'Auditor']].map(([href, label], i) => (
               <li key={label + i}><a href={href} className="text-slate-300 transition hover:text-emerald-300">{label}</a></li>
             ))}
           </ul>
@@ -228,9 +296,9 @@ export function SiteFooter({ vaultAddress, explorer }) {
         <nav aria-label="Resources">
           <h3 className="text-xs font-extrabold tracking-[0.18em] text-slate-500 uppercase">Resources</h3>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-emerald-300"><Code2 className="h-4 w-4" /> GitHub repository</a></li>
-            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb/blob/main/WHITEPAPER.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Whitepaper</a></li>
-            <li><a href="https://github.com/Simplemon-41/confidential-payroll-bnb/blob/main/SECURITY_AUDIT.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Security audit</a></li>
+            <li><a href="https://github.com/Simplemon-41/sealedpay" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-emerald-300"><Code2 className="h-4 w-4" /> GitHub repository</a></li>
+            <li><a href="https://github.com/Simplemon-41/sealedpay/blob/main/WHITEPAPER.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Whitepaper</a></li>
+            <li><a href="https://github.com/Simplemon-41/sealedpay/blob/main/SECURITY_AUDIT.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Security audit</a></li>
             <li><a href={`${explorer}/address/${vaultAddress}`} target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">PayrollVault on explorer</a></li>
           </ul>
         </nav>

@@ -1,18 +1,18 @@
-# Confidential Payroll on BNB Chain — Zama FHE
+# SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-Confidential payroll with selective disclosure on BSC testnet, built for the
+SealedPay is confidential payroll with selective disclosure on BSC testnet, built for the
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 [WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
 Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
-- **Demo**: https://simplemon-41.github.io/confidential-payroll-bnb/
+- **Demo**: https://simplemon-41.github.io/sealedpay/
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
   The demo origin is allowlisted in Reown; allowlist propagation can take
   up to 6 hours, so if the QR is rejected for domain reasons, retry later
   or use a browser-extension / in-app wallet meanwhile.)
-- **Code**: https://github.com/Simplemon-41/confidential-payroll-bnb
+- **Code**: https://github.com/Simplemon-41/sealedpay
 - **PayrollVault (BSC testnet, chain 97)**:
   `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea`
   ([explorer](https://testnet.bscscan.com/address/0x61486F5C6B6e2ff65e55e251E15957C3caA47aea))
@@ -67,7 +67,7 @@ live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
   (20%). On testnet the deployer/treasury
   (`0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF`) holds all allocations
   except the faucet reserve in the token contract. The faucet
-  (`claimDemo`, 10,000 cPAY/address/24h) transfers from that allocation —
+  (`claimDemo`, 10 cPAY/address/24h) transfers from that allocation —
   funded by a two-step KMS-proven treasury transfer, never minted — and
   stops when the allocation is exhausted. No yield or return is promised;
   testnet tokens have no monetary value.
@@ -95,12 +95,21 @@ live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
 
 | Contract | Address |
 | --- | --- |
-| cPAY (fixed supply 100M) | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` |
-| PAY (public ERC-20) | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` |
-| PayrollVault (cPAY, gasless) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` |
+| cPAY — SealedPay cPAY (fixed supply 100M) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` |
+| PAY (public ERC-20) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` |
+| PayrollVault (cPAY, gasless) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 | USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
-| SimpleSwap | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` |
+| SimpleSwap | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` |
+
+SealedPay redeploy note (16 Dec 2026): product renamed to SealedPay and
+the demo faucet drip reduced to **10 cPAY per address per 24h**; because
+`FAUCET_AMOUNT` is a contract constant, the cPAY stack above was
+redeployed (`contracts/script/DeploySealedPay.s.sol`, setup proof in
+`sealedpay-state.json`: faucet funded 5,000,000 cPAY, pools seeded, a
+fresh claim decrypted to exactly 10 cPAY). The superseded token's
+10,000-cPAY faucet path is abandoned — the frontend only points at the
+SealedPay stack.
 
 Live proof: [E2E_LIVE.md](E2E_LIVE.md) (gasless claim with a
 zero-balance employee, confidential transfer between demo wallets,
@@ -258,8 +267,8 @@ therefore slower/untested, not blocked by design.
 ## Clone → test → run locally (no manual configuration)
 
 ```sh
-git clone https://github.com/Simplemon-41/confidential-payroll-bnb
-cd confidential-payroll-bnb/frontend
+git clone https://github.com/Simplemon-41/sealedpay
+cd sealedpay/frontend
 npm ci
 npm run dev        # http://127.0.0.1:5173 — demo mode works with no wallet
 npm run build      # production build (dist/)
@@ -286,12 +295,16 @@ forge script script/DeployPayrollVault.s.sol \
 | Contract | Address | Deploy tx |
 | --- | --- | --- |
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | `0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9` |
-| PAY | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` | `0x5004c86c200d5d615eb129fc36fa91cdda63edcce59eb6825334bdb29c2b1d9d` |
-| cPAY | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` | `0x7d05261675d6587baca1fb71b5bcbb66d0f9758ef8c914d7626201ed60397e52` |
-| PayrollVault (cPAY, gasless) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` | `0x18edb69697f0e35faa37232170734448bccd42c334cfe99fbdecbf3804922500` |
+| PAY (SealedPay redeploy, faucet 10 cPAY) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` | `0x83cfe4fd76860734c1402b13d6a7968ec6ed65b27e14e891c7e0b89b65460224` |
+| PAY (superseded) | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` | `0x5004c86c200d5d615eb129fc36fa91cdda63edcce59eb6825334bdb29c2b1d9d` |
+| cPAY — SealedPay cPAY (faucet 10 cPAY/24h) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` | `0xc5ca696ca50b3df9fdac923ddceb3b55c1fbba846da3008b192115e2dc7cde5f` |
+| cPAY (superseded, faucet was 10,000) | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` | `0x7d05261675d6587baca1fb71b5bcbb66d0f9758ef8c914d7626201ed60397e52` |
+| PayrollVault (cPAY, SealedPay) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` | `0x2199d23b96b95f98e5f32a80017c380e630190694a17b8e79d0101b92bb02a10` |
+| PayrollVault (cPAY, superseded) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` | `0x18edb69697f0e35faa37232170734448bccd42c334cfe99fbdecbf3804922500` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | `0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d` |
 | USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` | `0x8affac0a028c604598599339f11ae5cd88e5a5fb97cc952c8b44741ef9484cf8` |
-| SimpleSwap | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` | `0xe2d5a767d940049a16338170ee41716821ba7b295d2a1f3a2aa62c60d9d7d5c6` |
+| SimpleSwap (SealedPay PAY pools) | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` | `0x8465a2ce47af8095503280e0e81a3b9a04d981a4c4a0383bb1b7f9a6ad0ab95e` |
+| SimpleSwap (superseded) | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` | `0xe2d5a767d940049a16338170ee41716821ba7b295d2a1f3a2aa62c60d9d7d5c6` |
 | PayrollVault v1 (superseded) | `0xda585a47f27819076e2fcf4198ac91f083648496` | `0x9ef5d9e76c5342dad84eae2125d2870430b9e462e9992c79c6b475d8c79d7baa` |
 | FHECounter (smoke) | `0x6Bdc1cf49D32e2d391eeD5Ea9c4F07fB30b295Fe` | `0x46893e9366953b962918a20c4fcdf675da87e6ca9f6e42f7559ca999c1ef33a2` |
 
@@ -303,7 +316,7 @@ forge script script/DeployPayrollVault.s.sol \
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes
 - [x] Live E2E run completed onchain (runId 1, Completed) — [E2E_LIVE.md](E2E_LIVE.md)
-- [x] Public repo: https://github.com/Simplemon-41/confidential-payroll-bnb
+- [x] Public repo: https://github.com/Simplemon-41/sealedpay
 - [x] Contract sources pushed
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [ ] Workshop Zama 22 Dec 2026 17:00 WIB
