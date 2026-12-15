@@ -50,10 +50,13 @@ Mainnet/Sepolia presets. `src/config.js` therefore carries a custom
 `FhevmInstanceConfig` for chain 97, cross-checked against
 `@fhevm/solidity` 0.14.9 `ZamaConfig.sol` and the `@zama-fhe/sdk@3.9.2`
 `bscTestnet` preset (same ACL/KMS addresses, gateway 10901, testnet relayer,
-no API key). Input encryption + decryption are implemented per official docs;
-they have not yet been exercised end-to-end from a real browser wallet against
-the deployed vault (needs the employer wallet + tBNB) — first live run is the
-proof. Bundle is large (~735 kB JS + ~5.4 MB WASM, lazy-loaded on first
+no API key). Input encryption, public decryption with KMS proof, and
+EIP-712 authorized decryption were exercised end-to-end live on BSC testnet
+on 16 Dec 2026 via `scripts/e2e-live.mjs` (Node, same config) — full run
+Completed, see `../E2E_LIVE.md`. The browser-wallet path shares this config
+but has not yet been exercised from a real browser wallet. GitHub Pages
+cannot set COOP/COEP headers; WASM behaviour on the public demo is verified
+and reported after deployment. Bundle is large (~735 kB JS + ~5.4 MB WASM, lazy-loaded on first
 encrypt/decrypt) because the SDK ships TFHE/KMS WASM.
 
 ## Privacy boundary (also stated in UI)

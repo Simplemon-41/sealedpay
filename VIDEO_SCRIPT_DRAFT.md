@@ -13,12 +13,14 @@ the funded total."
 own salary, claims, receives confidential tokens. Try decrypting the
 coworker's entry: denied. "Selective disclosure, enforced by ACL."
 
-1:35–2:10 Auditor flow. Auditor decrypts the run total only; individual
-salaries stay sealed. Toggle public total proof.
+1:35–2:10 Auditor flow. Auditor decrypts the run total only (6,000); individual
+salaries stay sealed — show the denied decryption attempt.
 
 2:10–2:40 Architecture + honesty. FHE sum/balance checks, no trusted
 operator, roster and timing public by design. Tests and threat model
 in the repo.
 
-2:40–3:00 Close. Demo URL, contract address on BSC testnet, Zama track
-BNB Privacy Hackathon. "Payroll that verifies without revealing."
+2:40–3:00 Close. Demo: https://simplemon-41.github.io/confidential-payroll-bnb/
+PayrollVault BSC testnet: 0x61486F5C6B6e2ff65e55e251E15957C3caA47aea
+Code: https://github.com/Simplemon-41/confidential-payroll-bnb
+Zama track, BNB Privacy Hackathon. "Payroll that verifies without revealing."
