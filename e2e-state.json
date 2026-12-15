@@ -1,0 +1,102 @@
+{
+  "steps": {
+    "fund-alice-tbnb": {
+      "txHash": "0x7a9c1a4ae97c4b3d9f9d77fdc938892e7a7a67a8037b1355111ea59ea1323c47",
+      "block": 148662449,
+      "gasUsed": "21000",
+      "gasCostWei": "2100000000000"
+    },
+    "fund-bob-tbnb": {
+      "txHash": "0x3f440f281d899627969d3825b682afe4c8ad048694c9e48c57ceb2f9884a4115",
+      "block": 148662459,
+      "gasUsed": "21000",
+      "gasCostWei": "2100000000000"
+    },
+    "addEmployees": {
+      "txHash": "0x0390a9a93502750f6047b01a2989ae80e875d7265c19f5165e08ba722060f60f",
+      "block": 148662470,
+      "gasUsed": "139138",
+      "gasCostWei": "13913800000000"
+    },
+    "setSalary-alice": {
+      "txHash": "0xd5c62ae521640ecefcaf47fc17b8ccc4f97b0013c296186b4b69dfa2b7f789a0",
+      "block": 148662689,
+      "gasUsed": "423436",
+      "gasCostWei": "42343600000000"
+    },
+    "setSalary-bob": {
+      "txHash": "0x3b1da190d97d0ef0307e33e5090e9f6c5d731fd1c2b10d5ef5b33d47d2fdf7a3",
+      "block": 148662814,
+      "gasUsed": "397995",
+      "gasCostWei": "39799500000000"
+    },
+    "setOperator": {
+      "txHash": "0x8cf1ee3501e613cd20387e2b961a5773a5a90987c377f7b9207af76c3fec7326",
+      "block": 148662825,
+      "gasUsed": "51210",
+      "gasCostWei": "5121000000000"
+    },
+    "createRun": {
+      "txHash": "0xb48a6ff5739cbf35eeff810f8a628f6a68ff183ab4b9e2a2ee8b82551c793749",
+      "block": 148662837,
+      "gasUsed": "74031",
+      "gasCostWei": "7403100000000"
+    },
+    "fundRun": {
+      "txHash": "0x0a2461c3dac3a8788f8e9de13295114d227203b6e3355ddea8102a19e024cb91",
+      "block": 148662964,
+      "gasUsed": "1002492",
+      "gasCostWei": "100249200000000"
+    },
+    "finalizeRun": {
+      "txHash": "0x19f1fbd1daa4b52e498a769aa791514bfb383e6917d805c8957f69a8957b904c",
+      "block": 148662990,
+      "gasUsed": "478566",
+      "gasCostWei": "47856600000000"
+    },
+    "claim-alice": {
+      "txHash": "0xcf2868d2cfba04853155281c1db77d3fdc04d09777585a0a35a59de3b1bca670",
+      "block": 148663017,
+      "gasUsed": "773285",
+      "gasCostWei": "77328500000000"
+    },
+    "grantAuditor": {
+      "txHash": "0x7f43b1bcf8cdee1e26a1c7f222bd90c41e2756bb932656d724cca0fc89ff67a4",
+      "block": 148663043,
+      "gasUsed": "143160",
+      "gasCostWei": "14316000000000"
+    },
+    "claim-bob": {
+      "txHash": "0x71b3dfb46a3dd77e2f71bd94388dccf6dd907122088ae13f9812c9957a1de53b",
+      "block": 148663074,
+      "gasUsed": "760560",
+      "gasCostWei": "76056000000000"
+    }
+  },
+  "addresses": {
+    "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea",
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "alice": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+    "bob": "0xc92Fc184546a0129694BFcC0c4416A3bd16260ea",
+    "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63"
+  },
+  "preflight": {
+    "employerBalanceWei": "9793757900000000",
+    "rosterBefore": [],
+    "nextRunId": "1"
+  },
+  "spentWei": "1428587300000000",
+  "runId": "1",
+  "publicDecrypt": {
+    "handle": "0x7463da802692f5b250733409e8afb8af95d6b7a4b5ff00000000000000610000",
+    "value": "true"
+  },
+  "aliceSalaryDecrypted": "2500000000",
+  "aliceTokenBalanceDecrypted": "2500000000",
+  "auditorTotalDecrypted": "6000000000",
+  "auditorSalaryDecryptAttempt": "denied: User address 0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63 is not authorized to user decrypt handle 0x338d70893fb0427e4c3341faa3ebb0d94472b5205b0000000000000000610500!",
+  "bobTokenBalanceDecrypted": "3500000000",
+  "finalRunState": 5,
+  "employerBalanceAfterWei": "8518555100000000"
+}

@@ -1,0 +1,22 @@
+# Secrets — never commit
+.testnet-wallet.json
+.e2e-wallets.json
+*.key
+.env
+.env.*
+
+# Node / frontend build
+node_modules/
+frontend/dist/
+
+# Foundry build artifacts
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/dry-run/
+
+# Misc
+.DS_Store
+
+# contracts/ is an embedded template clone; excluded until its .git is stripped with owner approval
+contracts/
+.github/

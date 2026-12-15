@@ -1,0 +1,74 @@
+import { AlertTriangle, CheckCircle2, Coins, Eye, EyeOff, Loader2, UserCheck } from 'lucide-react'
+import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, short } from '../../components/ui.jsx'
+import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
+
+export default function EmployeePanel({ ctx }) {
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle } = ctx
+  return (
+<>
+  <Card title="Your pay — only you can decrypt it" icon={UserCheck}>
+    {mode === 'demo' ? (
+      <>
+      <ul className="space-y-3">
+        {demo.roster.map((e) => (
+          <li key={e.address} className="rounded-xl bg-slate-950/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-slate-100">{e.name}</div>
+                <div className="font-mono text-xs text-slate-500">{short(e.address)} · handle {short(demoHandle(e.address + (e.salary ?? '')))}</div>
+              </div>
+              <Cipher revealed={revealed[`salary:${e.address}`]} />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-400">
+              <span>Claimable: <Cipher revealed={revealed[`claimable:${e.address}`]} /></span>
+              <span>Paid: <Cipher revealed={revealed[`paid:${e.address}`]} /></span>
+              {demo.claimed[e.address] && <span className="font-bold text-emerald-400">Claimed run #{demo.currentRun}</span>}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={() => actions.decryptOwn(e.address)} disabled={!!busy} className={btnGhost}>
+                <Eye className="h-4 w-4" /> Decrypt mine
+              </button>
+              <button onClick={() => actions.claim(e.address)} disabled={!!busy} className={btnPrimary}>
+                <Coins className="h-4 w-4" /> Claim run #{demo.currentRun}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button onClick={actions.decryptOther} disabled={!!busy} className={btnGhost}>
+        Failure demo: Alice tries to decrypt Bob's salary
+      </button>
+      </>
+    ) : (
+      <div className="space-y-3 text-sm text-slate-400">
+        <p>
+          Connect the wallet that is on the roster, then decrypt your own salary:
+          you sign an EIP-712 permit, the Zama KMS checks the ACL, and only your
+          entry is released. A coworker doing the same for your handle is rejected.
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/60 px-3 py-3">
+          <span>Your salary</span>
+          <Cipher revealed={wallet ? revealed[`salary:${wallet.address}`] : undefined} />
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => actions.decryptOwn()} disabled={!!busy} className={btnGhost}>
+            {busy === 'decrypt' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} Decrypt mine (EIP-712)
+          </button>
+          <button onClick={() => actions.claim()} disabled={!!busy} className={btnPrimary}>
+            {busy === 'claim' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />} Claim
+          </button>
+        </div>
+      </div>
+    )}
+  </Card>
+  <Card title="What coworkers & the public see" icon={EyeOff}>
+    <ul className="space-y-2 text-sm text-slate-400">
+      <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> Your address is on the roster; a claim event fired. That is all.</li>
+      <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> Salary, claimable and paid balances are ciphertext handles — no amount, no pay band, no raise history.</li>
+      <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> You can selectively disclose your own salary (e.g. to a bank) by decrypting your entry — nobody else's.</li>
+      <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" /> Honest limit: the employer knows the salaries they set, and roster membership/timing are public metadata.</li>
+    </ul>
+  </Card>
+</>
+  )
+}

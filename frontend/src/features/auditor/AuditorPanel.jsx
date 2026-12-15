@@ -1,0 +1,49 @@
+import { Landmark, Loader2, Scale, SearchCheck } from 'lucide-react'
+import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, short } from '../../components/ui.jsx'
+import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
+
+export default function AuditorPanel({ ctx }) {
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle } = ctx
+  return (
+<>
+  <Card title="Auditor — total only, never individual salaries" icon={SearchCheck}>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
+        <span className="text-sm text-slate-300">Σ encrypted salaries (total payroll)</span>
+        <Cipher revealed={revealed.total} />
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
+        <span className="text-sm text-slate-300">Funded total, latest run</span>
+        <Cipher revealed={mode === 'demo' ? revealed.funded : undefined} />
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
+        <span className="text-sm text-slate-300">On-ciphertext sum-check</span>
+        <span className="font-mono text-sm font-bold">
+          {mode === 'demo'
+            ? revealed.total !== undefined
+              ? demo.runMatches ? <span className="text-emerald-300">MATCH ✓ books balance</span> : <span className="text-red-300">MISMATCH ✗</span>
+              : <span className="text-slate-400">encrypted ebool</span>
+            : <span className="text-slate-400">encrypted ebool</span>}
+        </span>
+      </div>
+      <button onClick={actions.decryptTotal} disabled={!!busy} className={btnPrimary}>
+        {busy === 'total' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />}
+        Decrypt total{mode === 'live' ? ' (EIP-712 permit)' : ''}
+      </button>
+      <p className="text-xs text-slate-500">
+        Auditor on record: <span className="font-mono">{mode === 'demo' ? short(demo.auditor) : live ? short(live.auditor) : '…'}</span>.
+        The ACL grants this address the total/funded/match handles only — salary handles are never allowed to it (covered by contract tests).
+      </p>
+    </div>
+  </Card>
+  <Card title="How verification works without seeing pay" icon={Scale}>
+    <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-400">
+      <li>Employer encrypts each salary; contract keeps an encrypted running total (<span className="font-mono">FHE.add/sub</span>).</li>
+      <li>Funding is encrypted; <span className="font-mono">FHE.eq(total, funded)</span> decides credits — under-funding pays encrypted zero, silently.</li>
+      <li>Claims check <span className="font-mono">FHE.ge(claimable, salary)</span> on ciphertexts, once per employee per run.</li>
+      <li>Auditor decrypts totals to confirm the books balance; employees decrypt only themselves; public proof is opt-in.</li>
+    </ol>
+  </Card>
+</>
+  )
+}

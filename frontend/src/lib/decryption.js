@@ -1,0 +1,83 @@
+// Zama relayer SDK wrapper: input encryption + authorized (EIP-712) decryption.
+// Loaded lazily so the demo mode never pays the WASM cost.
+import { ZAMA_BSC_TESTNET_CONFIG, PAYROLL_VAULT_ADDRESS, CHAIN } from '../config.js'
+
+let instancePromise = null
+
+export async function getFhevmInstance() {
+  if (!instancePromise) {
+    instancePromise = (async () => {
+      const { initSDK, createInstance } = await import('@zama-fhe/relayer-sdk/web')
+      await initSDK()
+      return createInstance({
+        ...ZAMA_BSC_TESTNET_CONFIG,
+        network: window.ethereum ?? CHAIN.rpcUrl,
+      })
+    })().catch((err) => {
+      instancePromise = null
+      throw err
+    })
+  }
+  return instancePromise
+}
+
+const toHex = (bytes) =>
+  '0x' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+/** Encrypt one euint64 amount bound to (vault, sender). Returns {handle, inputProof} hex. */
+export async function encryptAmount(amountRaw, senderAddress) {
+  const fhevm = await getFhevmInstance()
+  const input = fhevm.createEncryptedInput(PAYROLL_VAULT_ADDRESS, senderAddress)
+  input.add64(amountRaw)
+  const { handles, inputProof } = await input.encrypt()
+  return { handle: toHex(handles[0]), inputProof: toHex(inputProof) }
+}
+
+/**
+ * Authorized decryption of one handle via EIP-712 permit signed by the wallet.
+ * Only succeeds if the ACL allows `userAddress` for that handle — that check
+ * is enforced by the Zama KMS/relayer, not by this UI.
+ */
+export async function userDecryptHandle(handle, userAddress, signTypedData) {
+  const fhevm = await getFhevmInstance()
+  const keypair = fhevm.generateKeypair()
+  const startTimestamp = Math.floor(Date.now() / 1000)
+  const durationDays = 1
+  const eip712 = fhevm.createEIP712(
+    keypair.publicKey,
+    [PAYROLL_VAULT_ADDRESS],
+    startTimestamp,
+    durationDays,
+  )
+  const signature = await signTypedData({
+    domain: eip712.domain,
+    types: { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification },
+    primaryType: 'UserDecryptRequestVerification',
+    message: eip712.message,
+  })
+  const results = await fhevm.userDecrypt(
+    [{ handle, contractAddress: PAYROLL_VAULT_ADDRESS }],
+    keypair.privateKey,
+    keypair.publicKey,
+    signature.replace(/^0x/, ''),
+    [PAYROLL_VAULT_ADDRESS],
+    userAddress,
+    startTimestamp,
+    durationDays,
+  )
+  return results[handle]
+}
+
+/** Public decryption — for publicly-decryptable handles (e.g. sum-check ebool). */
+export async function publicDecryptHandle(handle) {
+  const fhevm = await getFhevmInstance()
+  const results = await fhevm.publicDecrypt([handle])
+  return results.clearValues[handle]
+}
+
+/** Public decryption with KMS proof, for finalizeRun(runId, cleartext, proof). */
+export async function publicDecryptWithProof(handle) {
+  const fhevm = await getFhevmInstance()
+  const r = await fhevm.publicDecrypt([handle])
+  return { value: r.clearValues[handle], decryptionProof: r.decryptionProof }
+}
