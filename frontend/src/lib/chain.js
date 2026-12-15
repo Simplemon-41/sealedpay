@@ -32,17 +32,17 @@ export async function connectWallet() {
   return { walletClient, address }
 }
 
-export const readVault = (functionName, args = []) =>
+export const readVault = (functionName, args = [], vaultAddress = PAYROLL_VAULT_ADDRESS) =>
   publicClient.readContract({
-    address: PAYROLL_VAULT_ADDRESS,
+    address: vaultAddress,
     abi: PAYROLL_VAULT_ABI,
     functionName,
     args,
   })
 
-export async function writeVault(walletClient, account, functionName, args = []) {
+export async function writeVault(walletClient, account, functionName, args = [], vaultAddress = PAYROLL_VAULT_ADDRESS) {
   const hash = await walletClient.writeContract({
-    address: PAYROLL_VAULT_ADDRESS,
+    address: vaultAddress,
     abi: PAYROLL_VAULT_ABI,
     functionName,
     args,
@@ -53,10 +53,23 @@ export async function writeVault(walletClient, account, functionName, args = [])
   return hash
 }
 
-export const readToken = (functionName, args = []) =>
-  publicClient.readContract({ address: TOKEN_ADDRESS, abi: TOKEN_ABI, functionName, args })
-export async function writeToken(walletClient, account, functionName, args = []) {
-  const hash = await walletClient.writeContract({ address: TOKEN_ADDRESS, abi: TOKEN_ABI, functionName, args, account })
+export const readToken = (functionName, args = [], tokenAddress = TOKEN_ADDRESS) =>
+  publicClient.readContract({ address: tokenAddress, abi: TOKEN_ABI, functionName, args })
+export async function writeToken(walletClient, account, functionName, args = [], tokenAddress = TOKEN_ADDRESS) {
+  const hash = await walletClient.writeContract({ address: tokenAddress, abi: TOKEN_ABI, functionName, args, account })
+  const receipt = await publicClient.waitForTransactionReceipt({ hash })
+  if (receipt.status !== 'success') throw new Error(`Transaction reverted: ${hash}`)
+  return hash
+}
+
+export const readContract = (address, abi, functionName, args = []) =>
+  publicClient.readContract({ address, abi, functionName, args })
+
+export async function writeContract(walletClient, account, address, abi, functionName, args = [], value) {
+  const hash = await walletClient.writeContract({
+    address, abi, functionName, args, account,
+    ...(value !== undefined ? { value } : {}),
+  })
   const receipt = await publicClient.waitForTransactionReceipt({ hash })
   if (receipt.status !== 'success') throw new Error(`Transaction reverted: ${hash}`)
   return hash

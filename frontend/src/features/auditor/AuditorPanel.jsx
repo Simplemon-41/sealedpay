@@ -3,7 +3,7 @@ import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, s
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function AuditorPanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
   return (
 <>
   <Card title="Auditor — total only, never individual salaries" icon={SearchCheck}>

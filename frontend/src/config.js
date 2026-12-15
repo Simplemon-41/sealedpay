@@ -46,6 +46,8 @@ export const PAYROLL_VAULT_ABI = parseAbi([
   'function finalizeRun(uint256 runId, bool matchesCleartext, bytes decryptionProof)',
   'function cancelRun(uint256 runId)',
   'function claim(uint256 runId)',
+  'function claimFor(uint256 runId, address employee, uint256 deadline, bytes signature)',
+  'function claimNonces(address employee) view returns (uint256)',
   'function grantAuditor(address newAuditor)',
   'function salaryOf(address employee) view returns (bytes32)',
   'function claimableOf(uint256 runId, address employee) view returns (bytes32)',
@@ -61,6 +63,12 @@ export const PAYROLL_VAULT_ABI = parseAbi([
 ])
 
 export const TOKEN_ABI = parseAbi([
+  'function claimDemo()',
+  'function nextFaucetAt(address account) view returns (uint256)',
+  'function requestUnwrap(bytes32 encAmount, bytes inputProof) returns (bytes32)',
+  'function finalizeUnwrap(bytes32 requestId, uint64 cleartextAmount, bytes decryptionProof)',
+  'function unwrapAmount(bytes32 requestId) view returns (bytes32)',
+  'function confidentialTransfer(address to, bytes32 encAmount, bytes inputProof) returns (bytes32)',
   'function setOperator(address operator, uint48 until)',
   'function isOperator(address holder, address spender) view returns (bool)',
   'function confidentialBalanceOf(address account) view returns (bytes32)',
@@ -87,3 +95,43 @@ export const ZAMA_BSC_TESTNET_CONFIG = {
   gatewayChainId: 10901,
   relayerUrl: 'https://relayer.testnet.zama.org',
 }
+
+// ---- salary-token options ---------------------------------------------------
+// Each confidential token has its own PayrollVault instance (token is
+// immutable per vault). cPAY is our own ERC-7984 token with a demo faucet;
+// cUSDCMock is Zama's official wrapper. Gas is always paid in tBNB —
+// the salary token is what employees receive, never the gas token.
+// Addresses filled after the cPAY deployment (see README).
+export const PAYROLL_TOKENS = [
+  {
+    id: 'cpay', symbol: 'cPAY', name: 'Confidential Payroll Token (ours)',
+    token: '0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5',
+    vault: '0x841eb21E25c5F5f39F005647147097f21cF15bdB',
+    faucet: true, gasless: true,
+  },
+  {
+    id: 'cusdc', symbol: 'cUSDCMock', name: "Zama official cUSDCMock",
+    token: TOKEN_ADDRESS,
+    vault: '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', // gasless-enabled instance
+    faucet: false, gasless: true,
+  },
+]
+
+// ---- swap (unwrap cPAY -> PAY, then AMM) ------------------------------------
+// Filled after deployment. Unwrapping makes ONLY the swapped amount public;
+// the remaining cPAY balance stays encrypted.
+export const SWAP = {
+  payToken: '0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866',
+  usdtToken: '0x7eaacd8f2b8ff692a8b0ccd96d72de438f87da39',
+  amm: '0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8',
+}
+
+export const ERC20_ABI = parseAbi([
+  'function balanceOf(address account) view returns (uint256)',
+  'function allowance(address owner, address spender) view returns (uint256)',
+  'function approve(address spender, uint256 amount) returns (bool)',
+  'function transfer(address to, uint256 amount) returns (bool)',
+  'function decimals() view returns (uint8)',
+  'function symbol() view returns (string)',
+  'function claimDemo()',
+])

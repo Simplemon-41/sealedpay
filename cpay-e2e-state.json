@@ -1,0 +1,97 @@
+{
+  "steps": {
+    "requestFundFaucet": {
+      "txHash": "0xe01b6ecd55976b9a880ca140086f27d27e1e193dbeb79f24dc7b1806d125853c",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676350,
+      "gasUsed": "591523",
+      "gasCostWei": "59152300000000"
+    },
+    "finalizeFundFaucet": {
+      "txHash": "0xa5b24a34164f1490d00828c1ef17efdb37cc4d219218537a58ec8bb0d0b2fde3",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676377,
+      "gasUsed": "404029",
+      "gasCostWei": "40402900000000"
+    },
+    "addEmployee-carol": {
+      "txHash": "0x5c7dfa2ae82626ce79f6540fae8525973a465ab382610e0a3dcbc47a39c0c282",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676381,
+      "gasUsed": "91847",
+      "gasCostWei": "9184700000000"
+    },
+    "setSalary-carol": {
+      "txHash": "0x5555879c704deefe6202c91ac5ea3e3738c5f5329633e85c58bfbfbe138ea5c7",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676531,
+      "gasUsed": "423415",
+      "gasCostWei": "42341500000000"
+    },
+    "setOperator": {
+      "txHash": "0xec8279be494ce273cdbd70db267e81ad2d662ef2126def0db746850466ec5117",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676544,
+      "gasUsed": "46166",
+      "gasCostWei": "4616600000000"
+    },
+    "createRun": {
+      "txHash": "0x6ee2734b17fce49d59e2e06a22dc77556e81cbea3d75780d91daaeeca3e394b3",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676553,
+      "gasUsed": "74098",
+      "gasCostWei": "7409800000000"
+    },
+    "fundRun": {
+      "txHash": "0x24fc76efb320ded594268bb6a8842a0b67c94423d36d9002a0e88303e2ebeb72",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676772,
+      "gasUsed": "917622",
+      "gasCostWei": "91762200000000"
+    },
+    "finalizeRun": {
+      "txHash": "0x3c46262d17befa91d15c7534ae020002cd758f11c13d6abfa6dec899cc7f2d9f",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676800,
+      "gasUsed": "434793",
+      "gasCostWei": "43479300000000"
+    },
+    "claimFor": {
+      "txHash": "0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148676812,
+      "gasUsed": "788977",
+      "gasCostWei": "78897700000000"
+    }
+  },
+  "addresses": {
+    "cpay": "0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5",
+    "pay": "0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866",
+    "vaultCpay": "0x841eb21E25c5F5f39F005647147097f21cF15bdB",
+    "vaultCusdcGasless": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "carol": "0x1F221dd8b556FdD86769Bb0A990A10aD89954f88"
+  },
+  "preflight": {
+    "employerBalanceWei": "7503029500000000",
+    "carolBalanceWei": "0",
+    "faucetRemainingBefore": "0"
+  },
+  "faucetFundingRequestId": "0x1bcce85647a4edc666ec69ea8ea487e4071ba291aa0fa04aacdfb9c7bdd27087",
+  "faucetFundingCleartext": "5000000000000",
+  "runId": "1",
+  "publicDecryptMatches": "true",
+  "claimSignature": {
+    "nonce": "0",
+    "deadline": "1797367258"
+  },
+  "carolCpayBalanceDecrypted": "100000000",
+  "verification": {
+    "claimForTxFrom": "0xe46b81f57a9a6ab05aef116b5ebf56d7ee8f70bf",
+    "claimForSponsorIsEmployer": true,
+    "carolTbnbAfterWei": "0",
+    "carolCpayBalanceBaseUnits": "100000000",
+    "finalRunState": 5
+  },
+  "employerBalanceAfterWei": "7125782500000000"
+}

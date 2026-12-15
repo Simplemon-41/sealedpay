@@ -4,10 +4,17 @@ import {
   ShieldCheck, Lock, Eye, EyeOff, Wallet, Users, UserCheck, SearchCheck,
   Plus, Play, BadgeCheck, Globe2, KeyRound, Coins, AlertTriangle,
   CheckCircle2, Loader2, ExternalLink, FlaskConical, Radio, Fingerprint,
-  Scale, Landmark, Info, RotateCcw,
+  Scale, Landmark, Info, RotateCcw, Atom, Send, Building2, BookOpen,
 } from 'lucide-react'
-import { PAYROLL_VAULT_ADDRESS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
-import { connectWallet, hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
+import { useConnection, useWalletClient } from 'wagmi'
+import { PAYROLL_VAULT_ADDRESS, PAYROLL_TOKENS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
+import WalletButton from './components/WalletButton.jsx'
+import SwapPanel from './features/swap/SwapPanel.jsx'
+import TransferPanel from './features/transfer/TransferPanel.jsx'
+import QuantumPanel from './features/quantum/QuantumPanel.jsx'
+import CompanyPanel from './features/company/CompanyPanel.jsx'
+import WhitepaperPanel from './features/whitepaper/WhitepaperPanel.jsx'
+import { hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
 import { encryptAmount, userDecryptHandle, publicDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
 import EmployerPanel from './features/employer/EmployerPanel.jsx'
@@ -47,9 +54,18 @@ export default function App() {
   const [revealed, setRevealed] = useState({}) // key -> amount
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState(null) // {kind, text, href?}
-  const [wallet, setWallet] = useState(null) // {walletClient, address}
+  const [tokenId, setTokenId] = useState('cpay')
+  const tokenOpt = PAYROLL_TOKENS.find((t) => t.id === tokenId) ?? PAYROLL_TOKENS[0]
+  const customVault = typeof localStorage !== 'undefined' ? localStorage.getItem('cpay-custom-vault') : ''
+  const vaultAddr = customVault && /^0x[0-9a-fA-F]{40}$/.test(customVault) ? customVault : tokenOpt.vault
+  const symbol = mode === 'demo' ? AMOUNT_SYMBOL : tokenOpt.symbol
+  const { address: connectedAddress, chainId: connectedChainId, isConnected } = useConnection()
+  const { data: wagmiWalletClient } = useWalletClient({ chainId: CHAIN.id })
+  const wallet = isConnected && connectedAddress && wagmiWalletClient && connectedChainId === CHAIN.id
+    ? { walletClient: wagmiWalletClient, address: connectedAddress } : null
+  const [gaslessPayload, setGaslessPayload] = useState('')
   const [live, setLive] = useState(null) // onchain reads
-  const [forms, setForms] = useState({ newName: '', newAddr: '', salaryAddr: '', salaryAmt: '', fundAmt: '', auditorAddr: '', employeeAddr: '' })
+  const [forms, setForms] = useState({ newName: '', newAddr: '', salaryAddr: '', salaryAmt: '', fundAmt: '', auditorAddr: '', employeeAddr: '', gaslessPayload: '' })
 
   const say = (kind, text, href) => setNotice({ kind, text, href })
   const setF = (k) => (e) => setForms((f) => ({ ...f, [k]: e.target.value }))
@@ -63,18 +79,18 @@ export default function App() {
   const refreshLive = useCallback(async () => {
     try {
       const [employer, auditor, openRunId, nextRunId, roster, totalHandle] = await Promise.all([
-        readVault('employer'), readVault('auditor'), readVault('openRunId'),
-        readVault('nextRunId'), readVault('roster'), readVault('totalPayroll'),
+        readVault('employer', [], vaultAddr), readVault('auditor', [], vaultAddr), readVault('openRunId', [], vaultAddr),
+        readVault('nextRunId', [], vaultAddr), readVault('roster', [], vaultAddr), readVault('totalPayroll', [], vaultAddr),
       ])
       const currentRun = Number(openRunId) || Math.max(0, Number(nextRunId) - 1)
-      const stateIdx = currentRun ? Number(await readVault('runState', [BigInt(currentRun)])) : 0
+      const stateIdx = currentRun ? Number(await readVault('runState', [BigInt(currentRun)], vaultAddr)) : 0
       setLive({ employer, auditor, currentRun, openRunId: Number(openRunId), runStatus: RUN_STATES[stateIdx], roster, totalHandle })
     } catch (e) {
       say('error', `Could not read the vault on BSC testnet: ${e.shortMessage || e.message}`)
     }
-  }, [])
+  }, [vaultAddr])
 
-  useEffect(() => { if (mode === 'live' && !live) refreshLive() }, [mode, live, refreshLive])
+  useEffect(() => { if (mode === 'live') refreshLive() }, [mode, vaultAddr, refreshLive])
 
   async function run(label, fn) {
     setBusy(label); setNotice(null)
@@ -84,7 +100,7 @@ export default function App() {
   }
 
   const requireWallet = () => {
-    if (!wallet) throw new Error('Connect your browser wallet first (BSC testnet, chain 97).')
+    if (!wallet) throw new Error('Connect Wallet first (header button) and switch to BSC testnet, chain 97.')
     return wallet
   }
 
@@ -100,7 +116,7 @@ export default function App() {
       } else {
         const w = requireWallet()
         if (!isAddress(forms.newAddr)) throw new Error('Enter a valid 0x employee address.')
-        const hash = await writeVault(w.walletClient, w.address, 'addEmployee', [forms.newAddr.trim()])
+        const hash = await writeVault(w.walletClient, w.address, 'addEmployee', [forms.newAddr.trim()], vaultAddr)
         say('ok', 'Employee added onchain.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
@@ -116,13 +132,16 @@ export default function App() {
       } else {
         const w = requireWallet()
         say('info', 'Encrypting salary with the Zama relayer SDK (input encryption + ZK proof)…')
-        const { handle, inputProof } = await encryptAmount(amountToRaw(value), w.address)
-        const hash = await writeVault(w.walletClient, w.address, 'setSalary', [target, handle, inputProof])
+        const { handle, inputProof } = await encryptAmount(amountToRaw(value), w.address, vaultAddr)
+        const hash = await writeVault(w.walletClient, w.address, 'setSalary', [target, handle, inputProof], vaultAddr)
         say('ok', 'Encrypted salary set onchain. Only that employee can decrypt it.', `${CHAIN.explorer}/tx/${hash}`)
       }
     }),
     fundRun: () => run('fund', async () => {
       const value = Number(forms.fundAmt)
+      const limit = Number(localStorage.getItem('cpay-approval-limit') || 0)
+      if (limit > 0 && value > limit && !window.confirm(`Funding ${value} exceeds your approval limit of ${limit}. Continue?`))
+        throw new Error('Funding cancelled at the approval limit.')
       if (!(value > 0)) throw new Error('Enter the encrypted total to fund.')
       if (mode === 'demo') {
         const matches = value === demoTotal
@@ -131,21 +150,21 @@ export default function App() {
       } else {
         const w = requireWallet()
         // 1) Employer must authorize the vault as operator on cUSDCMock before funding.
-        const isOp = await readToken('isOperator', [w.address, PAYROLL_VAULT_ADDRESS])
+        const isOp = await readToken('isOperator', [w.address, vaultAddr], tokenOpt.token)
         if (!isOp) {
-          say('info', 'Authorizing PayrollVault as operator on cUSDCMock (setOperator, 30 days)…')
-          await writeToken(w.walletClient, w.address, 'setOperator', [PAYROLL_VAULT_ADDRESS, Math.floor(Date.now() / 1000) + 30 * 86400])
+          say('info', `Authorizing PayrollVault as operator on ${tokenOpt.symbol} (setOperator, 30 days)…`)
+          await writeToken(w.walletClient, w.address, 'setOperator', [vaultAddr, Math.floor(Date.now() / 1000) + 30 * 86400], tokenOpt.token)
         }
         // 2) Draft run (create if none open), 3) fund encrypted total.
         let runId = live?.openRunId
         if (!runId) {
           say('info', 'Creating Draft run (roster + salaries freeze into the run)…')
-          await writeVault(w.walletClient, w.address, 'createRun')
-          runId = Number(await readVault('openRunId'))
+          await writeVault(w.walletClient, w.address, 'createRun', [], vaultAddr)
+          runId = Number(await readVault('openRunId', [], vaultAddr))
         }
         say('info', `Encrypting run #${runId} total with the Zama SDK and funding (confidential transferFrom)…`)
-        const { handle, inputProof } = await encryptAmount(amountToRaw(value), w.address)
-        const hash = await writeVault(w.walletClient, w.address, 'fundRun', [BigInt(runId), handle, inputProof])
+        const { handle, inputProof } = await encryptAmount(amountToRaw(value), w.address, vaultAddr)
+        const hash = await writeVault(w.walletClient, w.address, 'fundRun', [BigInt(runId), handle, inputProof], vaultAddr)
         say('ok', `Run #${runId} funded → PendingVerification. Finalize it with the KMS sum-check proof (button in lifecycle strip / Auditor).`, `${CHAIN.explorer}/tx/${hash}`)
         refreshLive()
       }
@@ -157,7 +176,7 @@ export default function App() {
         say('ok', 'Demo: auditor granted decryption of totals only — never individual salaries.')
       } else {
         const w = requireWallet()
-        const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [forms.auditorAddr.trim()])
+        const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [forms.auditorAddr.trim()], vaultAddr)
         say('ok', 'Auditor granted totals-only decryption onchain.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
@@ -176,10 +195,10 @@ export default function App() {
         const w = requireWallet()
         const runId = live?.currentRun
         if (!runId) throw new Error('No run to finalize.')
-        const handle = await readVault('runMatches', [BigInt(runId)])
+        const handle = await readVault('runMatches', [BigInt(runId)], vaultAddr)
         say('info', 'Publicly decrypting the sum-check ebool via Zama KMS (proof bound to this handle)…')
         const { value, decryptionProof } = await publicDecryptWithProof(handle)
-        const hash = await writeVault(w.walletClient, w.address, 'finalizeRun', [BigInt(runId), Boolean(value), decryptionProof])
+        const hash = await writeVault(w.walletClient, w.address, 'finalizeRun', [BigInt(runId), Boolean(value), decryptionProof], vaultAddr)
         say(value ? 'ok' : 'error', value ? `Run #${runId} finalized → Active. Claims unlocked.` : `Run #${runId} finalized → Rejected (sum-check mismatch). Nobody is paid.`, `${CHAIN.explorer}/tx/${hash}`)
         refreshLive(); return
       }
@@ -203,10 +222,10 @@ export default function App() {
         say('ok', 'Demo reveal: in Live mode this is Zama authorized decryption — you sign an EIP-712 permit and the KMS releases only your own entry.')
       } else {
         const w = requireWallet()
-        const handle = await readVault('salaryOf', [w.address])
+        const handle = await readVault('salaryOf', [w.address], vaultAddr)
         if (/^0x0+$/.test(handle)) throw new Error('No encrypted salary found for the connected wallet.')
         const value = await userDecryptHandle(handle, w.address, (args) =>
-          w.walletClient.signTypedData({ account: w.address, ...args }))
+          w.walletClient.signTypedData({ account: w.address, ...args }), vaultAddr)
         setRevealed((r) => ({ ...r, [`salary:${w.address}`]: rawToAmount(value) }))
         say('ok', 'Decrypted your salary via EIP-712 authorized decryption. Nobody else can do this for your entry.')
       }
@@ -231,7 +250,7 @@ export default function App() {
       } else {
         const w = requireWallet()
         if (live?.runStatus !== 'Active') throw new Error(`Claim locked: run is ${live?.runStatus ?? 'unknown'}. Claims only while Active.`)
-        const hash = await writeVault(w.walletClient, w.address, 'claim', [BigInt(live.currentRun)])
+        const hash = await writeVault(w.walletClient, w.address, 'claim', [BigInt(live.currentRun)], vaultAddr)
         say('ok', 'Claimed in cUSDCMock — confidential transfer, amount stays encrypted.', `${CHAIN.explorer}/tx/${hash}`)
         refreshLive()
       }
@@ -242,11 +261,11 @@ export default function App() {
         say('ok', `Demo: auditor sees the total only. Sum-check ${demo.runMatches ? 'matches' : 'MISMATCH'} — books ${demo.runMatches ? 'balance' : 'do not balance'}, no individual salary exposed.`)
       } else {
         const w = requireWallet()
-        const handle = await readVault('totalPayroll')
+        const handle = await readVault('totalPayroll', [], vaultAddr)
         if (/^0x0+$/.test(handle)) throw new Error('No encrypted total yet (no salaries set).')
         try {
           const value = await userDecryptHandle(handle, w.address, (args) =>
-            w.walletClient.signTypedData({ account: w.address, ...args }))
+            w.walletClient.signTypedData({ account: w.address, ...args }), vaultAddr)
           setRevealed((r) => ({ ...r, total: rawToAmount(value) }))
           say('ok', 'Decrypted the payroll total with your auditor/employer permit.')
         } catch {
@@ -256,27 +275,87 @@ export default function App() {
         }
       }
     }),
-    connect: () => run('connect', async () => {
-      const w = await connectWallet()
-      setWallet(w); refreshLive()
-      say('ok', `Connected ${short(w.address)} on BSC testnet (chain 97). Testnet only — no real funds.`)
+    importCsv: (rows) => run('import', async () => {
+      if (!rows?.length) throw new Error('No valid CSV rows to import.')
+      if (mode === 'demo') {
+        setDemo((d) => {
+          const known = new Set(d.roster.map((e) => e.address.toLowerCase()))
+          const fresh = rows.filter((r) => !known.has(r.address.toLowerCase()))
+          return { ...d, roster: [...d.roster, ...fresh] }
+        })
+        say('ok', `Imported ${rows.length} employees into the demo roster.`)
+      } else {
+        const w = requireWallet()
+        const fresh = rows.filter((r) => !(live?.roster ?? []).some((a) => a.toLowerCase() === r.address.toLowerCase()))
+        if (fresh.length) {
+          say('info', `Adding ${fresh.length} employees onchain (batch)…`)
+          await writeVault(w.walletClient, w.address, 'addEmployees', [fresh.map((r) => r.address)], vaultAddr)
+        }
+        for (const r of rows.filter((x) => x.salary)) {
+          say('info', `Encrypting salary for ${r.name}…`)
+          const { handle, inputProof } = await encryptAmount(amountToRaw(r.salary), w.address, vaultAddr)
+          await writeVault(w.walletClient, w.address, 'setSalary', [r.address, handle, inputProof], vaultAddr)
+        }
+        say('ok', `Imported ${rows.length} employees; salaries encrypted onchain.`)
+        refreshLive()
+      }
+    }),
+    claimFaucet: () => run('faucet', async () => {
+      const w = requireWallet()
+      const hash = await writeToken(w.walletClient, w.address, 'claimDemo', [], tokenOpt.token)
+      say('ok', `Demo faucet: 10,000 ${tokenOpt.symbol} claimed from the fixed-supply faucet allocation (no new mint).`, `${CHAIN.explorer}/tx/${hash}`)
+    }),
+    // Gasless sponsored claim: employee signs EIP-712 (no tBNB needed),
+    // employer/sponsor submits claimFor and pays the tBNB gas.
+    signGaslessClaim: () => run('gasless-sign', async () => {
+      const w = requireWallet()
+      if (!live?.currentRun) throw new Error('No live run to claim.')
+      const nonce = await readVault('claimNonces', [w.address], vaultAddr)
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600)
+      const signature = await w.walletClient.signTypedData({
+        account: w.address,
+        domain: { name: 'PayrollVault', version: '1', chainId: CHAIN.id, verifyingContract: vaultAddr },
+        types: { Claim: [
+          { name: 'runId', type: 'uint256' }, { name: 'employee', type: 'address' },
+          { name: 'nonce', type: 'uint256' }, { name: 'deadline', type: 'uint256' },
+        ] },
+        primaryType: 'Claim',
+        message: { runId: BigInt(live.currentRun), employee: w.address, nonce, deadline },
+      })
+      const payload = JSON.stringify({ runId: String(live.currentRun), employee: w.address, deadline: String(deadline), signature })
+      setGaslessPayload(payload)
+      try { await navigator.clipboard.writeText(payload) } catch { /* clipboard optional */ }
+      say('ok', 'Gasless claim signed — no tBNB spent. Payload copied: give it to your employer/sponsor, who submits claimFor and pays the gas.')
+    }),
+    sponsorClaim: () => run('gasless-sponsor', async () => {
+      const w = requireWallet()
+      let payload
+      try { payload = JSON.parse(forms.gaslessPayload || gaslessPayload) } catch { throw new Error('Paste the employee gasless-claim payload first.') }
+      const hash = await writeVault(w.walletClient, w.address, 'claimFor',
+        [BigInt(payload.runId), payload.employee, BigInt(payload.deadline), payload.signature], vaultAddr)
+      say('ok', `Sponsored claim submitted — you paid the tBNB gas, ${short(payload.employee)} received their encrypted salary holding zero tBNB.`, `${CHAIN.explorer}/tx/${hash}`)
+      refreshLive()
     }),
   }
 
   const roster = mode === 'demo' ? demo.roster : (live?.roster ?? []).map((a) => ({ name: short(a), address: a, salary: null }))
   const currentRun = mode === 'demo' ? demo.currentRun : live?.currentRun
   const isEmployer = mode === 'live' && wallet && live && wallet.address.toLowerCase() === live.employer.toLowerCase()
+  const roleBadge = !wallet || !live ? null
+    : wallet.address.toLowerCase() === live.employer.toLowerCase() ? 'EMPLOYER'
+    : live.auditor && wallet.address.toLowerCase() === live.auditor.toLowerCase() ? 'AUDITOR'
+    : (live.roster ?? []).some((a) => a.toLowerCase() === wallet.address.toLowerCase()) ? 'EMPLOYEE' : null
 
-  const ctx = { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle }
+  const ctx = { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, gaslessPayload, say, run }
 
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 sm:pb-8">
         {/* Header */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-emerald-400 uppercase">
-              <ShieldCheck className="h-4 w-4" /> BNB Privacy Hackathon · Zama Track
+              <ShieldCheck className="h-4 w-4" /> BNB Privacy Hackathon · Zama Track · <Atom className="h-4 w-4" /> Quantum-resistant FHE (lattice/TFHE)
             </div>
             <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
               Confidential Payroll
@@ -289,25 +368,26 @@ export default function App() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <div className="flex rounded-xl border border-slate-700 bg-slate-900/80 p-1" role="tablist" aria-label="Mode">
-              <button onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+              <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
                 <FlaskConical className="h-4 w-4" /> Demo — no wallet
               </button>
-              <button onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+              <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
                 <Radio className="h-4 w-4" /> Live · BSC testnet
               </button>
             </div>
+            <WalletButton roleBadge={roleBadge} onNotice={say} />
             {mode === 'live' && (
-              wallet ? (
-                <span className="inline-flex items-center gap-2 rounded-xl border border-emerald-800 bg-emerald-950/60 px-3 py-2 font-mono text-xs text-emerald-300">
-                  <Wallet className="h-4 w-4" /> {short(wallet.address)} · chain 97
-                  {isEmployer && <span className="rounded bg-emerald-500 px-1.5 py-0.5 font-sans font-bold text-white">EMPLOYER</span>}
-                </span>
-              ) : (
-                <button onClick={actions.connect} disabled={busy === 'connect'} className={btnPrimary}>
-                  {busy === 'connect' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
-                  Connect wallet
-                </button>
-              )
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="font-bold tracking-wider uppercase">Salary token</span>
+                <div className="flex rounded-xl border border-slate-700 bg-slate-900/80 p-1" role="tablist" aria-label="Salary token">
+                  {PAYROLL_TOKENS.map((t) => (
+                    <button role="tab" aria-selected={tokenId === t.id} key={t.id} onClick={() => { setTokenId(t.id); setLive(null) }}
+                      className={`${btn} ${tokenId === t.id ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
+                      {t.symbol}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </header>
@@ -326,6 +406,31 @@ export default function App() {
           ))}
         </div>
 
+        <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-4" aria-label="Getting started">
+          {[
+            ['1 · Connect', 'Wallet on laptop or phone, BSC testnet'],
+            ['2 · Roster', 'Add employees or import CSV (Company tab)'],
+            ['3 · Fund', 'Encrypted total, sum-check on ciphertexts'],
+            ['4 · Claim', 'Employees decrypt own pay, claim gasless'],
+          ].map(([t, d]) => (
+            <li key={t} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+              <div className="font-bold text-emerald-300">{t}</div>
+              <div className="mt-0.5 text-slate-400">{d}</div>
+            </li>
+          ))}
+        </ol>
+
+        {mode === 'live' && tokenOpt.id === 'cpay' && (
+          <div className="mt-4 grid gap-3 rounded-2xl border border-emerald-800/60 bg-emerald-950/30 p-4 text-sm text-emerald-100 sm:grid-cols-3">
+            <p><b>cPAY fixed supply: 100,000,000</b> — minted once at genesis, no mint after.
+              Treasury payroll 60% · swap liquidity 15% · demo faucet 5% · ecosystem reserve 20%.</p>
+            <p><b>Gasless claim:</b> employees sign, employer sponsors the tBNB gas —
+              claim with zero tBNB (meta-transaction, proven on testnet).</p>
+            <p><b>Gas is always tBNB.</b> cPAY is the salary token employees receive,
+              never the gas token. Faucet claims come from the 5% allocation, not new mint.</p>
+          </div>
+        )}
+
         {mode === 'demo' && (
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-200">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
@@ -340,10 +445,10 @@ export default function App() {
             </p>
           </div>
         )}
-        {mode === 'live' && !hasInjectedWallet() && (
+        {mode === 'live' && !wallet && (
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>No browser wallet detected. You can still read live onchain state below; writing needs MetaMask (or similar) on BSC testnet with a little tBNB for gas. Demo mode needs nothing.</p>
+            <p>No wallet connected yet. Tap Connect Wallet (extension on laptop, wallet app on phone) — or read live onchain state below. Employees can claim gasless with zero tBNB; other writes need a little tBNB for gas. Demo mode needs nothing.</p>
           </div>
         )}
 
@@ -365,7 +470,7 @@ export default function App() {
         {/* Status strip */}
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            ['Vault', short(PAYROLL_VAULT_ADDRESS), `${CHAIN.explorer}/address/${PAYROLL_VAULT_ADDRESS}`],
+            ['Vault', short(mode === 'demo' ? PAYROLL_VAULT_ADDRESS : vaultAddr), `${CHAIN.explorer}/address/${mode === 'demo' ? PAYROLL_VAULT_ADDRESS : vaultAddr}`],
             ['Network', mode === 'demo' ? 'Local simulation' : 'BSC testnet · 97'],
             ['Current run', currentRun === undefined ? '…' : `#${currentRun}`],
             ['Roster (public)', `${roster.length} employee${roster.length === 1 ? '' : 's'}`],
@@ -399,6 +504,11 @@ export default function App() {
             ['employer', Users, 'Employer'],
             ['employee', UserCheck, 'Employee'],
             ['auditor', SearchCheck, 'Auditor'],
+            ['swap', Coins, 'Swap cPAY'],
+            ['transfer', Send, 'Transfer'],
+            ['quantum', Atom, 'Anti-Quantum'],
+            ['company', Building2, 'Company'],
+            ['whitepaper', BookOpen, 'Whitepaper'],
           ].map(([id, Icon, label]) => (
             <button key={id} role="tab" aria-selected={role === id} onClick={() => setRole(id)}
               className={`${btn} ${role === id ? 'bg-white text-slate-900' : 'border border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'}`}>
@@ -407,10 +517,15 @@ export default function App() {
           ))}
         </div>
 
-        <motion.div key={role + mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 grid gap-4 lg:grid-cols-2">
+        <motion.div key={role + mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`mt-4 grid gap-4 ${['swap','transfer','quantum','company','whitepaper'].includes(role) ? 'lg:grid-cols-1' : 'lg:grid-cols-2'}`}>
           {role === 'employer' && <EmployerPanel ctx={ctx} />}
           {role === 'employee' && <EmployeePanel ctx={ctx} />}
-          {role === 'auditor' && <AuditorPanel ctx={ctx} />}        </motion.div>
+          {role === 'auditor' && <AuditorPanel ctx={ctx} />}
+          {role === 'swap' && <SwapPanel ctx={ctx} />}
+          {role === 'transfer' && <TransferPanel ctx={ctx} />}
+          {role === 'quantum' && <QuantumPanel ctx={ctx} />}
+          {role === 'company' && <CompanyPanel ctx={ctx} />}
+          {role === 'whitepaper' && <WhitepaperPanel />}        </motion.div>
 
         <footer className="mt-10 border-t border-slate-800 pt-5 text-xs text-slate-500">
           <p>
@@ -419,7 +534,13 @@ export default function App() {
             Testnet demo — no real funds. Payouts are confidential transfers of Zama cUSDCMock (ERC-7984, underlying USDCMock 6 decimals); amounts and balances stay encrypted, addresses/timing are public.
           </p>
         </footer>
-      </div>
+      </main>
+      {/* Sticky thumb-reach connect bar on phones */}
+      {!isConnected && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/90 p-3 backdrop-blur sm:hidden">
+          <WalletButton roleBadge={roleBadge} onNotice={say} />
+        </div>
+      )}
     </div>
   )
 }

@@ -38,6 +38,15 @@ import {IERC7984} from "./IERC7984.sol";
 /// (token.setOperator(vault, until), short window: operators can move any
 /// amount until expiry). Employee addresses and claim timing are public;
 /// amounts never are.
+///
+/// Gasless sponsored claim: an employee with zero tBNB can sign an EIP-712
+/// Claim(runId, employee, nonce, deadline) authorization offchain (no gas,
+/// no transaction) and anyone — typically the employer — relays it via
+/// claimFor, paying the tBNB gas. Gas is still paid in tBNB by the
+/// sponsor; this is a meta-transaction, not an ERC-4337 paymaster, and
+/// the salary token itself never pays gas. The per-employee nonce and
+/// deadline make each signature single-use and time-bounded, and the
+/// payout always goes to the signing employee, never the sponsor.
 contract PayrollVault is ZamaMultiChainConfig {
     enum RunState {
         None,
@@ -78,6 +87,15 @@ contract PayrollVault is ZamaMultiChainConfig {
     mapping(uint256 => mapping(address => euint64)) private _encryptedClaimable;
     mapping(uint256 => mapping(address => bool)) public claimedInRun;
 
+    /// @notice Per-employee nonce for EIP-712 sponsored claims (claimFor).
+    /// Incremented before payout, so a signature can never be replayed.
+    mapping(address => uint256) public claimNonces;
+
+    bytes32 public constant CLAIM_TYPEHASH =
+        keccak256("Claim(uint256 runId,address employee,uint256 nonce,uint256 deadline)");
+    bytes32 private immutable _cachedDomainSeparator;
+    uint256 private immutable _cachedChainId;
+
     bool private _locked;
 
     event EmployeeAdded(address indexed employee);
@@ -87,6 +105,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     event RunFinalized(uint256 indexed runId, bool matches);
     event RunCancelled(uint256 indexed runId);
     event Claimed(uint256 indexed runId, address indexed employee);
+    event ClaimSponsored(uint256 indexed runId, address indexed employee, address indexed sponsor);
     event RunCompleted(uint256 indexed runId);
     event AuditorGranted(address indexed auditor);
 
@@ -102,6 +121,8 @@ contract PayrollVault is ZamaMultiChainConfig {
     error RosterOrSalaryFrozen();
     error EmptyRoster();
     error Reentrant();
+    error ClaimExpired(uint256 deadline);
+    error InvalidClaimSignature();
 
     modifier onlyEmployer() {
         if (msg.sender != employer) revert NotEmployer();
@@ -131,6 +152,45 @@ contract PayrollVault is ZamaMultiChainConfig {
         if (confidentialToken == address(0)) revert ZeroToken();
         token = IERC7984(confidentialToken);
         employer = msg.sender;
+        _cachedChainId = block.chainid;
+        _cachedDomainSeparator = _buildDomainSeparator();
+    }
+
+    // ---- EIP-712 sponsored-claim helpers ------------------------------------
+
+    function _buildDomainSeparator() private view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256(bytes("PayrollVault")),
+                keccak256(bytes("1")),
+                block.chainid,
+                address(this)
+            )
+        );
+    }
+
+    /// @notice EIP-712 domain separator (name "PayrollVault", version "1").
+    function domainSeparator() public view returns (bytes32) {
+        return block.chainid == _cachedChainId ? _cachedDomainSeparator : _buildDomainSeparator();
+    }
+
+    /// @notice Digest an employee signs (offchain, no gas) to authorize a
+    /// sponsored claim for this run, at their current claimNonces value.
+    /// Frontend: signTypedData with domain {name: "PayrollVault",
+    /// version: "1", chainId, verifyingContract: vault} and type
+    /// Claim(uint256 runId,address employee,uint256 nonce,uint256 deadline).
+    function claimDigest(uint256 runId, address employee, uint256 deadline) public view returns (bytes32) {
+        return claimDigestWithNonce(runId, employee, claimNonces[employee], deadline);
+    }
+
+    function claimDigestWithNonce(uint256 runId, address employee, uint256 nonce, uint256 deadline)
+        public
+        view
+        returns (bytes32)
+    {
+        bytes32 structHash = keccak256(abi.encode(CLAIM_TYPEHASH, runId, employee, nonce, deadline));
+        return keccak256(abi.encodePacked("\x19\x01", domainSeparator(), structHash));
     }
 
     // ---- roster -----------------------------------------------------------
@@ -312,45 +372,90 @@ contract PayrollVault is ZamaMultiChainConfig {
 
     // ---- claiming -------------------------------------------------------------
 
-    /// @notice Claim this run's salary as confidential tokens. Only in
-    /// Active, once per (runId, employee); the claimed flag is set before
-    /// the token transfer settles. Payout is computed on ciphertexts
-    /// (salary if encrypted claimable >= encrypted salary, else zero).
+    /// @notice Claim this run's salary as confidential tokens, paying your
+    /// own gas. Only in Active, once per (runId, employee).
     function claim(uint256 runId) external nonReentrant {
+        _claim(runId, msg.sender);
+    }
+
+    /// @notice Gasless sponsored claim: relay an employee's EIP-712 Claim
+    /// signature and pay the tBNB gas for them (sponsor = msg.sender,
+    /// anyone, typically the employer). The employee needs no tBNB and
+    /// sends no transaction; the payout still goes only to the employee.
+    /// Signature is bound to this vault, chain, run, employee, the
+    /// employee's current nonce, and the deadline; the nonce is consumed
+    /// before payout, so replay reverts.
+    function claimFor(uint256 runId, address employee, uint256 deadline, bytes calldata signature)
+        external
+        nonReentrant
+    {
+        if (block.timestamp > deadline) revert ClaimExpired(deadline);
+        bytes32 digest = claimDigest(runId, employee, deadline);
+        if (_recoverSigner(digest, signature) != employee) revert InvalidClaimSignature();
+        claimNonces[employee] += 1;
+        emit ClaimSponsored(runId, employee, msg.sender);
+        _claim(runId, employee);
+    }
+
+    function _recoverSigner(bytes32 digest, bytes calldata signature) private pure returns (address) {
+        if (signature.length != 65) revert InvalidClaimSignature();
+        bytes32 r;
+        bytes32 s_;
+        uint8 v;
+        assembly {
+            r := calldataload(signature.offset)
+            s_ := calldataload(add(signature.offset, 32))
+            v := byte(0, calldataload(add(signature.offset, 64)))
+        }
+        // Reject malleable signatures (s in the upper half of the curve order).
+        if (uint256(s_) > 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0) {
+            revert InvalidClaimSignature();
+        }
+        if (v != 27 && v != 28) revert InvalidClaimSignature();
+        address signer = ecrecover(digest, v, r, s_);
+        if (signer == address(0)) revert InvalidClaimSignature();
+        return signer;
+    }
+
+    /// @dev Shared claim path for claim() and claimFor(). The claimed flag
+    /// is set before the token transfer settles. Payout is computed on
+    /// ciphertexts (salary if encrypted claimable >= encrypted salary,
+    /// else zero).
+    function _claim(uint256 runId, address employee) internal {
         Run storage run = _runs[runId];
         if (run.state != RunState.Active) revert InvalidRunState(runId, run.state);
-        if (!isEmployee[msg.sender]) revert NotEmployee();
-        if (claimedInRun[runId][msg.sender]) revert AlreadyClaimed();
-        claimedInRun[runId][msg.sender] = true;
+        if (!isEmployee[employee]) revert NotEmployee();
+        if (claimedInRun[runId][employee]) revert AlreadyClaimed();
+        claimedInRun[runId][employee] = true;
 
-        euint64 salary = _encryptedRunSalary[runId][msg.sender];
-        euint64 claimable = _encryptedClaimable[runId][msg.sender];
+        euint64 salary = _encryptedRunSalary[runId][employee];
+        euint64 claimable = _encryptedClaimable[runId][employee];
         euint64 zero = FHE.asEuint64(0);
         euint64 payout = zero;
         if (FHE.isInitialized(salary) && FHE.isInitialized(claimable)) {
             payout = FHE.select(FHE.ge(claimable, salary), salary, zero);
             euint64 remaining = FHE.sub(claimable, payout);
-            _encryptedClaimable[runId][msg.sender] = remaining;
+            _encryptedClaimable[runId][employee] = remaining;
             FHE.allowThis(remaining);
-            FHE.allow(remaining, msg.sender);
+            FHE.allow(remaining, employee);
         }
         FHE.allowThis(payout);
         FHE.allowTransient(payout, address(token));
-        euint64 transferred = token.confidentialTransfer(msg.sender, payout);
+        euint64 transferred = token.confidentialTransfer(employee, payout);
 
-        euint128 paid = FHE.isInitialized(_encryptedPaidTotal[msg.sender])
-            ? FHE.add(_encryptedPaidTotal[msg.sender], FHE.asEuint128(transferred))
+        euint128 paid = FHE.isInitialized(_encryptedPaidTotal[employee])
+            ? FHE.add(_encryptedPaidTotal[employee], FHE.asEuint128(transferred))
             : FHE.asEuint128(transferred);
-        _encryptedPaidTotal[msg.sender] = paid;
+        _encryptedPaidTotal[employee] = paid;
         FHE.allowThis(paid);
-        FHE.allow(paid, msg.sender);
+        FHE.allow(paid, employee);
 
         euint64 escrow = FHE.sub(run.encryptedEscrowRemaining, transferred);
         run.encryptedEscrowRemaining = escrow;
         FHE.allowThis(escrow);
 
         run.claimedCount += 1;
-        emit Claimed(runId, msg.sender);
+        emit Claimed(runId, employee);
         if (run.claimedCount == run.employees.length) {
             run.state = RunState.Completed;
             openRunId = 0;

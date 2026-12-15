@@ -1,9 +1,9 @@
-import { AlertTriangle, CheckCircle2, Coins, Eye, EyeOff, Loader2, UserCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Coins, Eye, EyeOff, Fuel, Loader2, UserCheck } from 'lucide-react'
 import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, short } from '../../components/ui.jsx'
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function EmployeePanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
   return (
 <>
   <Card title="Your pay — only you can decrypt it" icon={UserCheck}>
@@ -58,6 +58,23 @@ export default function EmployeePanel({ ctx }) {
             {busy === 'claim' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />} Claim
           </button>
         </div>
+        {tokenOpt.gasless && (
+          <div className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3">
+            <div className="font-bold text-emerald-200">Gasless claim — sponsored by your employer</div>
+            <p className="mt-1 text-xs text-emerald-100/80">
+              No tBNB in your wallet? Sign the claim authorization (free, offchain) and send the
+              payload to your employer — they submit it and pay the gas. Your salary stays encrypted.
+            </p>
+            <button onClick={actions.signGaslessClaim} disabled={!!busy} className={`${btnPrimary} mt-2 min-h-[48px]`}>
+              {busy === 'gasless-sign' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fuel className="h-4 w-4" />}
+              Sign gasless claim (0 tBNB)
+            </button>
+            {gaslessPayload && (
+              <textarea readOnly rows={3} value={gaslessPayload} className={`${inputCls} mt-2`}
+                onFocus={(e) => e.target.select()} aria-label="Gasless claim payload" />
+            )}
+          </div>
+        )}
       </div>
     )}
   </Card>

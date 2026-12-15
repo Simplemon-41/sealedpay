@@ -3,7 +3,8 @@
 Confidential payroll with selective disclosure on BSC testnet, built for the
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
-Live proof: [E2E_LIVE.md](E2E_LIVE.md)
+[WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
+Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
 - **Demo**: https://simplemon-41.github.io/confidential-payroll-bnb/
   (GitHub Pages deployment pending final enablement — see Status)
@@ -11,6 +12,8 @@ Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 - **PayrollVault (BSC testnet, chain 97)**:
   `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea`
   ([explorer](https://testnet.bscscan.com/address/0x61486F5C6B6e2ff65e55e251E15957C3caA47aea))
+- **cPAY + gasless vaults + swap** (16 Dec 2026): see
+  [cPAY, gasless claims, and swap](#cpay-gasless-claims-and-swap-16-dec-2026) below.
 
 ## Problem
 
@@ -41,6 +44,65 @@ decrypted her own salary (2,500) and token balance (2,500), auditor
 decrypted the run total only (6,000), and the auditor decrypting Alice's
 salary was **denied by ACL**. Reproduce with `frontend/scripts/e2e-live.mjs`
 (needs your own testnet employer wallet + tBNB; see script header).
+
+## cPAY, gasless claims, and swap (16 Dec 2026)
+
+A second salary token and three capabilities were added after the first
+live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
+57/57 Foundry tests) and then deployed to BSC testnet:
+
+- **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
+  encrypted balances/total supply, time-bounded operators, transfers cap
+  at `min(requested, balance)` and return the transferred handle,
+  `supportsInterface` 0x4958f2a4 + 0x01ffc9a7. **Fixed supply
+  100,000,000 cPAY** (6 decimals), minted once in the constructor to the
+  treasury; no mint function after genesis. 100M covers a mid-size
+  company's payroll for years at salaries of a few thousand/month, and a
+  round number is easy to audit. Allocation: treasury payroll 60M (60%),
+  swap liquidity 15M (15%), demo faucet 5M (5%), ecosystem reserve 20M
+  (20%). On testnet the deployer/treasury
+  (`0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF`) holds all allocations
+  except the faucet reserve in the token contract. The faucet
+  (`claimDemo`, 10,000 cPAY/address/24h) transfers from that allocation —
+  funded by a two-step KMS-proven treasury transfer, never minted — and
+  stops when the allocation is exhausted. No yield or return is promised;
+  testnet tokens have no monetary value.
+- **Gasless sponsored claim** (`claimFor`) on both new vaults: an
+  employee with exactly 0 tBNB signs an EIP-712
+  `Claim(runId, employee, nonce, deadline)` authorization offchain
+  (domain `PayrollVault` / version `1`); anyone — typically the employer —
+  relays it and pays the tBNB gas. Nonce is consumed before payout,
+  deadline bounds validity, payout goes only to the signing employee.
+  Gas is still tBNB paid by the sponsor: this is a meta-transaction, not
+  an ERC-4337 paymaster, and the salary token never pays gas.
+- **Unwrap + swap**: exchanges and plain AMMs do not accept confidential
+  tokens, so cPAY unwraps 1:1 to public **PAY** (`requestUnwrap` escrows
+  the encrypted amount and makes only that amount publicly decryptable;
+  `finalizeUnwrap` verifies the KMS proof and mints PAY; escrowed cPAY
+  stays locked as backing, so PAY supply ≤ cPAY locked and cPAY supply
+  never changes). **Privacy trade-off, plainly: the unwrapped amount
+  becomes public; the remaining cPAY balance stays encrypted.**
+  Requesting more than your balance unwraps your whole balance — request
+  exact amounts. PAY then swaps on **SimpleSwap**, a minimal
+  constant-product AMM (0.3% fee, `minOut` + deadline): PAY/tBNB (gas
+  money) and PAY/USDT (mock stablecoin, 10,000/24h faucet). Demo
+  liquidity is **locked** (no LP token, no withdrawal) and pool prices
+  are demo prices, not market prices.
+
+| Contract | Address |
+| --- | --- |
+| cPAY (fixed supply 100M) | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` |
+| PAY (public ERC-20) | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` |
+| PayrollVault (cPAY, gasless) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` |
+| PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
+| USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
+| SimpleSwap | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` |
+
+Live proof: [E2E_LIVE.md](E2E_LIVE.md) (gasless claim with a
+zero-balance employee, confidential transfer between demo wallets,
+unwrap → PAY → swaps with quote vs actual). Reproduce with
+`frontend/scripts/e2e-cpay-gasless.mjs` and
+`frontend/scripts/e2e-cpay-swap.mjs`.
 
 ## Architecture
 
@@ -144,6 +206,18 @@ auditor-only (no opt-in public total proof — stricter than the first design).
   that a claim happened, not its size.
 - **Operator window**: `setOperator` lets the vault move any amount until
   expiry — keep the window short (E2E used 1 hour).
+- **Unwrap boundary**: the unwrapped amount becomes public (PAY is a
+  plain ERC-20; exchanges do not accept confidential tokens), the
+  remaining cPAY balance stays encrypted. Swap pools are tiny demo
+  pools: price impact is large, `minOut` + deadline are the sandwich
+  protection, liquidity is locked with no LP withdrawal.
+- **Quantum**: salary confidentiality rests on Zama TFHE — lattice-based
+  cryptography from the post-quantum family, so recorded ciphertexts do
+  not fall to Shor's algorithm. Wallet keys, transaction signatures, and
+  BSC consensus are still ECDSA/secp256k1 and are **not** post-quantum.
+  ML-DSA signatures in the frontend authorize offchain actions only;
+  onchain ML-DSA verification is not implemented or claimed. The chain
+  as a whole is not anti-quantum; the confidentiality layer is built to be.
 - **Out of scope**: employer inherently knows salaries they set; roster
   membership and timing are public; Zama KMS threshold honesty is a
   protocol assumption shared by all FHEVM apps.
@@ -172,7 +246,7 @@ therefore slower/untested, not blocked by design.
   ([E2E_LIVE.md](E2E_LIVE.md)), including a denied cross-decryption.
 - **UX**: three role panels; employee sees one number — theirs; amounts
   masked by default, explicit reveal only, decrypted values in memory only.
-- **Mainnet readiness**: 23/23 Foundry tests incl. adversarial cases
+- **Mainnet readiness**: 57/57 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext amount
   path, official confidential token instead of a self-deployed mock.
@@ -191,7 +265,7 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 23/23 PASS
+cd contracts && forge test   # 57/57 PASS
 ```
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
@@ -207,14 +281,22 @@ forge script script/DeployPayrollVault.s.sol \
 
 | Contract | Address | Deploy tx |
 | --- | --- | --- |
-| PayrollVault (final) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | `0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9` |
+| PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | `0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9` |
+| PAY | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` | `0x5004c86c200d5d615eb129fc36fa91cdda63edcce59eb6825334bdb29c2b1d9d` |
+| cPAY | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` | `0x7d05261675d6587baca1fb71b5bcbb66d0f9758ef8c914d7626201ed60397e52` |
+| PayrollVault (cPAY, gasless) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` | `0x18edb69697f0e35faa37232170734448bccd42c334cfe99fbdecbf3804922500` |
+| PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | `0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d` |
+| USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` | `0x8affac0a028c604598599339f11ae5cd88e5a5fb97cc952c8b44741ef9484cf8` |
+| SimpleSwap | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` | `0xe2d5a767d940049a16338170ee41716821ba7b295d2a1f3a2aa62c60d9d7d5c6` |
 | PayrollVault v1 (superseded) | `0xda585a47f27819076e2fcf4198ac91f083648496` | `0x9ef5d9e76c5342dad84eae2125d2870430b9e462e9992c79c6b475d8c79d7baa` |
 | FHECounter (smoke) | `0x6Bdc1cf49D32e2d391eeD5Ea9c4F07fB30b295Fe` | `0x46893e9366953b962918a20c4fcdf675da87e6ca9f6e42f7559ca999c1ef33a2` |
 
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 23/23 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Contracts + 57/57 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
+- [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes
 - [x] Live E2E run completed onchain (runId 1, Completed) — [E2E_LIVE.md](E2E_LIVE.md)
 - [x] Public repo: https://github.com/Simplemon-41/confidential-payroll-bnb

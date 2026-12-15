@@ -1,0 +1,204 @@
+# Security audit — PayrollVault + cPAY/PAY/USDT + SimpleSwap + claimFor
+
+Internal audit, 16 Dec 2026, before deploying the cPAY/gasless/swap stack
+to BSC testnet. Method: manual review of every contract in
+`contracts/src/`, bug-bounty style — a finding is listed only if it was
+reproduced with a failing PoC test first, then fixed, then covered by a
+regression test. Areas checked with no finding list the evidence instead.
+Test suite after fixes: **57/57 Foundry tests pass**
+(`cd contracts && forge test`), including all 20 pre-existing
+PayrollVault tests unchanged and green.
+
+Scope: `PayrollVault.sol` (incl. new `claimFor`), `ConfidentialPayrollToken.sol`
+(cPAY), `PayrollToken.sol` (PAY), `UsdtMock.sol`, `SimpleSwap.sol`,
+`ERC20Base.sol`, `IERC7984.sol`. Out of scope: Zama FHEVM protocol/KMS,
+BSC validators, frontend, GitHub Pages hosting.
+
+## Findings (reproduced, fixed, regression-tested)
+
+### F-01 — Faucet allocation counter could overstate the reserve (Medium, testnet demo funds)
+
+`fundFaucet(uint64 amount)` credited the plaintext `faucetRemaining`
+counter with the requested amount, but the underlying ERC-7984 transfer
+caps at the treasury balance. Funding more than the treasury holds would
+leave `faucetRemaining` permanently higher than the actual reserve;
+later `claimDemo()` calls would transfer less than 10,000 cPAY (capped)
+while still decrementing the full amount and burning the caller's 24h
+cooldown. Treasury-only and self-inflicted, but an accounting invariant
+(`faucetRemaining == reserve`) must hold by construction, not by trust.
+
+PoC (pre-fix, passed = flaw reproduced): treasury funds 200M cPAY while
+holding the 100M genesis supply; counter reads 200M.
+
+Fix: two-step proven funding, same pattern as unwrap —
+`requestFundFaucet(encAmount, proof)` transfers and makes only the
+actually-transferred amount publicly decryptable;
+`finalizeFundFaucet(requestId, cleartext, proof)` verifies the KMS proof
+against the stored handle and credits exactly the proven amount. Replay
+blocked by a finalized flag; forged cleartext reverts in
+`FHE.checkSignatures`.
+
+Regression: `test_faucetFundingCreditsOnlyProvenAmount` (fund 200M →
+counter credited exactly 100M), `test_faucetFundingForgedProofAndReplayRevert`.
+
+### F-02 — Zero-output swaps silently took the input (Low)
+
+A swap whose quoted output rounded to 0 (e.g. 1 base unit of USDT into
+the demo pool) would succeed with `minOut = 0`, taking the input and
+paying nothing. Fix: all four swaps revert `ZeroOutput()` when the
+computed output is 0, regardless of `minOut`.
+
+Regression: `test_zeroOutputSwapReverts`.
+
+## Areas checked, no finding (with evidence)
+
+- **FHE ACL on every handle.** Salaries/claimable/paid: vault + that
+  employee only. Run total/funded: vault + auditor only. Vault escrow:
+  vault only. Sum-check boolean: publicly decryptable by design (reveals
+  match/mismatch only). cPAY balances: holder + token only; total supply
+  and unwrap escrow: token only; transferred handles: sender, recipient,
+  transient caller. Unwrap/faucet-funding amounts: publicly decryptable
+  by design (allocation/unwrap amounts are public; remaining balances
+  are not). Evidence: `test_employeeDecryptsOwnSalaryOnly`,
+  `test_auditorSeesTotalNotSalaries`, `test_tokenBalanceAclEmployeeOnly`,
+  `test_balanceAclHolderOnly`, live relayer denial in E2E_LIVE.md.
+- **Replay.** `finalizeRun`: state transition + proof bound to the exact
+  stored handle (`test_finalizeReplayReverts`,
+  `test_finalizeWithForgedBooleanReverts`). `finalizeUnwrap` /
+  `finalizeFundFaucet`: finalized flag + handle-bound proof
+  (`test_unwrapReplayReverts`, F-01 regression). `claimFor`: per-employee
+  nonce consumed before payout, EIP-712 domain binds chain + vault,
+  struct binds run + employee + deadline; malleable-`s` and bad-`v`
+  signatures rejected (`test_replaySignatureReverts`,
+  `test_expiredSignatureReverts`, `test_wrongSignerReverts`,
+  `test_signatureBoundToRunAndVault`). Double claim across `claim`/
+  `claimFor` shares `claimedInRun` (`test_doubleClaimReverts`).
+- **Overflow.** cPAY fixed supply 100M = 1e14 base units ≪ euint64 max
+  (≈1.8e19). Salary totals accumulate in euint128. Faucet counter is
+  uint256 credited only with proven amounts. AMM math is checked
+  Solidity arithmetic; quote products stay far below 2^256 for any
+  balance-bounded input (PAY supply ≤ 1e14 base units). No unchecked
+  blocks anywhere.
+- **Reentrancy.** No token callbacks exist (own ERC-20, ERC-7984 has no
+  hooks), and still: vault `fundRun`/`finalizeRun`/`cancelRun`/`claim`/
+  `claimFor` and all SimpleSwap liquidity/swap functions are
+  `nonReentrant`; SimpleSwap updates reserves before the native-BNB call
+  (CEI); `finalizeUnwrap` sets `finalized` before minting PAY; claim
+  sets `claimedInRun` before the token transfer.
+- **Swap front-running / sandwich / quote manipulation.** Every swap
+  takes `minOut` + `deadline` (`test_slippageReverts`,
+  `test_deadlineReverts`). Reserves are storage-tracked, so donations
+  (including forced BNB) cannot skew prices. There is no oracle consumer
+  to manipulate. Residual, documented: the demo pools are tiny, so price
+  impact is large and a sandwich is cheap in absolute terms — `minOut`
+  is the protection, and pool prices are demo prices, not market prices.
+  `addLiquidity*` accepts any ratio and liquidity is locked with no LP
+  token/withdrawal: seeding at a skewed ratio moves the price at the
+  seeder's own expense (donation), it cannot extract other users' funds.
+  A production AMM would need LP shares and ratio enforcement; this is a
+  stated hackathon limitation, not hidden.
+- **PAY mint permission.** `PayrollToken.mint` is callable only by the
+  one-time `setMinter` target (the cPAY contract); deployer cannot mint,
+  minter cannot rotate (`test_noPublicMintExists`). PAY is minted only in
+  `finalizeUnwrap`, exactly the KMS-proven escrowed amount, once per
+  request — so PAY supply ≤ cPAY locked in escrow, always
+  (`test_unwrapLocksCpayAndMintsPay`, `test_unwrapCannotExceedLockedCpay`:
+  requesting more than your balance escrows only your balance).
+- **Unwrap escrow cannot be stolen or doubled.** Escrow is tracked in a
+  separate encrypted balance (`_escrowBalance`), distinct from the token
+  contract's own balance that holds the faucet reserve, so faucet claims
+  can never touch PAY backing. No function moves escrow out; PAY goes
+  only to the requesting user, relaying is permissionless but cannot
+  redirect.
+- **Faucet exhaustion.** `claimDemo` reverts `FaucetExhausted` when the
+  allocation drops below 10,000 cPAY and enforces a 24h per-address
+  cooldown (`test_faucetStopsWhenAllocationExhausted`,
+  `test_faucetCooldown`). Sybil addresses can each claim — inherent to a
+  demo faucet, bounded by the 5M allocation. USDT mock faucet is the
+  same shape (10,000/24h/address, `test_usdtFaucetCooldown`); it is a
+  worthless testnet mock by design.
+- **Operator window.** `setOperator(vault, until)` lets the vault pull
+  from the employer until expiry, but vault code only pulls the exact
+  employer-supplied encrypted total inside employer-only `fundRun`.
+  Guidance: short windows (live E2E used 1 hour). Employees never set
+  operators. `test_operatorTimeBounded`, `test_fundRunWithoutOperatorReverts`.
+- **Single-admin roles.** Employer (vault) and treasury (cPAY) are
+  immutable deployer addresses; no owner rotation, pause, or upgrade
+  path exists to abuse — and none to rescue a lost key, either.
+  `grantAuditor` replaces the auditor for future totals but cannot
+  revoke ACL already granted on past handles (FHE ACL is additive);
+  rotate auditors accordingly. Grant the auditor before/during a run:
+  granting after completion covers only the current payroll total, not
+  that run's stored total.
+- **Cancel/refund paths.** Cancel allowed in Draft/PendingVerification,
+  and Active only with zero claims; escrow refunds to the employer in
+  the same tx; mismatch at finalize refunds fully and credits nobody
+  (`test_cancelPendingRefundsAndUnlocks`,
+  `test_cancelActiveBeforeAnyClaimRefunds`,
+  `test_cancelActiveAfterClaimReverts`,
+  `test_totalMismatchRejectedAndRefunded`,
+  `test_underfundedEmployerBalanceRejectedAndRefunded` — underfunding
+  caps the ERC-7984 pull, sum-check fails on the actual amount).
+- **Salary-update total consistency.** Updates adjust the euint128 total
+  by subtracting the old salary handle; roster/salaries freeze while a
+  run is PendingVerification/Active, and `fundRun` snapshots roster,
+  salaries, and total atomically (`test_salaryUpdateKeepsTotalConsistent`,
+  `test_salaryFrozenWhileRunPendingOrActive`,
+  `test_secondRunAccumulatesTokenBalance`).
+- **Claim payout cap vs escrow.** Payout is computed on ciphertexts as
+  `select(claimable >= salary, salary, 0)`; claimable is credited from
+  the funded snapshot whose sum was KMS-verified equal to the escrowed
+  funding, so total payouts cannot exceed escrow. An employee with no
+  salary set claims 0 and still counts toward completion (documented
+  behavior; employer should set all salaries before funding).
+- **`claimFor` sponsorship abuse.** Anyone may relay; payout goes only
+  to the signing employee, so front-running a relay only pays the
+  employee's gas for them. A signature for a non-employee or non-Active
+  run reverts without consuming the nonce. EOA signatures only (no
+  ERC-1271 contract wallets) — documented limitation.
+
+## Honest boundaries
+
+- **Testnet only.** BSC testnet (chain 97), demo allocations all held by
+  the deployer/treasury, locked demo liquidity, mock USDT, faucet cPAY
+  with no monetary value. Nothing here has had an external audit; this
+  document is an internal review with PoC-backed findings.
+- **Privacy boundary.** Amounts are encrypted; roster addresses, claim
+  timing, run state, the sum-check boolean, faucet/unwrap amounts, and
+  everything after unwrap (PAY/USDT/tBNB) are public. Exchanges do not
+  accept confidential tokens — unwrap to PAY first, accepting that the
+  unwrapped amount becomes public.
+- **Quantum.** Salary confidentiality rests on Zama TFHE (lattice-based,
+  post-quantum family). Wallet keys, transaction signatures, and BSC
+  consensus are still ECDSA/secp256k1. ML-DSA is used in the frontend
+  for offchain authorization only; no onchain ML-DSA verification is
+  claimed or implemented. The chain as a whole is not post-quantum.
+- **Hosting.** GitHub Pages cannot set COOP/COEP, so the browser FHE
+  WASM runs single-threaded there; demo mode is unaffected.
+
+## Frontend audit (added with the connect-wallet / production build)
+
+- **XSS / injection:** all user input (addresses, CSV roster, address-book
+  labels, ML-DSA payloads) renders through React text nodes — no
+  `dangerouslySetInnerHTML` anywhere in `frontend/src`. CSV import validates
+  every address (`0x` + 40 hex) and salary before any transaction.
+- **CSV formula injection:** auditor-report CSV export prefixes cells starting
+  with `= + - @` with a quote so spreadsheet apps cannot execute them.
+- **Decrypted-salary leakage:** revealed amounts live in React state memory
+  only — never localStorage, console, analytics, or exports. localStorage
+  holds only address-book labels/addresses, own transfer history, payday,
+  approval limit, and an optional company vault address. The ML-DSA secret
+  key is generated per session and never stored or transmitted.
+- **Supply chain:** all direct dependencies pinned to exact versions;
+  `osv-scanner` on `package-lock.json` found one High (ws GHSA-37g9-w4hg-h9qr),
+  fixed via an exact `ws@8.23.0` override — rescan clean, no issues.
+  `npm audit` endpoint is policy-blocked in this environment; osv-scanner
+  is the recorded check.
+- **Secret scan:** repository and build output scanned for private keys,
+  seed phrases and API keys — clean. WalletConnect requires the project's
+  own free Reown projectId (`VITE_WALLETCONNECT_PROJECT_ID`); no third-party
+  projectId is shipped, so the QR/deep-link option stays disabled with an
+  explanation until damin creates one at cloud.reown.com.
+- **Hosting headers:** GitHub Pages cannot set COOP/COEP or CSP headers, so
+  the Zama WASM runs single-threaded and header-based hardening is a known
+  boundary of the demo host, not of the contracts.

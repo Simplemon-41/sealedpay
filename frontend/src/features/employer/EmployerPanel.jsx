@@ -1,9 +1,9 @@
-import { BadgeCheck, Coins, Fingerprint, Globe2, Loader2, Lock, Play, Plus, Scale, Users } from 'lucide-react'
+import { BadgeCheck, Coins, Fingerprint, Fuel, Globe2, Loader2, Lock, Play, Plus, Scale, Users } from 'lucide-react'
 import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, short } from '../../components/ui.jsx'
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function EmployerPanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
   return (
 <>
   <Card title="Roster — addresses public, amounts encrypted" icon={Users}>
@@ -37,11 +37,11 @@ export default function EmployerPanel({ ctx }) {
         only that employee gets decryption rights.
       </p>
       <div className="grid gap-2 sm:grid-cols-[1.4fr_1fr_auto]">
-        <select className={inputCls} value={forms.salaryAddr} onChange={setF('salaryAddr')}>
+        <select aria-label="Select employee" className={inputCls} value={forms.salaryAddr} onChange={setF('salaryAddr')}>
           <option value="">Select employee…</option>
           {roster.map((e) => <option key={e.address} value={e.address}>{e.name} ({short(e.address)})</option>)}
         </select>
-        <input className={inputCls} type="number" min="0" placeholder={`Salary (${AMOUNT_SYMBOL})`} value={forms.salaryAmt} onChange={setF('salaryAmt')} />
+        <input className={inputCls} type="number" min="0" placeholder={`Salary (${symbol})`} value={forms.salaryAmt} onChange={setF('salaryAmt')} />
         <button onClick={() => actions.setSalary()} disabled={!!busy} className={btnPrimary}>
           {busy === 'salary' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />} Encrypt & set
         </button>
@@ -52,10 +52,10 @@ export default function EmployerPanel({ ctx }) {
       <p className="mb-3 text-sm text-slate-400">
         Fund the encrypted total. The contract checks <span className="font-mono text-slate-300">FHE.eq(Σ salaries, funded)</span> without
         decrypting either side. Mismatch ⇒ everyone is credited encrypted zero.
-        {mode === 'demo' && <> Demo hint: exact total is <b className="text-slate-200">{fmt(demoTotal)} {AMOUNT_SYMBOL}</b> — try funding less and watch the Employee tab.</>}
+        {mode === 'demo' && <> Demo hint: exact total is <b className="text-slate-200">{fmt(demoTotal)} {symbol}</b> — try funding less and watch the Employee tab.</>}
       </p>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-        <input className={inputCls} type="number" min="0" placeholder={`Total to fund (${AMOUNT_SYMBOL})`} value={forms.fundAmt} onChange={setF('fundAmt')} />
+        <input className={inputCls} type="number" min="0" placeholder={`Total to fund (${symbol})`} value={forms.fundAmt} onChange={setF('fundAmt')} />
         <button onClick={actions.fundRun} disabled={!!busy} className={btnPrimary}>
           {busy === 'fund' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Fund run #{(currentRun ?? 0) + 1}
         </button>
@@ -74,7 +74,7 @@ export default function EmployerPanel({ ctx }) {
           <div className="font-bold text-slate-100">Public total proof</div>
           <div className="text-slate-400">
             {mode === 'demo'
-              ? demo.publicProof ? <>Total publicly decryptable: <span className="font-mono font-bold text-emerald-300">{fmt(demoTotal)} {AMOUNT_SYMBOL}</span> · salaries still encrypted</> : 'Off — total decryptable by employer/auditor only.'
+              ? demo.publicProof ? <>Total publicly decryptable: <span className="font-mono font-bold text-emerald-300">{fmt(demoTotal)} {symbol}</span> · salaries still encrypted</> : 'Off — total decryptable by employer/auditor only.'
               : 'Makes the run total publicly decryptable (one-way onchain). Salaries stay encrypted.'}
           </div>
         </div>
@@ -83,6 +83,35 @@ export default function EmployerPanel({ ctx }) {
         </button>
       </div>
     </Card>
+    {mode === 'live' && tokenOpt.faucet && (
+      <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>
+        <p className="mb-3 text-sm text-slate-400">
+          Claim 10,000 cPAY from the 5% faucet allocation of the 100,000,000 fixed supply.
+          No new mint, 24h cooldown — enough to fund demo payroll runs.
+        </p>
+        <button onClick={actions.claimFaucet} disabled={!!busy} className={btnPrimary}>
+          {busy === 'faucet' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
+          Claim 10,000 cPAY faucet
+        </button>
+      </Card>
+    )}
+
+    {mode === 'live' && tokenOpt.gasless && (
+      <Card title="Sponsor a gasless claim — you pay the tBNB gas" icon={Fuel}>
+        <p className="mb-3 text-sm text-slate-400">
+          Your employee signed a claim authorization offchain (zero tBNB needed on their side).
+          Paste their payload and submit — the contract verifies their EIP-712 signature and nonce,
+          pays their encrypted salary, and the gas comes from your wallet.
+        </p>
+        <textarea className={inputCls} rows={3} placeholder='{"runId":"1","employee":"0x…","deadline":"…","signature":"0x…"}'
+          value={forms.gaslessPayload} onChange={setF('gaslessPayload')} />
+        <button onClick={actions.sponsorClaim} disabled={!!busy} className={`${btnPrimary} mt-2`}>
+          {busy === 'gasless-sponsor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fuel className="h-4 w-4" />}
+          Submit sponsored claim (pay gas)
+        </button>
+        {gaslessPayload && <p className="mt-2 text-xs text-emerald-300">A signed payload from this browser session is ready — submitting uses it if the box is empty.</p>}
+      </Card>
+    )}
   </div>
 </>
   )

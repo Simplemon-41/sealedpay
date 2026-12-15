@@ -25,9 +25,9 @@ const toHex = (bytes) =>
   '0x' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Encrypt one euint64 amount bound to (vault, sender). Returns {handle, inputProof} hex. */
-export async function encryptAmount(amountRaw, senderAddress) {
+export async function encryptAmount(amountRaw, senderAddress, contractAddress = PAYROLL_VAULT_ADDRESS) {
   const fhevm = await getFhevmInstance()
-  const input = fhevm.createEncryptedInput(PAYROLL_VAULT_ADDRESS, senderAddress)
+  const input = fhevm.createEncryptedInput(contractAddress, senderAddress)
   input.add64(amountRaw)
   const { handles, inputProof } = await input.encrypt()
   return { handle: toHex(handles[0]), inputProof: toHex(inputProof) }
@@ -38,14 +38,14 @@ export async function encryptAmount(amountRaw, senderAddress) {
  * Only succeeds if the ACL allows `userAddress` for that handle — that check
  * is enforced by the Zama KMS/relayer, not by this UI.
  */
-export async function userDecryptHandle(handle, userAddress, signTypedData) {
+export async function userDecryptHandle(handle, userAddress, signTypedData, contractAddress = PAYROLL_VAULT_ADDRESS) {
   const fhevm = await getFhevmInstance()
   const keypair = fhevm.generateKeypair()
   const startTimestamp = Math.floor(Date.now() / 1000)
   const durationDays = 1
   const eip712 = fhevm.createEIP712(
     keypair.publicKey,
-    [PAYROLL_VAULT_ADDRESS],
+    [contractAddress],
     startTimestamp,
     durationDays,
   )
@@ -56,11 +56,11 @@ export async function userDecryptHandle(handle, userAddress, signTypedData) {
     message: eip712.message,
   })
   const results = await fhevm.userDecrypt(
-    [{ handle, contractAddress: PAYROLL_VAULT_ADDRESS }],
+    [{ handle, contractAddress }],
     keypair.privateKey,
     keypair.publicKey,
     signature.replace(/^0x/, ''),
-    [PAYROLL_VAULT_ADDRESS],
+    [contractAddress],
     userAddress,
     startTimestamp,
     durationDays,

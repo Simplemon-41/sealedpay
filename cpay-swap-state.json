@@ -1,0 +1,174 @@
+{
+  "steps": {
+    "employer-requestUnwrap": {
+      "txHash": "0x7129cc47fe87ddbe1af955b855d77d7c7fe1a6289764ae3929790cc7256ad32f",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677058,
+      "gasUsed": "547354",
+      "gasCostWei": "54735400000000"
+    },
+    "employer-finalizeUnwrap": {
+      "txHash": "0x226c93e01e8bfc600330bb29e3c19e4709b7131220d4833ae247420b6fa499c4",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677086,
+      "gasUsed": "436204",
+      "gasCostWei": "43620400000000"
+    },
+    "employer-usdt-faucet": {
+      "txHash": "0xe2df69ab3b9a9e2aa73207ba1e93bdbd06aa4395a6a74f36e28aca60f56aba7c",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677098,
+      "gasUsed": "91600",
+      "gasCostWei": "9160000000000"
+    },
+    "approve-pay-bnb-pool": {
+      "txHash": "0xb0bcaf94ab4dc7e9fe264706ae8781b361c20c48e4777d78f8b3008da0b0fbae",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677110,
+      "gasUsed": "46167",
+      "gasCostWei": "4616700000000"
+    },
+    "addLiquidityPAYBNB": {
+      "txHash": "0xdf978076ea2e0637f8488926dc274d22042b25e1f83c7b909d4d04e8ce09bad0",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677121,
+      "gasUsed": "104227",
+      "gasCostWei": "10422700000000"
+    },
+    "approve-pay-usdt-pool": {
+      "txHash": "0x808a9c0123375f3f520e79ab24887feb6b22b4b9be21b3315e642370e27e7a6a",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677124,
+      "gasUsed": "46167",
+      "gasCostWei": "4616700000000"
+    },
+    "approve-usdt-pool": {
+      "txHash": "0xb47cb0c75e706a513603c304226f0b787a7a269415c8f65cd87c5564a844c8b1",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677127,
+      "gasUsed": "46145",
+      "gasCostWei": "4614500000000"
+    },
+    "addLiquidityPAYUSDT": {
+      "txHash": "0xce8e99e714c64b49fda4296bb866b949299067607565a335295bbf04fc31269d",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677130,
+      "gasUsed": "120446",
+      "gasCostWei": "12044600000000"
+    },
+    "fund-dave-tbnb": {
+      "txHash": "0xa120ca3c2996947c90487719634b69534eba586ee98a264eff053336129f9238",
+      "from": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+      "block": 148677133,
+      "gasUsed": "21000",
+      "gasCostWei": "2100000000000"
+    },
+    "dave-claimDemo-cpay": {
+      "txHash": "0x20310256508ece7a4ee3cc2e9c2fd42f6a52e20d4d7df71817e4e098b2f228a9",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677136,
+      "gasUsed": "369071",
+      "gasCostWei": "36907100000000"
+    },
+    "dave-confidentialTransfer-erin": {
+      "txHash": "0x59c20b89c97cd11c84cc67de5b44e830598891ad2217ceafa4c23af6c0aa3339",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677315,
+      "gasUsed": "558290",
+      "gasCostWei": "55829000000000"
+    },
+    "dave-requestUnwrap": {
+      "txHash": "0x8bdb7893d6ef46736e5be1396f0deef30a48219a79e0d73d97102c3d750b6569",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677497,
+      "gasUsed": "554715",
+      "gasCostWei": "55471500000000"
+    },
+    "dave-finalizeUnwrap": {
+      "txHash": "0xe6bda55ca40a90728249801217ad1d28cf00e4c5cc38ed01d050f08517412800",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677522,
+      "gasUsed": "419104",
+      "gasCostWei": "41910400000000"
+    },
+    "dave-pay-transfer-erin": {
+      "txHash": "0x7aacefa06de76a44653f0e6b4d80fa361d7759e0ca8d8fde200694296b329851",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677525,
+      "gasUsed": "51644",
+      "gasCostWei": "5164400000000"
+    },
+    "dave-swap-pay-bnb-approve": {
+      "txHash": "0x50cb9a35b2e64f36d5dc17e3280c90eb3a22eb1a507bb18a03e570a11246be95",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677536,
+      "gasUsed": "46179",
+      "gasCostWei": "4617900000000"
+    },
+    "dave-swap-pay-bnb": {
+      "txHash": "0xe4806a2377bae7820106828c75c14ff49cbf34db306b835e7ec969bb3fa577a8",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677552,
+      "gasUsed": "68482",
+      "gasCostWei": "6848200000000"
+    },
+    "dave-swap-pay-usdt-approve": {
+      "txHash": "0x78e687bd85941e7fd85d744b9aee49d0caf8a78d64adfa58b4b4ca879d4d5f39",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677558,
+      "gasUsed": "46167",
+      "gasCostWei": "4616700000000"
+    },
+    "dave-swap-pay-usdt": {
+      "txHash": "0x225c1934f3425b101a268dda69e05646fcda0c39c1bd74f38c2cb58658cf6338",
+      "from": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+      "block": 148677561,
+      "gasUsed": "89292",
+      "gasCostWei": "8929200000000"
+    }
+  },
+  "addresses": {
+    "cpay": "0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5",
+    "pay": "0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866",
+    "usdt": "0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39",
+    "swap": "0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "dave": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+    "erin": "0xdA55554dAA9B19619ccb3ae2A7a80e1C88f5d006"
+  },
+  "employerUnwrapRequestId": "0x09ecbe653693a8c9b5e43927bf5fc4c1784fc1bb9d5129cf062f2055cd32c201",
+  "employerUnwrapCleartext": "2000000000",
+  "erinCpayBalanceDecrypted": "25000000",
+  "daveUnwrapRequestId": "0xe9124e380264e6a0bffede0b2252b35a3d104fbd98348149d2c99e551f57d087",
+  "daveUnwrapCleartext": "100000000",
+  "dave-swap-pay-bnbQuoteVsActual": {
+    "payIn": "50000000",
+    "quote": "47482973758155",
+    "minOut": "47008144020573",
+    "actualOut": "47482973758155"
+  },
+  "dave-swap-pay-usdtQuoteVsActual": {
+    "payIn": "40000000",
+    "quote": "38350578",
+    "minOut": "37967072",
+    "actualOut": "38350578"
+  },
+  "reverseQuotes": {
+    "quoteBNBForPAY_0_0001tBNB": "99489931",
+    "quoteUSDTForPAY_50USDT": "51254601"
+  },
+  "finalBalances": {
+    "davePay": "0",
+    "daveUsdt": "38350578",
+    "daveTbnbWei": "427188573758155",
+    "erinPay": "10000000",
+    "erinTbnbWei": "0",
+    "payTotalSupply": "2100000000",
+    "reservePayBnb": "1050000000",
+    "reserveBnb": "952517026241845",
+    "reservePayUsdt": "1040000000",
+    "reserveUsdt": "961649422",
+    "faucetRemaining": "4990000000000"
+  },
+  "employerBalanceAfterWei": "5379851500000000"
+}
