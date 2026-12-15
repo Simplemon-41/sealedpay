@@ -7,6 +7,7 @@ Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
 - **Demo**: https://simplemon-41.github.io/sealedpay/
+- **Custom domain**: `sealedpay.js.org` requested via [js-org/js.org#13197](https://github.com/js-org/js.org/pull/13197), pending merge; the `CNAME` file will be added to `gh-pages` once merged (adding it earlier would redirect the live demo to a domain that does not resolve yet).
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
   The demo origin is allowlisted in Reown; allowlist propagation can take
