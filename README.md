@@ -8,8 +8,8 @@ Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 [WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
 Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
-- **Demo**: https://simplemon-41.github.io/sealedpay/
-- **Custom domain**: `sealedpay.js.org` requested via [js-org/js.org#13197](https://github.com/js-org/js.org/pull/13197), pending merge; the `CNAME` file will be added to `gh-pages` once merged (adding it earlier would redirect the live demo to a domain that does not resolve yet).
+- **Demo**: https://sealedpay.cmd.page/
+- **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`); `sealedpay.js.org` also requested via [js-org/js.org#13197](https://github.com/js-org/js.org/pull/13197), pending merge.
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
   The demo origin is allowlisted in Reown; allowlist propagation can take
@@ -316,10 +316,10 @@ forge script script/DeployPayrollVault.s.sol \
 SealedPay exposes a machine-readable API surface so other agents can discover
 and run confidential payroll without a browser:
 
-- **Manifest:** https://simplemon-41.github.io/sealedpay/api/agent.json
+- **Manifest:** https://sealedpay.cmd.page/api/agent.json
   (mirror at `/.well-known/agent.json`) — contracts, ABI summary, Zama FHE
   config, faucet, CLI commands, honest limits.
-- **llms.txt:** https://simplemon-41.github.io/sealedpay/llms.txt
+- **llms.txt:** https://sealedpay.cmd.page/llms.txt
 - **Agent SDK + CLI + MCP:** [`packages/agent-sdk`](packages/agent-sdk/README.md)
 
 ```bash

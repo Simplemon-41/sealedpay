@@ -1,7 +1,7 @@
 import { Bot, ExternalLink, FileJson, Terminal, PlugZap } from 'lucide-react'
 import { Card } from '../../components/ui.jsx'
 
-const BASE = 'https://simplemon-41.github.io/sealedpay'
+const BASE = 'https://sealedpay.cmd.page'
 const REPO = 'https://github.com/Simplemon-41/sealedpay'
 
 const ENDPOINTS = [

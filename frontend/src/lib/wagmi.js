@@ -30,8 +30,8 @@ if (hasWalletConnect) {
       metadata: {
         name: 'SealedPay',
         description: 'Confidential payroll with Zama FHE on BNB Chain testnet',
-        url: 'https://simplemon-41.github.io/sealedpay/',
-        icons: ['https://simplemon-41.github.io/sealedpay/og-image.png'],
+        url: 'https://sealedpay.cmd.page/',
+        icons: ['https://sealedpay.cmd.page/og-image.png'],
       },
     }),
   )
