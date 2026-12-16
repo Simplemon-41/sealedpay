@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   useBalance, useConnect, useConnectors, useConnection, useDisconnect,
@@ -171,19 +172,20 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
         </div>
       )}
 
+      {createPortal(
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+            className="fixed inset-0 z-[100] flex h-[100dvh] items-end justify-center overflow-hidden bg-black/70 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-4"
             onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Connect wallet"
           >
             <motion.div
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
-              className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:max-w-md sm:rounded-3xl"
+              className="max-h-[calc(100dvh-1rem)] w-full overflow-y-auto overscroll-contain rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-1 flex items-center justify-between">
+              <div className="sticky -top-5 z-10 -mx-5 mb-1 flex items-center justify-between bg-slate-900/95 px-5 pb-2 pt-5 backdrop-blur">
                 <h2 className="text-lg font-extrabold text-white">Connect Wallet</h2>
                 <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Close">
                   <X className="h-5 w-5" />
@@ -198,7 +200,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
                   {wcQr.waiting
                     ? <p className="flex items-center justify-center gap-2 text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin" /> Creating WalletConnect session…</p>
                     : wcQr.img
-                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto h-56 w-56 rounded-xl bg-white p-2" />
+                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto aspect-square h-auto w-[min(14rem,calc(100vw-7rem))] max-w-full rounded-xl bg-white p-2" />
                       : <p className="break-all font-mono text-xs text-slate-300">{wcQr.uri}</p>}
                   {!wcQr.waiting && (<>
                   <p className="mt-3 text-sm text-slate-300">Scan with your phone wallet, or on this phone:</p>
@@ -281,7 +283,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </>
   )
 }
