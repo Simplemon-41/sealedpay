@@ -322,3 +322,14 @@ forge script script/DeployPayrollVault.s.sol \
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [ ] Workshop Zama 22 Dec 2026 17:00 WIB
 - [ ] X thread, 3-min video, HackQuest submission (select Zama track)
+
+
+## Getting tBNB (gas)
+
+Use the **official BNB Chain faucet**: https://testnet.bnbchain.org/faucet-smart
+— 0.3 tBNB once per 24 hours. Official requirement: the receiving wallet must
+hold at least 0.002 BNB on BSC mainnet (anti-bot check; the balance never
+moves) plus a captcha. If you have no mainnet BNB, a third-party alternative
+is https://faucet.zalalena.com/bsc (0.0005 tBNB per hour, no mainnet balance
+required) — that one is not run by BNB Chain. Employee salary claims are
+gasless (employer sponsors), so employees need no tBNB at all.

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useConnection } from 'wagmi'
+import { useConnect, useConnectors, useConnection } from 'wagmi'
 import { Check, Coins, Copy, EyeOff, Plus, Radio, TriangleAlert, Wallet } from 'lucide-react'
 import { CHAIN, PAYROLL_TOKENS, SWAP } from '../config.js'
-import { BSC_TESTNET_PARAMS, isUserRejection } from '../lib/switchChain.js'
+import { claimAutoSwitch, ensureBscTestnet, isUserRejection } from '../lib/switchChain.js'
 
 // Copy-ready network + token details so anyone can add BSC testnet and the
 // SealedPay tokens to their wallet manually (Rabby/MetaMask/Trust/Binance),
@@ -69,55 +69,117 @@ function FieldRow({ label, value, mono = true }) {
   )
 }
 
-export default function AddToWallet() {
-  const { connector, isConnected } = useConnection()
-  const [status, setStatus] = useState(null) // {kind:'ok'|'err', text}
-  const [busy, setBusy] = useState(null)
+function StatusLine({ status, refEl }) {
+  if (!status) return null
+  return (
+    <p ref={refEl} role="status" className={`mt-3 flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm font-bold ${
+      status.kind === 'ok'
+        ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
+        : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
+    }`}>
+      {status.kind === 'ok'
+        ? <Check className="mt-0.5 h-4 w-4 shrink-0" />
+        : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
+      {status.text}
+    </p>
+  )
+}
 
-  async function getProvider() {
+export default function AddToWallet() {
+  const { address, connector, isConnected } = useConnection()
+  const connectors = useConnectors()
+  const { mutateAsync: connectAsync } = useConnect()
+  const [netStatus, setNetStatus] = useState(null)
+  const [tokStatus, setTokStatus] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const netStatusRef = useRef(null)
+  const tokStatusRef = useRef(null)
+
+  // Status renders directly under its own button and scrolls into view, so
+  // a tap never looks dead on a phone (the old shared status sat below both
+  // cards, off-screen on mobile).
+  function show(setter, ref, kind, text) {
+    setter({ kind, text })
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+  }
+
+  // Buttons must work before Connect Wallet was ever pressed: connect first
+  // (extension on laptop, in-app wallet or WalletConnect on phone), then
+  // continue with the add. Rabby/MetaMask also ignore or reject
+  // add-chain/watchAsset from an unconnected site, which looked broken.
+  async function ensureProvider() {
     if (isConnected && connector?.getProvider) {
-      try { return await connector.getProvider() } catch { /* fall through */ }
+      const provider = await connector.getProvider()
+      if (provider?.request) return provider
     }
-    return typeof window !== 'undefined' ? window.ethereum : undefined
+    const discovered = connectors.filter((c) => c.type === 'injected' && c.id !== 'injected')
+    const generic = connectors.find((c) => c.id === 'injected')
+    const wc = connectors.find((c) => c.type === 'walletConnect')
+    const pick = discovered[0] || (window.ethereum ? generic : undefined) || wc || generic
+    if (!pick) throw new Error('No wallet found — install Rabby/MetaMask, or open this page inside your wallet app.')
+    claimAutoSwitch(`pre:${pick.uid}`)
+    const res = await connectAsync({ connector: pick })
+    // We switch chains ourselves below; stop WalletButton auto-switch from
+    // firing a second prompt for this same connection.
+    if (res?.accounts?.[0]) claimAutoSwitch(`${res.accounts[0]}:${pick.uid}`)
+    const provider = await pick.getProvider()
+    if (!provider?.request) throw new Error('Wallet connected but provider unavailable — tap Connect Wallet in the header, then retry.')
+    return provider
   }
 
   async function addNetwork() {
-    setBusy('network'); setStatus(null)
+    setBusy('network'); setNetStatus(null)
     try {
-      const provider = await getProvider()
-      if (!provider?.request) {
-        setStatus({ kind: 'err', text: 'No wallet detected in this browser — copy the fields above into your wallet manually, or connect first.' })
-        return
-      }
-      await provider.request({ method: 'wallet_addEthereumChain', params: [BSC_TESTNET_PARAMS] })
-      setStatus({ kind: 'ok', text: 'BNB Smart Chain Testnet added to your wallet. Switch to it (chain 97) to use SealedPay live mode.' })
+      const provider = await ensureProvider()
+      // Add + switch in one flow (4902 -> addEthereumChain -> switch), so
+      // the wallet actually lands on chain 97 instead of silently adding.
+      await ensureBscTestnet(provider)
+      show(setNetStatus, netStatusRef, 'ok', 'BNB Smart Chain Testnet (chain 97) is now in your wallet and selected.')
     } catch (e) {
-      setStatus({ kind: 'err', text: isUserRejection(e)
-        ? 'You rejected adding the network. Copy the fields above and add it manually in your wallet settings.'
-        : `Wallet could not add the network (${e?.shortMessage || e?.message || 'unknown error'}). Copy the fields above and add it manually.` })
+      show(setNetStatus, netStatusRef, 'err', isUserRejection(e)
+        ? 'You rejected the wallet prompt. Tap again and approve, or copy the fields above into your wallet settings manually.'
+        : `Could not add/switch network (${e?.shortMessage || e?.message || 'unknown error'}). Copy the fields above and add it manually in your wallet.`)
     } finally { setBusy(null) }
   }
 
-  async function addToken({ address, symbol, decimals }) {
-    setBusy(symbol); setStatus(null)
+  async function addToken({ address: tokenAddress, symbol, decimals }) {
+    setBusy(symbol); setTokStatus(null)
     try {
-      const provider = await getProvider()
-      if (!provider?.request) {
-        setStatus({ kind: 'err', text: 'No wallet detected in this browser — copy the contract address above and import it manually in your wallet.' })
-        return
-      }
+      const provider = await ensureProvider()
+      // Token import lands on the wallet's CURRENT chain; importing while
+      // on another chain makes the token invisible or rejected. Land on
+      // BSC testnet first.
+      await ensureBscTestnet(provider)
       const added = await provider.request({
         method: 'wallet_watchAsset',
-        params: { type: 'ERC20', options: { address, symbol, decimals } },
+        params: { type: 'ERC20', options: { address: tokenAddress, symbol, decimals } },
       })
-      setStatus(added
-        ? { kind: 'ok', text: `${symbol} added to your wallet.` }
-        : { kind: 'err', text: `${symbol} was not added — copy the contract address above and import it manually.` })
+      if (added) {
+        show(setTokStatus, tokStatusRef, 'ok', `${symbol} added to your wallet on BSC testnet.`)
+      } else if (symbol === 'cPAY') {
+        show(setTokStatus, tokStatusRef, 'err', cpayImportNote())
+      } else {
+        show(setTokStatus, tokStatusRef, 'err', `${symbol} was not added — copy the contract address above and import it manually on BSC testnet.`)
+      }
     } catch (e) {
-      setStatus({ kind: 'err', text: isUserRejection(e)
-        ? `You rejected adding ${symbol}. Copy the contract address above and import it manually.`
-        : `This wallet does not support one-tap token import (${e?.shortMessage || e?.message || 'unknown error'}). Copy the contract address above and import it manually.` })
+      if (isUserRejection(e)) {
+        show(setTokStatus, tokStatusRef, 'err', `You rejected the wallet prompt for ${symbol}. Tap again and approve, or copy the contract address above and import manually.`)
+      } else if (symbol === 'cPAY') {
+        show(setTokStatus, tokStatusRef, 'err', cpayImportNote(e))
+      } else {
+        show(setTokStatus, tokStatusRef, 'err', `Wallet could not import ${symbol} (${e?.shortMessage || e?.message || 'unknown error'}). Copy the contract address above and import it manually on BSC testnet.`)
+      }
     } finally { setBusy(null) }
+  }
+
+  // Verified onchain 16 Dec 2026: cPAY (ERC-7984) has symbol/decimals but
+  // balanceOf/totalSupply revert, so Rabby/MetaMask token-import validation
+  // rejects it. That is a wallet limitation, not a broken token.
+  function cpayImportNote(e) {
+    return `Rabby/MetaMask cannot import cPAY one-tap${e ? ` (${e?.shortMessage || e?.message || 'rejected'})` : ''}: ` +
+      'cPAY is a confidential ERC-7984 token with an encrypted balance (no public balanceOf), so wallet import validation rejects it. ' +
+      'Your cPAY is safe — reveal the balance here on SealedPay (Employee tab), copy the contract address above for manual import attempts, ' +
+      'or use Add PAY for the public token wallets display normally.'
   }
 
   return (
@@ -140,6 +202,7 @@ export default function AddToWallet() {
           className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 font-extrabold text-white shadow-lg shadow-cyan-500/25 transition hover:bg-cyan-400 disabled:opacity-60 sm:w-auto">
           <Plus className="h-5 w-5" /> {busy === 'network' ? 'Check your wallet…' : 'Add BSC Testnet to wallet'}
         </button>
+        <StatusLine status={netStatus} refEl={netStatusRef} />
       </article>
 
       <article className="min-w-0 rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
@@ -175,20 +238,9 @@ export default function AddToWallet() {
             <Plus className="h-5 w-5" /> {busy === 'PAY' ? 'Check your wallet…' : 'Add PAY to wallet'}
           </button>
         </div>
+        <StatusLine status={tokStatus} refEl={tokStatusRef} />
       </article>
 
-      {status && (
-        <p role="status" className={`flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm font-bold lg:col-span-2 ${
-          status.kind === 'ok'
-            ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
-            : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
-        }`}>
-          {status.kind === 'ok'
-            ? <Check className="mt-0.5 h-4 w-4 shrink-0" />
-            : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
-          {status.text}
-        </p>
-      )}
       <p className="text-center text-xs text-slate-500 lg:col-span-2">
         Network: {CHAIN.name} · chain {CHAIN.id} · gas token tBNB. Testnet only — these tokens have no monetary value.
       </p>

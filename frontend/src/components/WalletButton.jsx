@@ -7,7 +7,7 @@ import { formatEther } from 'viem'
 import { AlertTriangle, CheckCircle2, Loader2, LogOut, QrCode, Smartphone, Wallet, X } from 'lucide-react'
 import { CHAIN } from '../config.js'
 import { hasWalletConnect } from '../lib/wagmi.js'
-import { claimAutoSwitch, ensureBscTestnet, resetAutoSwitch } from '../lib/switchChain.js'
+import { autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, resetAutoSwitch } from '../lib/switchChain.js'
 import { btn, btnGhost, btnPrimary, short } from './ui.jsx'
 
 const isMobile = () =>
@@ -90,6 +90,7 @@ export default function WalletButton({ roleBadge, onNotice }) {
   // Rejection does not loop; the banner below stays for a manual retry.
   useEffect(() => {
     if (!isConnected || !wrongChain || !address || !connector) return
+    if (autoSwitchClaimedFor(connector.uid)) return
     if (!claimAutoSwitch(`${address}:${connector.uid}`)) return
     switchToBsc(connector)
     // eslint-disable-next-line react-hooks/exhaustive-deps

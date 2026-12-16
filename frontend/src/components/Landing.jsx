@@ -103,7 +103,7 @@ const FAUCET_STEPS = [
   [Radio, '2 · Switch to BSC testnet (chain 97)',
    'SealedPay runs on BNB Smart Chain testnet. If your wallet is on another network, the connect button offers a one-tap switch/add-network — approve it in your wallet.'],
   [Fuel, '3 · Get free tBNB for gas',
-   'Open the zalalena BSC faucet, paste your wallet address, solve the captcha and claim 0.0005 tBNB. One claim per address per hour; a little tBNB covers many testnet transactions. Employees claiming salary do not need tBNB at all — claims are gasless, the employer sponsors.'],
+   'Use the official BNB Chain faucet (testnet.bnbchain.org): paste your wallet address, solve the captcha, get 0.3 tBNB once per 24 hours. Official requirement: the same wallet must hold at least 0.002 BNB on BSC mainnet (anti-bot check, it never moves). No mainnet BNB? Use the third-party alternative below — smaller drip, no mainnet balance needed. Employees claiming salary need no tBNB at all — claims are gasless, the employer sponsors.'],
   [Coins, '4 · Claim 10 cPAY here',
    'With your wallet connected on BSC testnet, tap the claim button below. 10 cPAY per address every 24 hours, paid from the 5% demo-faucet allocation of the 100,000,000 fixed supply — never newly minted. Your balance arrives encrypted; reveal it yourself in the Employee tab.'],
   [BadgeCheck, '5 · Try a sealed payroll',
@@ -125,10 +125,16 @@ export function FaucetGuide({ faucet }) {
               <h3 className="mt-4 font-extrabold text-white">{title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
               {i === 2 && (
-                <a href="https://faucet.zalalena.com/bsc" target="_blank" rel="noreferrer"
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-amber-400/40 px-4 text-sm font-extrabold text-amber-300 transition hover:bg-amber-400/10">
-                  Open tBNB faucet <ExternalLink className="h-4 w-4" />
-                </a>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-extrabold text-white shadow-lg shadow-amber-500/25 transition hover:bg-amber-400">
+                    Official BNB Chain faucet <ExternalLink className="h-4 w-4" />
+                  </a>
+                  <a href="https://faucet.zalalena.com/bsc" target="_blank" rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-amber-400/40 px-4 text-sm font-extrabold text-amber-300 transition hover:bg-amber-400/10">
+                    Alternative (third-party, 0.0005 tBNB/hr) <ExternalLink className="h-4 w-4" />
+                  </a>
+                </div>
               )}
               {i === 3 && (
                 <button onClick={faucet?.onClaim} disabled={faucet?.busy}
@@ -149,7 +155,7 @@ export function FaucetGuide({ faucet }) {
             <ul className="mt-1.5 list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-slate-300">
               <li>Testnet only — tBNB and cPAY here have no monetary value. Never send real funds to demo addresses.</li>
               <li>Never enter your seed phrase or private key on any website, including this one. SealedPay only asks your wallet to sign.</li>
-              <li>Already claimed today? The cPAY faucet cooldown is 24 hours per address; the tBNB faucet allows one claim per hour.</li>
+              <li>Already claimed today? The cPAY faucet cooldown is 24 hours per address; the official tBNB faucet allows one claim per 24 hours (the third-party alternative, one per hour).</li>
             </ul>
           </li>
         </Reveal>

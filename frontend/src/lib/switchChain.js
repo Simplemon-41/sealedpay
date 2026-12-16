@@ -27,7 +27,7 @@ const isUnknownChain = (e) =>
   )
 
 export const isUserRejection = (e) =>
-  errorCode(e) === 4001 || /user rejected|rejected the request|denied/i.test(`${e?.message ?? ''}`)
+  errorCode(e) === 4001 || /user rejected|rejected the request|denied|menolak/i.test(`${e?.message ?? ''}`)
 
 /**
  * Switch an EIP-1193 provider to BSC testnet, adding the chain first when
@@ -76,7 +76,15 @@ const autoSwitchAttempted = new Set()
 export function claimAutoSwitch(key) {
   if (!key || autoSwitchAttempted.has(key)) return false
   autoSwitchAttempted.add(key)
+  // Also record the connector uid, so a claim made before connect (when the
+  // address is not known yet, e.g. Add-to-wallet buttons) still suppresses
+  // the header auto-switch effect for that connector.
+  const uid = key.split(':').pop()
+  if (uid) autoSwitchAttempted.add(`uid:${uid}`)
   return true
+}
+export function autoSwitchClaimedFor(uid) {
+  return Boolean(uid) && autoSwitchAttempted.has(`uid:${uid}`)
 }
 export function resetAutoSwitch(key) {
   if (key) autoSwitchAttempted.delete(key)
