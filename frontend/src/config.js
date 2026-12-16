@@ -18,6 +18,22 @@ export const CHAIN = {
   currency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
 }
 
+// RPC allowlist: the ONLY endpoints a saved setting may select. A tampered
+// localStorage value (javascript:, data:, http:, or any other https host)
+// is rejected and the default RPC is used instead — a saved RPC must never
+// become an arbitrary-URL / phishing / data-exfiltration vector.
+export const RPC_ALLOWLIST = [
+  'https://bsc-testnet-dataseed.bnbchain.org',
+  'https://data-seed-prebsc-1-s1.bnbchain.org:8545',
+]
+export function isAllowedRpcUrl(value) {
+  if (typeof value !== 'string') return false
+  let url
+  try { url = new URL(value) } catch { return false }
+  return url.protocol === 'https:' && !url.username && !url.password
+    && RPC_ALLOWLIST.includes(url.href.replace(/\/$/, ''))
+}
+
 // Amounts are euint64 raw units. UI treats them as cUSDCMock with 6 decimals.
 export const AMOUNT_DECIMALS = 6
 export const AMOUNT_SYMBOL = 'cUSDCMock'
@@ -105,8 +121,8 @@ export const ZAMA_BSC_TESTNET_CONFIG = {
 export const PAYROLL_TOKENS = [
   {
     id: 'cpay', symbol: 'cPAY', name: 'SealedPay cPAY (ours)',
-    token: '0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69',
-    vault: '0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819',
+    token: '0x03f858dAa54d72f3448051B221030757460F721f',
+    vault: '0x893b79b266988Dd05931738809e741Db13751E0f',
     faucet: true, gasless: true,
   },
   {
@@ -121,9 +137,9 @@ export const PAYROLL_TOKENS = [
 // Filled after deployment. Unwrapping makes ONLY the swapped amount public;
 // the remaining cPAY balance stays encrypted.
 export const SWAP = {
-  payToken: '0xa550107a8eaA7DF5B68bC1F79E7221689b305214',
+  payToken: '0x420c0D7ca289A1f85af50241e3e75Cc200FAC672',
   usdtToken: '0x7eaacd8f2b8ff692a8b0ccd96d72de438f87da39',
-  amm: '0x99f7e102489465c99dbcc069E2E2C1F2261aD91F',
+  amm: '0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5',
 }
 
 export const ERC20_ABI = parseAbi([

@@ -14,6 +14,9 @@ import {ERC20Base} from "./ERC20Base.sol";
 ///   in the pools for the hackathon. Do not deposit anything you need back.
 /// - Pool prices are whatever the demo seeding implies, not a market price.
 /// Every swap takes minOut (slippage protection) and a deadline.
+/// - Every ERC-20 transfer/transferFrom return value is checked (audit
+///   L-3): a token that returns false instead of reverting can no longer
+///   leave reserves credited for tokens that never moved.
 contract SimpleSwap {
     ERC20Base public immutable payToken;
     ERC20Base public immutable usdtToken;
@@ -41,6 +44,7 @@ contract SimpleSwap {
     error SlippageExceeded(uint256 amountOut, uint256 minOut);
     error ZeroOutput();
     error BnbTransferFailed();
+    error TokenTransferFailed();
     error Reentrant();
 
     modifier nonReentrant() {
@@ -61,6 +65,17 @@ contract SimpleSwap {
         usdtToken = ERC20Base(usdtToken_);
     }
 
+    /// @dev Checked ERC-20 moves (audit L-3). ERC20Base reverts on failure
+    /// and returns true on success, but the return value is verified
+    /// anyway so a false-returning token can never desync reserves.
+    function _safeTransfer(ERC20Base token, address to, uint256 amount) internal {
+        if (!token.transfer(to, amount)) revert TokenTransferFailed();
+    }
+
+    function _safeTransferFrom(ERC20Base token, address from, address to, uint256 amount) internal {
+        if (!token.transferFrom(from, to, amount)) revert TokenTransferFailed();
+    }
+
     // ---- liquidity (locked demo liquidity, no withdrawal) ---------------------
 
     /// @notice Seed/top up the PAY/tBNB pool. Caller approves PAY first and
@@ -72,7 +87,7 @@ contract SimpleSwap {
         beforeDeadline(deadline)
     {
         if (payAmount == 0 || msg.value == 0) revert ZeroAmount();
-        payToken.transferFrom(msg.sender, address(this), payAmount);
+        _safeTransferFrom(payToken, msg.sender, address(this), payAmount);
         reservePayBnb += payAmount;
         reserveBnb += msg.value;
         emit LiquidityAddedPayBnb(msg.sender, payAmount, msg.value);
@@ -86,8 +101,8 @@ contract SimpleSwap {
         beforeDeadline(deadline)
     {
         if (payAmount == 0 || usdtAmount == 0) revert ZeroAmount();
-        payToken.transferFrom(msg.sender, address(this), payAmount);
-        usdtToken.transferFrom(msg.sender, address(this), usdtAmount);
+        _safeTransferFrom(payToken, msg.sender, address(this), payAmount);
+        _safeTransferFrom(usdtToken, msg.sender, address(this), usdtAmount);
         reservePayUsdt += payAmount;
         reserveUsdt += usdtAmount;
         emit LiquidityAddedPayUsdt(msg.sender, payAmount, usdtAmount);
@@ -130,7 +145,7 @@ contract SimpleSwap {
         bnbOut = _quote(payIn, reservePayBnb, reserveBnb);
         if (bnbOut == 0) revert ZeroOutput();
         if (bnbOut < minBnbOut) revert SlippageExceeded(bnbOut, minBnbOut);
-        payToken.transferFrom(msg.sender, address(this), payIn);
+        _safeTransferFrom(payToken, msg.sender, address(this), payIn);
         reservePayBnb += payIn;
         reserveBnb -= bnbOut;
         (bool ok,) = msg.sender.call{value: bnbOut}("");
@@ -150,7 +165,7 @@ contract SimpleSwap {
         if (payOut < minPayOut) revert SlippageExceeded(payOut, minPayOut);
         reserveBnb += msg.value;
         reservePayBnb -= payOut;
-        payToken.transfer(msg.sender, payOut);
+        _safeTransfer(payToken, msg.sender, payOut);
         emit SwapBnbForPay(msg.sender, msg.value, payOut);
     }
 
@@ -163,10 +178,10 @@ contract SimpleSwap {
         usdtOut = _quote(payIn, reservePayUsdt, reserveUsdt);
         if (usdtOut == 0) revert ZeroOutput();
         if (usdtOut < minUsdtOut) revert SlippageExceeded(usdtOut, minUsdtOut);
-        payToken.transferFrom(msg.sender, address(this), payIn);
+        _safeTransferFrom(payToken, msg.sender, address(this), payIn);
         reservePayUsdt += payIn;
         reserveUsdt -= usdtOut;
-        usdtToken.transfer(msg.sender, usdtOut);
+        _safeTransfer(usdtToken, msg.sender, usdtOut);
         emit SwapPayForUsdt(msg.sender, payIn, usdtOut);
     }
 
@@ -179,10 +194,10 @@ contract SimpleSwap {
         payOut = _quote(usdtIn, reserveUsdt, reservePayUsdt);
         if (payOut == 0) revert ZeroOutput();
         if (payOut < minPayOut) revert SlippageExceeded(payOut, minPayOut);
-        usdtToken.transferFrom(msg.sender, address(this), usdtIn);
+        _safeTransferFrom(usdtToken, msg.sender, address(this), usdtIn);
         reserveUsdt += usdtIn;
         reservePayUsdt -= payOut;
-        payToken.transfer(msg.sender, payOut);
+        _safeTransfer(payToken, msg.sender, payOut);
         emit SwapUsdtForPay(msg.sender, usdtIn, payOut);
     }
 }

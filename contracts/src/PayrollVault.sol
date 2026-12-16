@@ -18,6 +18,29 @@ import {IERC7984} from "./IERC7984.sol";
 /// only before any claim) as exits. Only one non-terminal run at a time;
 /// roster and salaries are frozen while a run is pending or active.
 ///
+/// Claim deadline (audit M-1): an Active run has a fixed CLAIM_WINDOW
+/// (30 days from finalization) to claim. Without it, one employee who
+/// never claims would leave the run Active forever — escrow locked,
+/// roster/salaries frozen, no new run possible. After the deadline claims
+/// revert and anyone may call sweepExpiredRun to return the unclaimed
+/// escrow remainder to the employer and close the run as Expired. The
+/// window is a contract constant, not employer-chosen, so it cannot be
+/// shortened to cut employees off; employees must claim within it (the
+/// sponsored claimFor path exists for employees without gas money).
+///
+/// Known limits, accepted by design (audit M-2, L-1):
+/// - M-2 employer cancel front-run: the employer can cancel an Active run
+///   while claimedCount == 0, including front-running the first claim
+///   transaction, and recover the full escrow. Until the first claim
+///   lands, employees trust the employer not to cancel; after it, cancel
+///   is impossible and only the claim deadline bounds the run.
+/// - L-1 auditor ACL is irrevocable for granted handles: FHE.allow cannot
+///   be undone, so rotating the auditor does not stop a previous auditor
+///   from decrypting total/funded handles already granted to them (they
+///   keep that historical total forever). Rotation only withholds future
+///   handles: new totals after a salary change and later runs are granted
+///   to the current auditor only. Grant the auditor role accordingly.
+///
 /// Sum-check: an ebool cannot branch Solidity, so fundRun makes ONLY the
 /// match boolean publicly decryptable and parks the run in
 /// PendingVerification. finalizeRun accepts the cleartext boolean only with
@@ -55,8 +78,13 @@ contract PayrollVault is ZamaMultiChainConfig {
         Active,
         Rejected,
         Completed,
-        Cancelled
+        Cancelled,
+        Expired // claim deadline passed with unclaimed escrow swept (M-1)
     }
+
+    /// @notice Fixed window to claim after a run becomes Active. Constant
+    /// by design: the employer cannot shorten it per run.
+    uint256 public constant CLAIM_WINDOW = 30 days;
 
     struct Run {
         RunState state;
@@ -66,6 +94,7 @@ contract PayrollVault is ZamaMultiChainConfig {
         ebool encryptedMatches; // publicly decryptable sum-check result
         euint64 encryptedEscrowRemaining; // vault-only
         uint256 claimedCount;
+        uint256 claimDeadline; // set at finalization; 0 before Active
     }
 
     IERC7984 public immutable token;
@@ -107,6 +136,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     event Claimed(uint256 indexed runId, address indexed employee);
     event ClaimSponsored(uint256 indexed runId, address indexed employee, address indexed sponsor);
     event RunCompleted(uint256 indexed runId);
+    event RunExpired(uint256 indexed runId);
     event AuditorGranted(address indexed auditor);
 
     error NotEmployer();
@@ -123,6 +153,8 @@ contract PayrollVault is ZamaMultiChainConfig {
     error Reentrant();
     error ClaimExpired(uint256 deadline);
     error InvalidClaimSignature();
+    error ClaimWindowClosed(uint256 runId, uint256 claimDeadline);
+    error ClaimWindowStillOpen(uint256 runId, uint256 claimDeadline);
 
     modifier onlyEmployer() {
         if (msg.sender != employer) revert NotEmployer();
@@ -327,6 +359,7 @@ contract PayrollVault is ZamaMultiChainConfig {
 
         if (matchesCleartext) {
             run.state = RunState.Active;
+            run.claimDeadline = block.timestamp + CLAIM_WINDOW;
             for (uint256 i = 0; i < run.employees.length; i++) {
                 address employee = run.employees[i];
                 euint64 credit = _encryptedRunSalary[runId][employee];
@@ -347,6 +380,13 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// refunded to the employer; no employee can lose a claimable credit
     /// because credits only exist in Active, and Active-with-claims cannot
     /// be cancelled.
+    /// @dev Known limit (audit M-2, accepted): in Active with zero claims
+    /// the employer can front-run the first claim transaction and cancel,
+    /// recovering the full escrow. Employees therefore trust the employer
+    /// until the first claim lands; from then on cancel reverts and the
+    /// claim deadline is the only bound. This is documented, not changed:
+    /// removing pre-claim cancel would also remove the employer's only
+    /// exit from a mistakenly funded run.
     function cancelRun(uint256 runId) external onlyEmployer nonReentrant {
         Run storage run = _runs[runId];
         RunState state = run.state;
@@ -361,6 +401,23 @@ contract PayrollVault is ZamaMultiChainConfig {
         emit RunCancelled(runId);
     }
 
+    /// @notice Close an Active run whose claim deadline has passed and
+    /// sweep the unclaimed escrow remainder back to the employer (audit
+    /// M-1: a partially claimed run can no longer stick Active forever,
+    /// locking escrow and freezing the roster). Permissionless — the
+    /// funds can only go to the employer, so anyone may unstick the run.
+    /// Claims are accepted up to and including claimDeadline; the sweep
+    /// opens strictly after it. Already-claimed salaries are unaffected.
+    function sweepExpiredRun(uint256 runId) external nonReentrant {
+        Run storage run = _runs[runId];
+        if (run.state != RunState.Active) revert InvalidRunState(runId, run.state);
+        if (block.timestamp <= run.claimDeadline) revert ClaimWindowStillOpen(runId, run.claimDeadline);
+        run.state = RunState.Expired;
+        openRunId = 0;
+        _refundEscrow(run);
+        emit RunExpired(runId);
+    }
+
     function _refundEscrow(Run storage run) internal {
         euint64 refund = run.encryptedEscrowRemaining;
         run.encryptedEscrowRemaining = FHE.asEuint64(0);
@@ -373,7 +430,9 @@ contract PayrollVault is ZamaMultiChainConfig {
     // ---- claiming -------------------------------------------------------------
 
     /// @notice Claim this run's salary as confidential tokens, paying your
-    /// own gas. Only in Active, once per (runId, employee).
+    /// own gas. Only in Active, once per (runId, employee), and only up to
+    /// the run's claimDeadline (finalization + CLAIM_WINDOW); after that
+    /// the unclaimed escrow can be swept back to the employer.
     function claim(uint256 runId) external nonReentrant {
         _claim(runId, msg.sender);
     }
@@ -424,6 +483,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     function _claim(uint256 runId, address employee) internal {
         Run storage run = _runs[runId];
         if (run.state != RunState.Active) revert InvalidRunState(runId, run.state);
+        if (block.timestamp > run.claimDeadline) revert ClaimWindowClosed(runId, run.claimDeadline);
         if (!isEmployee[employee]) revert NotEmployee();
         if (claimedInRun[runId][employee]) revert AlreadyClaimed();
         claimedInRun[runId][employee] = true;
@@ -468,6 +528,12 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// @notice Grant an auditor decryption rights to totals only — never to
     /// individual salaries. Applies to the current total and open run, and
     /// to future runs at funding time.
+    /// @dev Known limit (audit L-1, accepted): FHE ACL grants cannot be
+    /// revoked. Calling this again rotates who receives FUTURE handles,
+    /// but a previous auditor keeps decrypting every total/funded handle
+    /// already granted to them, forever. There is no un-grant; treat each
+    /// grant as permanent disclosure of the totals existing at grant time
+    /// (and of runs funded while that auditor is current).
     function grantAuditor(address newAuditor) external onlyEmployer {
         if (newAuditor == address(0)) revert ZeroAddress();
         auditor = newAuditor;
@@ -494,6 +560,13 @@ contract PayrollVault is ZamaMultiChainConfig {
 
     function runEmployees(uint256 runId) external view returns (address[] memory) {
         return _runs[runId].employees;
+    }
+
+    /// @notice Claim deadline of a run (0 until it becomes Active). Claims
+    /// are accepted up to and including this timestamp; after it,
+    /// sweepExpiredRun returns the unclaimed escrow to the employer.
+    function runClaimDeadline(uint256 runId) external view returns (uint256) {
+        return _runs[runId].claimDeadline;
     }
 
     function salaryOf(address employee) external view returns (euint64) {

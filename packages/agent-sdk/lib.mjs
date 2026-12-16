@@ -14,9 +14,9 @@ export const CHAIN = defineChain({
 })
 
 export const CONTRACTS = {
-  cpay: '0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69',
-  referenceVault: '0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819',
-  pay: '0xa550107a8eaA7DF5B68bC1F79E7221689b305214',
+  cpay: '0x03f858dAa54d72f3448051B221030757460F721f',
+  referenceVault: '0x893b79b266988Dd05931738809e741Db13751E0f',
+  pay: '0x420c0D7ca289A1f85af50241e3e75Cc200FAC672',
   cusdcVault: '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA',
   cusdcToken: '0xbD875FBC6048461f703691793049Da082CeF9e78',
 }
@@ -173,7 +173,7 @@ export async function info() {
   return {
     name: 'SealedPay',
     description: 'Confidential payroll on BNB Chain, sealed by Zama FHE',
-    manifest: 'https://simplemon-41.github.io/sealedpay/api/agent.json',
+    manifest: 'https://sealedpay.cmd.page/api/agent.json',
     network: { name: CHAIN.name, chainId: 97, rpc: CHAIN.rpcUrls.default.http[0], block: String(block) },
     contracts: CONTRACTS,
     cpay: { symbol, decimals: Number(decimals), faucet: '10 cPAY per address per 24h via claimDemo()' },

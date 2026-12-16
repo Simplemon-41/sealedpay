@@ -8,10 +8,10 @@ run a sealed payroll on **BSC testnet (chain 97)** without a browser.
 
 Discovery endpoints (no key needed):
 
-- Manifest: https://simplemon-41.github.io/sealedpay/api/agent.json
+- Manifest: https://sealedpay.cmd.page/api/agent.json
   (mirror at `/.well-known/agent.json`)
-- LLM summary: https://simplemon-41.github.io/sealedpay/llms.txt
-- App: https://simplemon-41.github.io/sealedpay/
+- LLM summary: https://sealedpay.cmd.page/llms.txt
+- App: https://sealedpay.cmd.page/
 
 ## Install
 
@@ -52,6 +52,21 @@ then finalizes with the KMS sum-check proof. The run only activates if the
 encrypted salaries sum to the encrypted funding — a mismatch rejects the
 run, pays nobody, and leaks nothing.
 
+Safety defaults in `create-run`:
+
+- **Operator grant is short-lived:** the vault's token-operator authorization
+  defaults to **1 hour** (3600 seconds) — just long enough for the immediate
+  `fundRun` in the same command. Every `create-run` re-sets the grant to that
+  1-hour expiry, which also shortens any longer pre-existing grant. If
+  funding is delayed past the hour, re-run `create-run`.
+- **Duplicate employees are rejected:** the same address twice in
+  `--employees` (case-insensitive) aborts before any transaction, so nobody
+  is double-counted in the roster or the funded total.
+- **Plaintext total is redacted:** `create-run` output shows
+  `"totalCpay": "[redacted]"` instead of the amount, so logs and transcripts
+  don't leak it. Employer/auditor wallets can still decrypt the total
+  explicitly with `auditor-total`.
+
 All commands print JSON. Amounts are cPAY with 6 decimals.
 
 ## MCP server (read-only)
@@ -72,9 +87,9 @@ the employer/auditor wallet via the CLI.
 
 | Contract | Address |
 |---|---|
-| cPAY confidential token (ERC-7984, 6 dp, fixed supply 100M) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` |
-| Reference PayrollVault(cPAY) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` |
-| Public PAY (unwrap target) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` |
+| cPAY confidential token (ERC-7984, 6 dp, fixed supply 100M) | `0x03f858dAa54d72f3448051B221030757460F721f` |
+| Reference PayrollVault(cPAY) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
+| Public PAY (unwrap target) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
 | PayrollVault(cUSDCMock) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 
 RPC: `https://bsc-testnet-dataseed.bnbchain.org` (override with

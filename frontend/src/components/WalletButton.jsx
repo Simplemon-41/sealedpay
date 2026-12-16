@@ -30,19 +30,51 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   const { mutate: disconnect } = useDisconnect()
   const [switching, setSwitching] = useState(false)
   const switchingRef = useRef(false)
+  // Pending WalletConnect pairing: { connector, provider, onUri, cancelled }.
+  // Closing the modal before connect must cancel it — otherwise the QR /
+  // deep-link session stays live and a later wallet approval connects a
+  // wallet the user already backed out of.
+  const wcPendingRef = useRef(null)
   const { data: balance } = useBalance({
     address, chainId: CHAIN.id, query: { enabled: Boolean(address) && chainId === CHAIN.id },
   })
 
   const wrongChain = isConnected && chainId !== CHAIN.id
 
+  // Cancel a pending WalletConnect pairing (best effort, never throws):
+  // drop the display_uri listener and disconnect the provider/connector so
+  // the pairing topic dies instead of staying approvable after close.
+  async function cancelWcPairing(pending = wcPendingRef.current) {
+    if (!pending || pending.cancelled) return
+    pending.cancelled = true
+    if (wcPendingRef.current === pending) wcPendingRef.current = null
+    try { pending.provider?.removeListener?.('display_uri', pending.onUri) } catch { /* noop */ }
+    try { await pending.provider?.disconnect?.() } catch { /* no session yet */ }
+    try { await pending.connector?.disconnect?.() } catch { /* already gone */ }
+  }
+
+  // Every modal-close path goes through here so a pending pairing is
+  // cancelled, not just hidden. (Successful connect closes separately.)
+  function closeModal() {
+    setOpen(false)
+    setWcQr(null)
+    if (!isConnected && wcPendingRef.current) {
+      cancelWcPairing()
+      onNotice?.('info', 'WalletConnect pairing cancelled — the QR/deep link is no longer valid.')
+    }
+  }
+
   // Escape closes the modal.
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e) => e.key === 'Escape' && closeModal()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isConnected])
+
+  // Unmounting with a pairing still pending cancels it too.
+  useEffect(() => () => { cancelWcPairing() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Switch via the raw EIP-1193 provider so Rabby gets the add-chain
   // fallback (4902 -> wallet_addEthereumChain -> switch again).
@@ -68,26 +100,45 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
     // WalletConnect: render the QR ourselves from display_uri. The Reown
     // modal (showQrModal) contacted api.web3modal.org on every page load;
     // this way the relay is only contacted after the user picks WC here.
+    let pending = null
     if (c.type === 'walletConnect') {
+      pending = { connector: c, provider: null, onUri: null, cancelled: false }
+      wcPendingRef.current = pending
       setWcQr({ uri: '', img: null, waiting: true })
       try {
         const provider = await c.getProvider()
+        pending.provider = provider
+        if (pending.cancelled) { await cancelWcPairing(pending); return }
         const onUri = async (uri) => {
           provider.removeListener?.('display_uri', onUri)
+          if (pending.cancelled) return
           try {
             const QRCode = (await import('qrcode')).default
             // Render large with a proper quiet zone: a wc: URI is ~190
             // chars (~57 modules), so a small render is hard to scan.
-            setWcQr({ uri, img: await QRCode.toDataURL(uri, { width: 512, margin: 2, errorCorrectionLevel: 'M' }) })
-          } catch { setWcQr({ uri, img: null }) }
+            if (!pending.cancelled)
+              setWcQr({ uri, img: await QRCode.toDataURL(uri, { width: 512, margin: 2, errorCorrectionLevel: 'M' }) })
+          } catch { if (!pending.cancelled) setWcQr({ uri, img: null }) }
         }
+        pending.onUri = onUri
         provider.on?.('display_uri', onUri)
       } catch { /* connect below surfaces the error */ }
+      if (pending.cancelled) return
     }
     try {
       // Connect WITHOUT forcing chain 97: Rabby rejects the switch for a
       // chain it does not know yet, which used to fail the whole connect.
       const res = await connectAsync({ connector: c })
+      if (pending?.cancelled) {
+        // Modal was closed while pairing, then the wallet approved anyway:
+        // tear the session down instead of silently connecting.
+        pending.cancelled = false // allow cancelWcPairing to run the disconnect
+        await cancelWcPairing(pending)
+        setWcQr(null)
+        onNotice?.('info', 'WalletConnect pairing was cancelled, so the late approval was disconnected.')
+        return
+      }
+      if (wcPendingRef.current === pending) wcPendingRef.current = null
       setOpen(false); setWcQr(null)
       if (res.chainId === CHAIN.id) {
         onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
@@ -101,7 +152,11 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
       // Clear the QR/waiting state so the user can retry instead of
       // staring at a dead QR or an endless spinner.
       setWcQr(null)
-      onNotice?.('error', e.shortMessage || e.message || 'Connection rejected.')
+      if (wcPendingRef.current === pending) wcPendingRef.current = null
+      // A rejection caused by our own modal-close cancellation is not an
+      // error to report — closeModal already told the user.
+      if (!pending?.cancelled)
+        onNotice?.('error', e.shortMessage || e.message || 'Connection rejected.')
     }
   }
 
@@ -185,7 +240,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 z-[100] flex h-[100dvh] items-end justify-center overflow-hidden bg-black/70 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Connect wallet"
+            onClick={closeModal} role="dialog" aria-modal="true" aria-label="Connect wallet"
           >
             <motion.div
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
@@ -194,7 +249,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
             >
               <div className="sticky -top-5 z-10 -mx-5 mb-1 flex items-center justify-between bg-slate-900/95 px-5 pb-2 pt-5 backdrop-blur">
                 <h2 className="text-lg font-extrabold text-white">Connect Wallet</h2>
-                <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Close">
+                <button onClick={closeModal} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Close">
                   <X className="h-5 w-5" />
                 </button>
               </div>

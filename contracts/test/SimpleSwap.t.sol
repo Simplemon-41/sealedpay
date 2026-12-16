@@ -6,6 +6,25 @@ import {SimpleSwap} from "../src/SimpleSwap.sol";
 import {PayrollToken} from "../src/PayrollToken.sol";
 import {UsdtMock} from "../src/UsdtMock.sol";
 
+/// @dev ERC-20-shaped token whose transfer/transferFrom return false
+/// instead of reverting when `fail` is set (audit L-3 regression mock).
+/// No balance tracking: SimpleSwap must rely on the return value alone.
+contract FalseReturnToken {
+    bool public fail;
+
+    function setFail(bool fail_) external {
+        fail = fail_;
+    }
+
+    function transfer(address, uint256) external view returns (bool) {
+        return !fail;
+    }
+
+    function transferFrom(address, address, uint256) external view returns (bool) {
+        return !fail;
+    }
+}
+
 /// SimpleSwap AMM: two constant-product pools (PAY/tBNB, PAY/USDT) seeded
 /// exactly like the live demo (1,000 PAY + 0.001 tBNB; 1,000 PAY + 1,000
 /// USDT), quotes match swap outputs, slippage and deadline revert.
@@ -153,6 +172,49 @@ contract SimpleSwapTest is Test {
         vm.expectRevert(SimpleSwap.ZeroOutput.selector);
         swap.swapUSDTForPAY(1, 0, block.timestamp + 1 hours);
         vm.stopPrank();
+    }
+
+    function test_falseReturningTokenRevertsEverywhere() public {
+        // Audit L-3: unchecked ERC-20 returns let reserves be credited
+        // for tokens that never moved. Seed pools with toggleable
+        // false-returning tokens, then flip them to failing.
+        FalseReturnToken payMock = new FalseReturnToken();
+        FalseReturnToken usdtMock = new FalseReturnToken();
+        SimpleSwap swap2 = new SimpleSwap(address(payMock), address(usdtMock));
+        uint256 deadline = block.timestamp + 1 hours;
+        vm.startPrank(employer);
+        swap2.addLiquidityPAYBNB{value: 0.001 ether}(PAY_1000, deadline);
+        swap2.addLiquidityPAYUSDT(PAY_1000, PAY_1000, deadline);
+        vm.stopPrank();
+
+        payMock.setFail(true);
+        usdtMock.setFail(true);
+        vm.startPrank(dave);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.addLiquidityPAYBNB{value: 0.001 ether}(PAY_1000, deadline);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.addLiquidityPAYUSDT(PAY_1000, PAY_1000, deadline);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.swapPAYForBNB(50_000_000, 0, deadline);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.swapBNBForPAY{value: 0.0001 ether}(0, deadline);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.swapPAYForUSDT(50_000_000, 0, deadline);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.swapUSDTForPAY(50_000_000, 0, deadline);
+        vm.stopPrank();
+
+        // Payout-side failure after a successful input transfer also
+        // reverts the whole swap: reserves stay exactly as seeded.
+        payMock.setFail(false);
+        vm.prank(dave);
+        vm.expectRevert(SimpleSwap.TokenTransferFailed.selector);
+        swap2.swapPAYForUSDT(50_000_000, 0, deadline);
+
+        assertEq(swap2.reservePayBnb(), PAY_1000);
+        assertEq(swap2.reserveBnb(), 0.001 ether);
+        assertEq(swap2.reservePayUsdt(), PAY_1000);
+        assertEq(swap2.reserveUsdt(), PAY_1000);
     }
 
     function test_usdtFaucetCooldown() public {

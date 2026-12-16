@@ -1,6 +1,6 @@
 // Minimal viem wiring for BSC testnet (chain 97) + injected wallet.
 import { createPublicClient, createWalletClient, custom, http, defineChain } from 'viem'
-import { CHAIN, PAYROLL_VAULT_ADDRESS, PAYROLL_VAULT_ABI, TOKEN_ADDRESS, TOKEN_ABI } from '../config.js'
+import { CHAIN, PAYROLL_VAULT_ADDRESS, PAYROLL_VAULT_ABI, TOKEN_ADDRESS, TOKEN_ABI, isAllowedRpcUrl } from '../config.js'
 import { ensureBscTestnet } from './switchChain.js'
 
 export const bscTestnet = defineChain({
@@ -12,8 +12,15 @@ export const bscTestnet = defineChain({
   testnet: true,
 })
 
+// Only an allowlisted https RPC from localStorage is honored; anything else
+// (other schemes/hosts, e.g. planted by another page or a tampered profile)
+// is dropped and the default endpoint is used.
 const savedRpc = typeof localStorage !== 'undefined' ? localStorage.getItem('sealedpay-rpc') : null
-export const publicClient = createPublicClient({ chain: bscTestnet, transport: http(savedRpc || CHAIN.rpcUrl) })
+const rpcUrl = isAllowedRpcUrl(savedRpc) ? savedRpc.replace(/\/$/, '') : CHAIN.rpcUrl
+if (savedRpc && rpcUrl !== savedRpc) {
+  try { localStorage.removeItem('sealedpay-rpc') } catch { /* private mode */ }
+}
+export const publicClient = createPublicClient({ chain: bscTestnet, transport: http(rpcUrl) })
 
 export const hasInjectedWallet = () =>
   typeof window !== 'undefined' && Boolean(window.ethereum)

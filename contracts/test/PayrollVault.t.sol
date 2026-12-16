@@ -370,4 +370,85 @@ contract PayrollVaultTest is TestFhevm {
         vm.expectRevert(PayrollVault.NotEmployee.selector);
         vault.claim(runId);
     }
+
+    // ---- audit M-1: claim deadline + escrow sweep ------------------------------
+
+    function test_claimDeadlineSetAtFinalization() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL);
+        assertEq(vault.runClaimDeadline(runId), 0); // not Active yet
+        uint256 finalizedAt = block.timestamp;
+        assertTrue(_finalize(runId));
+        assertEq(vault.runClaimDeadline(runId), finalizedAt + vault.CLAIM_WINDOW());
+        assertEq(vault.CLAIM_WINDOW(), 30 days);
+    }
+
+    function test_partialClaimExpiresAndSweepRefundsRemainder() public {
+        uint256 runId = _activeRun();
+        uint256 deadline = vault.runClaimDeadline(runId);
+        // Alice claims, Bob never does: the run used to stick Active
+        // forever with Bob's salary locked in escrow (audit M-1).
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Active));
+
+        // Sweep before the deadline reverts; Bob can still claim.
+        vm.expectRevert(abi.encodeWithSelector(PayrollVault.ClaimWindowStillOpen.selector, runId, deadline));
+        vault.sweepExpiredRun(runId);
+
+        vm.warp(deadline + 1);
+        // After the deadline Bob's claim reverts...
+        vm.prank(bob.addr);
+        vm.expectRevert(abi.encodeWithSelector(PayrollVault.ClaimWindowClosed.selector, runId, deadline));
+        vault.claim(runId);
+        // ...and anyone (here Bob himself) can sweep: only the unclaimed
+        // remainder returns to the employer, Alice keeps her salary.
+        vm.prank(bob.addr);
+        vault.sweepExpiredRun(runId);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Expired));
+        assertEq(vault.openRunId(), 0);
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE - ALICE_SALARY);
+        assertEq(_tokenBalance(alice.addr, alice.key), ALICE_SALARY);
+        assertEq(euint64.unwrap(token.confidentialBalanceOf(bob.addr)), bytes32(0));
+
+        // Sweep is one-shot, and the vault is unstuck: a fresh run works.
+        vm.expectRevert(
+            abi.encodeWithSelector(PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.Expired)
+        );
+        vault.sweepExpiredRun(runId);
+        // Operator window from setUp has lapsed during the 30-day warp.
+        vm.prank(employer.addr);
+        token.setOperator(vaultAddress, uint48(block.timestamp + 1 days));
+        uint256 run2 = _fundRun(TOTAL);
+        assertTrue(_finalize(run2));
+        vm.prank(bob.addr);
+        vault.claim(run2);
+        assertEq(_tokenBalance(bob.addr, bob.key), BOB_SALARY);
+    }
+
+    function test_claimAtDeadlineStillWorksSweepOpensAfter() public {
+        uint256 runId = _activeRun();
+        uint256 deadline = vault.runClaimDeadline(runId);
+        vm.warp(deadline); // boundary: claims accepted up to and including
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertEq(_tokenBalance(alice.addr, alice.key), ALICE_SALARY);
+        vm.expectRevert(abi.encodeWithSelector(PayrollVault.ClaimWindowStillOpen.selector, runId, deadline));
+        vault.sweepExpiredRun(runId);
+        vm.warp(deadline + 1);
+        vault.sweepExpiredRun(runId);
+        assertEq(_tokenBalance(employer.addr, employer.key), EMPLOYER_BALANCE - ALICE_SALARY);
+    }
+
+    function test_sweepNonActiveRunReverts() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL); // PendingVerification
+        vm.warp(block.timestamp + 365 days);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                PayrollVault.InvalidRunState.selector, runId, PayrollVault.RunState.PendingVerification
+            )
+        );
+        vault.sweepExpiredRun(runId);
+    }
 }

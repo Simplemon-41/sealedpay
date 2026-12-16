@@ -15,10 +15,10 @@ import { CHAIN, ZAMA_BSC_TESTNET_CONFIG } from '../src/config.js'
 const ROOT = new URL('../../', import.meta.url).pathname
 const STATE_PATH = ROOT + 'sealedpay-state.json'
 const GAS_PRICE = 100_000_000n
-const CPAY = getAddress('0x8d07fb96ada04866bbfcf9eea2f1be18f0c1ae69')
-const PAY = getAddress('0xa550107a8eaa7df5b68bc1f79e7221689b305214')
-const VAULT = getAddress('0xf85be9d699c3df08f1ec7d83785039b93d1cd819')
-const SWAP = getAddress('0x99f7e102489465c99dbcc069e2e2c1f2261ad91f')
+const CPAY = getAddress('0x03f858dAa54d72f3448051B221030757460F721f')
+const PAY = getAddress('0x420c0D7ca289A1f85af50241e3e75Cc200FAC672')
+const VAULT = getAddress('0x893b79b266988Dd05931738809e741Db13751E0f')
+const SWAP = getAddress('0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5')
 const USDT = getAddress('0x7eaacd8f2b8ff692a8b0ccd96d72de438f87da39')
 
 const CPAY_ABI = parseAbi([

@@ -200,6 +200,35 @@ contract ConfidentialPayrollTokenTest is TestFhevm {
         assertFalse(cpay.canDecryptBalance(bob.addr, alice.addr));
     }
 
+    function test_transferToZeroAddressReverts() public {
+        // Audit L-2: fixed supply, no burn — sending to address(0) must
+        // revert on every transfer entry point instead of silently
+        // locking cPAY forever.
+        _giveAlice();
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(1_000_000, address(cpay), alice.addr);
+        vm.prank(alice.addr);
+        vm.expectRevert(ConfidentialPayrollToken.ZeroAddress.selector);
+        cpay.confidentialTransfer(address(0), enc, proof);
+
+        // Handle variant (amount handle alice is allowed to use).
+        euint64 aliceBalance = cpay.confidentialBalanceOf(alice.addr);
+        vm.prank(alice.addr);
+        vm.expectRevert(ConfidentialPayrollToken.ZeroAddress.selector);
+        cpay.confidentialTransfer(address(0), aliceBalance);
+
+        // Operator variant: bob is alice's operator, still cannot burn.
+        vm.prank(alice.addr);
+        cpay.setOperator(bob.addr, uint48(block.timestamp + 1 hours));
+        (externalEuint64 enc2, bytes memory proof2) = encryptUint64(1_000_000, address(cpay), bob.addr);
+        vm.prank(bob.addr);
+        vm.expectRevert(ConfidentialPayrollToken.ZeroAddress.selector);
+        cpay.confidentialTransferFrom(alice.addr, address(0), enc2, proof2);
+
+        // Nothing moved, zero address holds nothing.
+        assertEq(_balance(alice.addr, alice.key), ALICE_FUNDS);
+        assertEq(euint64.unwrap(cpay.confidentialBalanceOf(address(0))), bytes32(0));
+    }
+
     function test_balanceAclHolderOnly() public {
         _giveAlice();
         assertTrue(cpay.canDecryptBalance(alice.addr, alice.addr));

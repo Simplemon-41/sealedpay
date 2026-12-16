@@ -259,7 +259,11 @@ contract ConfidentialPayrollToken is ZamaMultiChainConfig, IERC7984 {
     /// @dev Moves min(requested, balance); ACL: new balances to their
     /// holders, transferred handle to sender, recipient, and transiently
     /// to the caller (so PayrollVault can account for the actual amount).
+    /// Transfers to address(0) revert (audit L-2): with a fixed supply and
+    /// no burn function, sending to the zero address would silently lock
+    /// cPAY forever while looking like a successful transfer.
     function _transfer(address from, address to, euint64 amount) internal returns (euint64 transferred) {
+        if (from == address(0) || to == address(0)) revert ZeroAddress();
         euint64 fromBalance = FHE.isInitialized(_balances[from]) ? _balances[from] : FHE.asEuint64(0);
         transferred = FHE.select(FHE.le(amount, fromBalance), amount, fromBalance);
 

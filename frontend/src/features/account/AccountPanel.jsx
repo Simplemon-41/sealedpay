@@ -4,7 +4,7 @@ import {
   BadgeCheck, Coins, Copy, ExternalLink, KeyRound, Loader2, MessagesSquare, Send,
   Settings, ShieldCheck, User, Wallet,
 } from 'lucide-react'
-import { CHAIN, ERC20_ABI, PAYROLL_TOKENS, SWAP } from '../../config.js'
+import { CHAIN, ERC20_ABI, PAYROLL_TOKENS, SWAP, isAllowedRpcUrl } from '../../config.js'
 import { publicClient, readContract, readToken } from '../../lib/chain.js'
 import { userDecryptHandle } from '../../lib/decryption.js'
 import { Card, btnGhost, btnPrimary, fmt, inputCls, short } from '../../components/ui.jsx'
@@ -19,9 +19,30 @@ const RPCS = [
   ['Backup — data-seed-prebsc-1', 'https://data-seed-prebsc-1-s1.bnbchain.org:8545'],
 ]
 
+/**
+ * Strict X/Twitter status-URL parser. Returns { handle, id, url } with the
+ * CANONICAL https://x.com/<handle>/status/<id> URL, or null for anything
+ * else. The raw pasted string is never stored or rendered as a link: a
+ * substring regex would happily accept e.g.
+ * https://evil.example/x.com/you/status/1 or javascript:…x.com/you/status/1
+ * and turn the saved "proof post" link into a phishing vector.
+ */
+export function parseXPostUrl(value) {
+  if (typeof value !== 'string') return null
+  let url
+  try { url = new URL(value.trim()) } catch { return null }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  if (!['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(url.hostname)) return null
+  const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/)
+  if (!m) return null
+  return { handle: m[1], id: m[2], url: `https://x.com/${m[1]}/status/${m[2]}` }
+}
+
 function StatusPill({ status }) {
   const map = {
-    verified: ['Verified', 'bg-emerald-500 text-white'],
+    // Honest label: this status lives only in this browser's localStorage.
+    // No SealedPay server attests it, so it must not read as a global badge.
+    verified: ['Verified locally (this browser)', 'bg-emerald-500 text-white'],
     pending: ['Waiting — not verified yet', 'bg-amber-500 text-slate-950'],
     none: ['Not connected', 'bg-slate-700 text-slate-200'],
   }
@@ -35,12 +56,23 @@ export default function AccountPanel({ ctx, section }) {
   const address = wallet?.address
   const [balances, setBalances] = useState(null)
   const [cpay, setCpay] = useState(null)
-  const [settings, setSettings] = useState(() => ls.get('sealedpay-settings', { rpc: RPCS[0][1], lang: 'en' }))
+  const [settings, setSettings] = useState(() => {
+    const v = ls.get('sealedpay-settings', { rpc: RPCS[0][1], lang: 'en' })
+    // A saved RPC outside the https allowlist is discarded, never used.
+    return { ...v, rpc: isAllowedRpcUrl(v.rpc) ? v.rpc.replace(/\/$/, '') : RPCS[0][1] }
+  })
   const [x, setX] = useState(() => { const v = ls.get('sealedpay-x', { status: 'none' })
     // A forged localStorage flag must not render as verified: require the
     // full proof bundle (handle+code+wallet+postUrl) or downgrade.
     // The signature itself is never persisted (privacy minimization).
-    return v.status === 'verified' && !(v.handle && v.code && v.postUrl && v.wallet) ? { status: 'none' } : v })
+    if (v.status !== 'verified') return v
+    // The stored proof link must re-validate as a canonical X status URL
+    // for the same handle — otherwise downgrade instead of rendering a
+    // possibly-planted phishing link.
+    const proof = parseXPostUrl(v.postUrl)
+    if (!(v.handle && v.code && v.wallet) || !proof
+      || proof.handle.toLowerCase() !== String(v.handle).toLowerCase()) return { status: 'none' }
+    return { ...v, postUrl: proof.url } })
   const [tg, setTg] = useState(() => ls.get('sealedpay-telegram', { status: 'none' }))
   const [tgCheck, setTgCheck] = useState(null) // {state,msg} hasil klik Check confirmation, tampil di kartu
   const [handle, setHandle] = useState(x.handle ?? '')
@@ -91,13 +123,13 @@ export default function AccountPanel({ ctx, section }) {
   })
 
   const verifyX = () => run('connect-x-verify', async () => {
-    const m = postUrl.trim().match(/x\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d+)/)
-    if (!m) throw new Error('Paste a valid X post link, e.g. https://x.com/you/status/123…')
-    if (m[1].toLowerCase() !== x.handle?.toLowerCase())
-      throw new Error(`That post is by @${m[1]}, not @${x.handle}. Not verified.`)
+    const proof = parseXPostUrl(postUrl)
+    if (!proof) throw new Error('Paste a valid X post link (https://x.com/you/status/123… or twitter.com). Other links are rejected.')
+    if (proof.handle.toLowerCase() !== x.handle?.toLowerCase())
+      throw new Error(`That post is by @${proof.handle}, not @${x.handle}. Not verified.`)
     let data
     try {
-      const res = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(`https://x.com/${m[1]}/status/${m[2]}`)}`)
+      const res = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(proof.url)}`)
       if (!res.ok) throw new Error(`oEmbed ${res.status}`)
       data = await res.json()
     } catch {
@@ -107,9 +139,10 @@ export default function AccountPanel({ ctx, section }) {
     const codeOk = (data.html ?? '').includes(x.code)
     if (!authorOk || !codeOk)
       throw new Error(`Post read, but ${!authorOk ? 'author does not match' : 'the code ' + x.code + ' is not in the post text'}. Not verified.`)
-    const next = { ...x, status: 'verified', postUrl: postUrl.trim(), verifiedAt: new Date().toISOString() }
+    // Store ONLY the canonical x.com status URL, never the raw pasted text.
+    const next = { ...x, status: 'verified', postUrl: proof.url, verifiedAt: new Date().toISOString() }
     setX(next); ls.set('sealedpay-x', next)
-    say('ok', `Verified: @${x.handle} posted ${x.code}, and your wallet signed the link. X account connected for real.`)
+    say('ok', `Verified locally: @${x.handle} posted ${x.code}, and your wallet signed the link. This status is stored only in this browser — no SealedPay server attests it.`)
   })
 
   const startTelegram = () => {
@@ -143,7 +176,7 @@ export default function AccountPanel({ ctx, section }) {
         if (tg.status !== 'verified') {
           const next = { ...tg, status: 'verified', verifiedAt: new Date().toISOString() }
           setTg(next); ls.set('sealedpay-telegram', next)
-          say('ok', 'Telegram verified: the bot confirmed your code (hash match).')
+          say('ok', 'Telegram verified locally: the bot confirmed your code (hash match). The status itself is stored only in this browser.')
         }
         if (!silent) setTgCheck({ state: 'verified', msg: `Terverifikasi ${new Date().toLocaleTimeString()} — hash kodemu cocok di berkas konfirmasi publik.` })
         return true
@@ -178,6 +211,11 @@ export default function AccountPanel({ ctx, section }) {
 
   const saveSettings = (patch) => {
     const next = { ...settings, ...patch }
+    if (!isAllowedRpcUrl(next.rpc)) {
+      say('error', 'RPC rejected: only the allowlisted https endpoints can be saved.')
+      return
+    }
+    next.rpc = next.rpc.replace(/\/$/, '')
     setSettings(next); ls.set('sealedpay-settings', next)
     localStorage.setItem('sealedpay-rpc', next.rpc)
     say('ok', 'Settings saved locally. RPC applies to onchain reads after reload.')
@@ -213,10 +251,12 @@ export default function AccountPanel({ ctx, section }) {
       <Card title="Connect X" icon={ShieldCheck} right={<StatusPill status={x.status} />}>
         <div className="space-y-3 text-sm text-slate-300">
           <p>Real verification, no fake checkmark: your wallet signs a message with your handle + a unique code, you post that code from your X account, and this page reads the post back through X's public oEmbed and matches author + code.</p>
-          {x.status === 'verified' ? (
-            <p className="text-emerald-300"><b>@{x.handle}</b> verified for wallet {short(x.wallet)}.{' '}
-              <a className="underline" href={x.postUrl} target="_blank" rel="noreferrer">Proof post <ExternalLink className="inline h-3.5 w-3.5" /></a></p>
-          ) : (<>
+          {x.status === 'verified' ? (<>
+            <p className="text-emerald-300"><b>@{x.handle}</b> verified locally for wallet {short(x.wallet)}.{' '}
+              {parseXPostUrl(x.postUrl) && (
+                <a className="underline" href={parseXPostUrl(x.postUrl).url} target="_blank" rel="noreferrer">Proof post <ExternalLink className="inline h-3.5 w-3.5" /></a>)}</p>
+            <p className="text-slate-400">Honest scope: this “verified” status is stored only in this browser (localStorage) after the oEmbed + signature check above. It is not attested by a SealedPay server and does not travel to other devices.</p>
+          </>) : (<>
             <div className="flex flex-wrap gap-2">
               <input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@yourhandle" className={`${inputCls} min-w-0 flex-1`} aria-label="X handle" />
               <button onClick={startX} disabled={!!busy} className={btnPrimary}><KeyRound className="h-4 w-4" /> Sign with wallet</button>
@@ -243,7 +283,7 @@ export default function AccountPanel({ ctx, section }) {
         <div className="space-y-3 text-sm text-slate-300">
           <p>Telegram's Login Widget needs a bot whose domain is registered with BotFather — a GitHub Pages site cannot register that domain, so no fake widget here. Instead: send your unique code to our bot.</p>
           {tg.status === 'verified' ? (<>
-            <p className="text-emerald-300"><b>Telegram connected.</b> The bot confirmed code <span className="font-mono">{tg.code}</span>.</p>
+            <p className="text-emerald-300"><b>Telegram verified locally.</b> The bot confirmed code <span className="font-mono">{tg.code}</span>; the status is stored only in this browser, not attested by a SealedPay server.</p>
             <p className="text-slate-400">How it was proven: the bot published only the SHA-256 hash of your code to a public confirmation file — never your code, username, or chat id — and this page matched its own hash against it.</p>
             <button onClick={startTelegram} className={btnGhost}><Send className="h-4 w-4" /> Link a different Telegram</button>
           </>) : tg.status === 'pending' ? (<>

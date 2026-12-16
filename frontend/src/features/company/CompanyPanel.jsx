@@ -19,17 +19,33 @@ const download = (name, text, type) => {
   a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
 
-/** Parse roster CSV: name,address,salary per line (header optional). */
+/**
+ * Parse roster CSV: name,address,salary per line (header optional).
+ * Salary must be a plain finite decimal > 0 — Infinity, 1e999, NaN, hex and
+ * other Number() coercions are rejected (Infinity used to pass `sal > 0`
+ * and then blow up mid-import, after earlier rows were already sent).
+ * Duplicate addresses are an error too. Callers must treat any error as
+ * "import nothing" (atomic all-or-fail), never import the valid subset.
+ */
 export function parseRosterCsv(text) {
   const rows = []
   const errors = []
+  const seen = new Set()
   text.split(/\r?\n/).forEach((line, i) => {
     const t = line.trim()
     if (!t || /^name\s*,/i.test(t)) return
-    const [name, address, salary] = t.split(',').map((x) => x?.trim())
+    const parts = t.split(',').map((x) => x?.trim())
+    if (parts.length > 3) { errors.push(`Line ${i + 1}: too many columns`); return }
+    const [name, address, salary] = parts
     if (!isAddress(address)) { errors.push(`Line ${i + 1}: invalid address`); return }
-    const sal = salary === undefined || salary === '' ? null : Number(salary)
-    if (sal !== null && !(sal > 0)) { errors.push(`Line ${i + 1}: invalid salary`); return }
+    if (seen.has(address.toLowerCase())) { errors.push(`Line ${i + 1}: duplicate address`); return }
+    let sal = null
+    if (salary !== undefined && salary !== '') {
+      if (!/^\d+(\.\d+)?$/.test(salary)) { errors.push(`Line ${i + 1}: invalid salary`); return }
+      sal = Number(salary)
+      if (!Number.isFinite(sal) || !(sal > 0)) { errors.push(`Line ${i + 1}: invalid salary`); return }
+    }
+    seen.add(address.toLowerCase())
     rows.push({ name: (name || 'Employee').slice(0, 60), address, salary: sal })
   })
   return { rows, errors }
@@ -98,11 +114,15 @@ export default function CompanyPanel({ ctx }) {
           <input type="file" accept=".csv,text/csv,text/plain" className="mt-2 text-sm text-slate-400"
             aria-label="Upload roster CSV"
             onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()) }} />
-          {parsed.errors.length > 0 && <p className="mt-2 text-sm text-red-300">{parsed.errors.join(' · ')}</p>}
-          <button disabled={!!busy || parsed.rows.length === 0}
+          {parsed.errors.length > 0 && (
+            <p className="mt-2 text-sm text-red-300">{parsed.errors.join(' · ')}
+              {' '}— nothing will be imported until every line is valid (all-or-fail, no partial import).</p>)}
+          <button disabled={!!busy || parsed.rows.length === 0 || parsed.errors.length > 0}
             onClick={() => actions.importCsv(parsed.rows)} className={`${btnPrimary} mt-3 min-h-[48px]`}>
             {busy === 'import' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
-            Import {parsed.rows.length || ''} employees{mode === 'live' ? ' onchain' : ' (demo)'}
+            {parsed.errors.length > 0
+              ? 'Fix CSV errors first'
+              : <>Import {parsed.rows.length || ''} employees{mode === 'live' ? ' onchain' : ' (demo)'}</>}
           </button>
         </Card>
 

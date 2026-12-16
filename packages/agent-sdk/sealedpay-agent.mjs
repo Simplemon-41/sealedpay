@@ -12,10 +12,16 @@
 //   SEALEDPAY_PRIVATE_KEY=0x.. node sealedpay-agent.mjs auditor-total --vault 0x..
 //
 // Testnet only. cPAY has no market price. Gas is always tBNB.
+// Operator authorization: create-run grants the vault token-operator rights
+// for 1 hour only (OPERATOR_TTL_SECONDS below) — long enough for the
+// immediate fundRun in the same command, not a standing 30-day grant. The
+// grant is refreshed (and any longer pre-existing grant shortened) on every
+// create-run; re-run create-run if funding is delayed past the hour. The
+// plaintext payroll total is never printed: create-run output redacts it.
 import { readFileSync } from 'node:fs'
 import {
   CONTRACTS, VAULT_ABI, TOKEN_ABI, RUN_STATES, publicClient, agentAccount,
-  walletClient, readVault, readToken, write, encryptAmount, userDecrypt,
+  walletClient, readVault, write, encryptAmount, userDecrypt,
   publicDecryptWithProof, toRaw, fromRaw, info, faucetStatus, runTotal,
 } from './lib.mjs'
 
@@ -27,6 +33,8 @@ const flag = (name) => {
   return i >= 0 ? args[i + 1] : undefined
 }
 const isAddress = (v) => /^0x[0-9a-fA-F]{40}$/.test(v ?? '')
+// Default token-operator grant for the vault: 1 hour (see header note).
+const OPERATOR_TTL_SECONDS = 60 * 60
 
 async function main() {
   switch (cmd) {
@@ -77,6 +85,15 @@ async function main() {
         if (!isAddress(address) || !amount) throw new Error(`Bad employee entry "${pair}" (want 0xAddress:amount)`)
         return { address, amount, raw: toRaw(amount) }
       })
+      // Reject duplicate employee addresses (case-insensitive) before any
+      // transaction: a duplicated roster entry would set the salary twice
+      // and double-count that employee in the funded total.
+      const seen = new Set()
+      for (const e of employees) {
+        const key = e.address.toLowerCase()
+        if (seen.has(key)) throw new Error(`Duplicate employee address in roster: ${e.address}`)
+        seen.add(key)
+      }
       const totalRaw = employees.reduce((s, e) => s + e.raw, 0n)
       const employer = await readVault(vault, 'employer')
       if (employer.toLowerCase() !== account.address.toLowerCase())
@@ -96,9 +113,11 @@ async function main() {
         if (!isAddress(auditor)) throw new Error('--auditor must be a 0x address')
         txs.push(await write(wc, vault, VAULT_ABI, 'grantAuditor', [auditor]))
       }
-      if (!(await readToken('isOperator', [account.address, vault])))
-        txs.push(await write(wc, CONTRACTS.cpay, TOKEN_ABI, 'setOperator',
-          [vault, Math.floor(Date.now() / 1000) + 30 * 86400]))
+      // Always (re)set the operator grant to the short 1-hour default, even
+      // if the vault is already an operator: this also shortens any longer
+      // pre-existing grant instead of leaving it standing.
+      txs.push(await write(wc, CONTRACTS.cpay, TOKEN_ABI, 'setOperator',
+        [vault, Math.floor(Date.now() / 1000) + OPERATOR_TTL_SECONDS]))
       txs.push(await write(wc, vault, VAULT_ABI, 'createRun'))
       const runId = await readVault(vault, 'openRunId')
       const enc = await encryptAmount(totalRaw, account.address, vault)
@@ -108,7 +127,10 @@ async function main() {
       txs.push(await write(wc, vault, VAULT_ABI, 'finalizeRun', [runId, Boolean(value), decryptionProof]))
       const state = RUN_STATES[Number(await readVault(vault, 'runState', [runId]))]
       return out({ ok: state === 'Active', vault, runId: String(runId), runState: state,
-        employees: employees.map((e) => e.address), totalCpay: fromRaw(totalRaw),
+        employees: employees.map((e) => e.address),
+        // Never print the plaintext total (logs/transcripts would leak it);
+        // employer/auditor can decrypt it explicitly via auditor-total.
+        totalCpay: '[redacted]',
         sumCheckMatches: Boolean(value), txs,
         note: state === 'Active'
           ? 'Run Active. Employees claim with: claim --vault <vault> --run <runId>'
@@ -150,9 +172,12 @@ Commands:
   faucet-claim                           claim 10 cPAY (SEALEDPAY_PRIVATE_KEY, needs tBNB)
   deploy-vault                           deploy your own PayrollVault(cPAY), you become employer
   create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5 [--auditor 0x..]
+                                         duplicate employee addresses are rejected;
+                                         vault token-operator grant defaults to 1 hour;
+                                         plaintext total is redacted from output
   claim --vault 0x.. [--run N]           claim your salary as an employee
   auditor-total --vault 0x..             decrypt payroll total (employer/auditor only)
-Manifest: https://simplemon-41.github.io/sealedpay/api/agent.json`)
+Manifest: https://sealedpay.cmd.page/api/agent.json`)
       process.exit(cmd ? 1 : 0)
   }
 }

@@ -296,3 +296,37 @@ roster addresses/timing/claim events and unwrapped amounts are public
 onchain by design. Minimization: injected wallet instead of
 WalletConnect, own RPC in Settings, delete local data, disconnect to
 end wallet sessions.
+
+## Full audit round — 16 Dec 2026 evening (contracts, frontend, API, bot, domain)
+
+Scope: contracts, frontend, Agent SDK/MCP, @SealedPay_bot, confirmations
+branch, sealedpay.cmd.page DNS/HTTPS, network privacy. Verified findings
+only.
+
+- Contracts: forge 57/57, slither/semgrep triaged false positives. No
+  Critical/High fund-theft. M-1 run can stick after partial claim (no
+  claim deadline/sweep), M-2 employer cancel front-run before first claim
+  (documented trust), L-1 auditor rotation cannot revoke old ACL, L-2 cPAY
+  transfer to address(0), L-3 SimpleSwap unchecked ERC20 returns.
+- Frontend: no XSS sinks, no secrets in bundle/repo, API key hash-only.
+  Findings: X proof-post URL stored raw (phishing vector), WalletConnect
+  modal close does not cancel pairing, CSV Infinity salary partial import,
+  RPC localStorage without allowlist, verified status is local-only,
+  deps zod 3.22.4 (CVSS 8.2) + semver 7.7.2 via WalletConnect/Reown.
+- Bot: FIXED same evening — log redaction (token had appeared in 660-mode
+  logs, redacted, rotation advised), publish retry false-success fixed
+  with git lock + remote verification, rate limits, /status no counts,
+  guide SP+10. 29/29 simulation tests.
+- SDK/MCP/manifest: operator 30 days, plaintext total printed, duplicate
+  employees not rejected, run-total missing from agent.json, old URLs.
+- Domain/privacy: HTTPS live, no trackers, third parties only on user
+  action except raw.githubusercontent confirmation polling every 15s.
+
+FIXED 16 Dec 2026 evening at damin's explicit go-ahead: contract fixes
+(claim deadline+sweep, cPAY zero-address reject, SimpleSwap checked
+returns) with regression tests, forge 63/63; frontend fixes (X URL
+validation, WalletConnect pairing cancel, CSV finite/atomic, RPC https
+allowlist, zod/semver overrides); SDK fixes (operator 1h, redacted
+total, duplicate roster reject, run-total in manifest, new domain URLs).
+Stack redeployed to BSC testnet, addresses updated in site/manifest/README.
+M-2 cancel front-run and L-1 auditor ACL remain documented trust limits.

@@ -30,7 +30,11 @@ import AuditorPanel from './features/auditor/AuditorPanel.jsx'
 
 // ---------- helpers ----------
 const rawToAmount = (raw) => Number(raw) / 10 ** AMOUNT_DECIMALS
-const amountToRaw = (v) => BigInt(Math.round(Number(v) * 10 ** AMOUNT_DECIMALS))
+const amountToRaw = (v) => {
+  const n = Number(v)
+  if (!Number.isFinite(n) || !(n > 0)) throw new Error('Amount must be a finite number > 0.')
+  return BigInt(Math.round(n * 10 ** AMOUNT_DECIMALS))
+}
 const isAddress = (v) => /^0x[0-9a-fA-F]{40}$/.test(v?.trim() ?? '')
 // Demo-mode pseudo-ciphertext handle (local simulation only — labelled as such in UI)
 const demoHandle = (seed) => {
@@ -145,7 +149,7 @@ export default function App() {
       const target = addr || forms.salaryAddr.trim()
       const value = amt ?? Number(forms.salaryAmt)
       if (!isAddress(target)) throw new Error('Pick an employee / enter a valid address.')
-      if (!(value > 0)) throw new Error('Enter a salary amount > 0.')
+      if (!Number.isFinite(value) || !(value > 0)) throw new Error('Enter a finite salary amount > 0.')
       if (mode === 'demo') {
         setDemo((d) => ({ ...d, roster: d.roster.map((e) => e.address === target ? { ...e, salary: value } : e) }))
         setRevealed((r) => ({ ...r, [`salary:${target}`]: undefined }))
@@ -163,7 +167,7 @@ export default function App() {
       const limit = Number(localStorage.getItem('cpay-approval-limit') || 0)
       if (limit > 0 && value > limit && !window.confirm(`Funding ${value} exceeds your approval limit of ${limit}. Continue?`))
         throw new Error('Funding cancelled at the approval limit.')
-      if (!(value > 0)) throw new Error('Enter the encrypted total to fund.')
+      if (!Number.isFinite(value) || !(value > 0)) throw new Error('Enter a finite encrypted total to fund.')
       if (mode === 'demo') {
         const matches = value === demoTotal
         setDemo((d) => ({ ...d, currentRun: d.currentRun + 1, fundedTotal: value, runMatches: matches, pendingMatches: matches, runStatus: 'PendingVerification', claimed: {} }))
@@ -298,6 +302,18 @@ export default function App() {
     }),
     importCsv: (rows) => run('import', async () => {
       if (!rows?.length) throw new Error('No valid CSV rows to import.')
+      // Atomic all-or-fail preflight: validate the WHOLE batch before any
+      // state change or transaction, so one bad row (e.g. salary Infinity)
+      // can never leave a partial import behind.
+      const seen = new Set()
+      for (const r of rows) {
+        if (!isAddress(r.address)) throw new Error(`Invalid address in CSV: ${r.address}. Nothing imported.`)
+        if (seen.has(r.address.toLowerCase())) throw new Error(`Duplicate address in CSV: ${r.address}. Nothing imported.`)
+        seen.add(r.address.toLowerCase())
+        if (r.salary !== null && r.salary !== undefined
+          && (!Number.isFinite(Number(r.salary)) || !(Number(r.salary) > 0)))
+          throw new Error(`Invalid salary for ${r.name || r.address}. Nothing imported.`)
+      }
       if (mode === 'demo') {
         setDemo((d) => {
           const known = new Set(d.roster.map((e) => e.address.toLowerCase()))
@@ -307,15 +323,22 @@ export default function App() {
         say('ok', `Imported ${rows.length} employees into the demo roster.`)
       } else {
         const w = requireWallet()
+        // Pre-encrypt every salary BEFORE the first onchain write: an
+        // encryption failure then aborts with zero transactions sent,
+        // instead of a half-imported roster.
+        const encrypted = []
+        for (const r of rows.filter((x) => x.salary)) {
+          say('info', `Encrypting salary for ${r.name}…`)
+          const { handle, inputProof } = await encryptAmount(amountToRaw(r.salary), w.address, vaultAddr)
+          encrypted.push({ address: r.address, handle, inputProof })
+        }
         const fresh = rows.filter((r) => !(live?.roster ?? []).some((a) => a.toLowerCase() === r.address.toLowerCase()))
         if (fresh.length) {
           say('info', `Adding ${fresh.length} employees onchain (batch)…`)
           await writeVault(w.walletClient, w.address, 'addEmployees', [fresh.map((r) => r.address)], vaultAddr)
         }
-        for (const r of rows.filter((x) => x.salary)) {
-          say('info', `Encrypting salary for ${r.name}…`)
-          const { handle, inputProof } = await encryptAmount(amountToRaw(r.salary), w.address, vaultAddr)
-          await writeVault(w.walletClient, w.address, 'setSalary', [r.address, handle, inputProof], vaultAddr)
+        for (const e of encrypted) {
+          await writeVault(w.walletClient, w.address, 'setSalary', [e.address, e.handle, e.inputProof], vaultAddr)
         }
         say('ok', `Imported ${rows.length} employees; salaries encrypted onchain.`)
         refreshLive()

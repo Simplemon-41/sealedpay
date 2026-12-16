@@ -30,6 +30,12 @@
   "type": "module",
   "version": "0.1.0",
   "overrides": {
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "@reown/appkit-wallet": {
+      "zod": "3.25.76"
+    },
+    "@reown/appkit": {
+      "semver": "7.8.6"
+    }
   }
 }

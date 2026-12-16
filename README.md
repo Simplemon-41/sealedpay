@@ -98,12 +98,12 @@ live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
 
 | Contract | Address |
 | --- | --- |
-| cPAY — SealedPay cPAY (fixed supply 100M) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` |
-| PAY (public ERC-20) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` |
-| PayrollVault (cPAY, gasless) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` |
+| cPAY — SealedPay cPAY (fixed supply 100M) | `0x03f858dAa54d72f3448051B221030757460F721f` |
+| PAY (public ERC-20) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
+| PayrollVault (cPAY, gasless) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 | USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
-| SimpleSwap | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` |
+| SimpleSwap | `0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5` |
 
 SealedPay redeploy note (16 Dec 2026): product renamed to SealedPay and
 the demo faucet drip reduced to **10 cPAY per address per 24h**; because
@@ -112,7 +112,12 @@ redeployed (`contracts/script/DeploySealedPay.s.sol`, setup proof in
 `sealedpay-state.json`: faucet funded 5,000,000 cPAY, pools seeded, a
 fresh claim decrypted to exactly 10 cPAY). The superseded token's
 10,000-cPAY faucet path is abandoned — the frontend only points at the
-SealedPay stack.
+SealedPay stack. Later on 16 Dec 2026 the stack was redeployed once more
+with the security-audit fixes (see `SECURITY_AUDIT.md`); the addresses in
+the table above are that audit-fix deployment, with setup proof refreshed
+in `sealedpay-state.json` (faucet funded 5,000,000 cPAY, PAY/tBNB and
+PAY/USDT pools seeded 1,000 PAY each, fresh claim decrypted to exactly
+10 cPAY).
 
 Live proof: [E2E_LIVE.md](E2E_LIVE.md) (gasless claim with a
 zero-balance employee, confidential transfer between demo wallets,
@@ -298,15 +303,19 @@ forge script script/DeployPayrollVault.s.sol \
 | Contract | Address | Deploy tx |
 | --- | --- | --- |
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | `0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9` |
-| PAY (SealedPay redeploy, faucet 10 cPAY) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` | `0x83cfe4fd76860734c1402b13d6a7968ec6ed65b27e14e891c7e0b89b65460224` |
+| PAY (SealedPay audit-fix redeploy, faucet 10 cPAY) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` | `0xf51ede6d05cb5e0582d3f9e30bd5c5a4ea847bf86c5a2b2d1ff9927b0b749914` |
+| PAY (superseded, pre-audit-fix) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` | `0x83cfe4fd76860734c1402b13d6a7968ec6ed65b27e14e891c7e0b89b65460224` |
 | PAY (superseded) | `0xb5BaE11c33f1786Ef3E9e9A77BAc611fF7166866` | `0x5004c86c200d5d615eb129fc36fa91cdda63edcce59eb6825334bdb29c2b1d9d` |
-| cPAY — SealedPay cPAY (faucet 10 cPAY/24h) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` | `0xc5ca696ca50b3df9fdac923ddceb3b55c1fbba846da3008b192115e2dc7cde5f` |
+| cPAY — SealedPay cPAY (audit-fix redeploy, faucet 10 cPAY/24h) | `0x03f858dAa54d72f3448051B221030757460F721f` | `0xef9493045c725fc129bd5882038fd618b3670657abe74160ee0dd4ac50a24db6` |
+| cPAY (superseded, pre-audit-fix) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` | `0xc5ca696ca50b3df9fdac923ddceb3b55c1fbba846da3008b192115e2dc7cde5f` |
 | cPAY (superseded, faucet was 10,000) | `0xaf66118B6E8D4e2f409BE9925AE69Da1F1a471a5` | `0x7d05261675d6587baca1fb71b5bcbb66d0f9758ef8c914d7626201ed60397e52` |
-| PayrollVault (cPAY, SealedPay) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` | `0x2199d23b96b95f98e5f32a80017c380e630190694a17b8e79d0101b92bb02a10` |
+| PayrollVault (cPAY, SealedPay audit-fix redeploy) | `0x893b79b266988Dd05931738809e741Db13751E0f` | `0xa3d7700049d400ff0372392c8c5cb33380e91740cf6f76399bb1435104e586bb` |
+| PayrollVault (cPAY, superseded pre-audit-fix) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` | `0x2199d23b96b95f98e5f32a80017c380e630190694a17b8e79d0101b92bb02a10` |
 | PayrollVault (cPAY, superseded) | `0x841eb21E25c5F5f39F005647147097f21cF15bdB` | `0x18edb69697f0e35faa37232170734448bccd42c334cfe99fbdecbf3804922500` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | `0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d` |
 | USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` | `0x8affac0a028c604598599339f11ae5cd88e5a5fb97cc952c8b44741ef9484cf8` |
-| SimpleSwap (SealedPay PAY pools) | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` | `0x8465a2ce47af8095503280e0e81a3b9a04d981a4c4a0383bb1b7f9a6ad0ab95e` |
+| SimpleSwap (SealedPay PAY pools, audit-fix redeploy) | `0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5` | `0x556d27e5ad4507cff4f5d80b2b0285aeb2979e95bdc300c57e683004e3a78cef` |
+| SimpleSwap (superseded, pre-audit-fix) | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` | `0x8465a2ce47af8095503280e0e81a3b9a04d981a4c4a0383bb1b7f9a6ad0ab95e` |
 | SimpleSwap (superseded) | `0xd59F612FC72B7512B9223D80D64A7A00E9EB6FC8` | `0xe2d5a767d940049a16338170ee41716821ba7b295d2a1f3a2aa62c60d9d7d5c6` |
 | PayrollVault v1 (superseded) | `0xda585a47f27819076e2fcf4198ac91f083648496` | `0x9ef5d9e76c5342dad84eae2125d2870430b9e462e9992c79c6b475d8c79d7baa` |
 | FHECounter (smoke) | `0x6Bdc1cf49D32e2d391eeD5Ea9c4F07fB30b295Fe` | `0x46893e9366953b962918a20c4fcdf675da87e6ca9f6e42f7559ca999c1ef33a2` |
