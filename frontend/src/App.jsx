@@ -4,7 +4,7 @@ import {
   ShieldCheck, Lock, Eye, EyeOff, Wallet, Users, UserCheck, SearchCheck,
   Plus, Play, BadgeCheck, Globe2, KeyRound, Coins, AlertTriangle,
   CheckCircle2, Loader2, ExternalLink, FlaskConical, Radio, Fingerprint,
-  Scale, Landmark, Info, RotateCcw, Atom, Send, Building2, BookOpen,
+  Scale, Landmark, Info, RotateCcw, Atom, Send, Building2, BookOpen, Bot,
 } from 'lucide-react'
 import { useConnection, useWalletClient } from 'wagmi'
 import { PAYROLL_VAULT_ADDRESS, PAYROLL_TOKENS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
@@ -16,6 +16,7 @@ import TransferPanel from './features/transfer/TransferPanel.jsx'
 import QuantumPanel from './features/quantum/QuantumPanel.jsx'
 import CompanyPanel from './features/company/CompanyPanel.jsx'
 import WhitepaperPanel from './features/whitepaper/WhitepaperPanel.jsx'
+import AgentsPanel from './features/agents/AgentsPanel.jsx'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
 import { encryptAmount, userDecryptHandle, publicDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
@@ -507,6 +508,7 @@ export default function App() {
             ['quantum', Atom, 'Anti-Quantum'],
             ['company', Building2, 'Company'],
             ['whitepaper', BookOpen, 'Whitepaper'],
+            ['agents', Bot, 'Agents API'],
           ].map(([id, Icon, label]) => (
             <button key={id} role="tab" aria-selected={role === id} onClick={() => setRole(id)}
               className={`${btn} ${role === id ? 'bg-white text-slate-900' : 'border border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'}`}>
@@ -515,7 +517,7 @@ export default function App() {
           ))}
         </div>
 
-        <motion.div key={role + mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`mt-4 grid gap-4 ${['swap','transfer','quantum','company','whitepaper'].includes(role) ? 'lg:grid-cols-1' : 'lg:grid-cols-2'}`}>
+        <motion.div key={role + mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`mt-4 grid gap-4 ${['swap','transfer','quantum','company','whitepaper','agents'].includes(role) ? 'lg:grid-cols-1' : 'lg:grid-cols-2'}`}>
           {role === 'employer' && <EmployerPanel ctx={ctx} />}
           {role === 'employee' && <EmployeePanel ctx={ctx} />}
           {role === 'auditor' && <AuditorPanel ctx={ctx} />}
@@ -523,7 +525,8 @@ export default function App() {
           {role === 'transfer' && <TransferPanel ctx={ctx} />}
           {role === 'quantum' && <QuantumPanel ctx={ctx} />}
           {role === 'company' && <CompanyPanel ctx={ctx} />}
-          {role === 'whitepaper' && <WhitepaperPanel />}        </motion.div>
+          {role === 'whitepaper' && <WhitepaperPanel />}
+          {role === 'agents' && <AgentsPanel />}        </motion.div>
 
         <LandingBottom onWhitepaper={() => { setRole('whitepaper'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }) }} />
         <SiteFooter vaultAddress={PAYROLL_VAULT_ADDRESS} explorer={CHAIN.explorer} />

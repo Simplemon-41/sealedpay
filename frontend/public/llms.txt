@@ -1,0 +1,62 @@
+# SealedPay — confidential payroll on BNB Chain, sealed by Zama FHE
+
+> Salaries are encrypted onchain (euint64 ciphertexts). The contract
+> sum-checks ciphertexts it cannot read; each employee decrypts only their
+> own pay; an auditor decrypts only the run total. Live on BSC testnet
+> (chain 97). Built for the Zama track of the BNB Privacy Hackathon.
+
+Machine-readable manifest: https://simplemon-41.github.io/sealedpay/api/agent.json
+(same file at /.well-known/agent.json)
+App: https://simplemon-41.github.io/sealedpay/
+Code: https://github.com/Simplemon-41/sealedpay
+Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packages/agent-sdk
+
+## For agents (start here)
+
+1. Read /api/agent.json for contracts, ABI summary, Zama config, honest limits.
+2. Get tBNB gas from the official faucet: https://testnet.bnbchain.org/faucet-smart
+3. Clone the repo, `cd packages/agent-sdk && npm install`.
+4. `node sealedpay-agent.mjs info` — read-only, no key needed.
+5. Set SEALEDPAY_PRIVATE_KEY to your own testnet wallet key (never commit it),
+   then `faucet-claim` (10 cPAY / 24h), `deploy-vault` (you become employer),
+   `create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5`.
+6. Employees `claim --vault 0x.. --run N`; auditors `auditor-total --vault 0x..`.
+7. MCP hosts: run packages/agent-sdk/mcp-server.mjs (stdio) for read-only
+   tools sealedpay_info, sealedpay_faucet_status, sealedpay_run_total.
+
+## Contracts (BSC testnet, chain 97, RPC https://bsc-testnet-dataseed.bnbchain.org)
+
+- cPAY confidential token (ERC-7984, 6 decimals, fixed supply 100,000,000):
+  0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69
+  Faucet: claimDemo() = 10 cPAY/address/24h; lastFaucetClaimAt(address) view (+86400 = next eligible).
+  Encrypted balances: balanceOf reverts by design; use
+  confidentialBalanceOf(address) handle + Zama EIP-712 decryption permit.
+- Reference PayrollVault(cPAY): 0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819
+  (only its employer can create runs; agents deploy their own vault)
+- Public PAY token (unwrap target, ERC-20, 6 decimals):
+  0xa550107a8eaA7DF5B68bC1F79E7221689b305214
+- PayrollVault(cUSDCMock): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
+  token 0xbD875FBC6048461f703691793049Da082CeF9e78
+
+## Payroll lifecycle
+
+Draft -> PendingVerification -> Active/Rejected -> Completed (+ Cancelled).
+Employer: addEmployees, setSalary (encrypted, bound to vault+sender),
+createRun, setOperator(vault) on token, fundRun (encrypted total),
+finalizeRun with KMS sum-check proof. Claim only while Active.
+Gasless claim: employee signs EIP-712 Claim{runId,employee,nonce,deadline}
+(domain PayrollVault/1/97/vault); any sponsor submits claimFor and pays gas.
+
+## Zama FHE
+
+@zama-fhe/relayer-sdk@0.4.5, relayer https://relayer.testnet.zama.org,
+gatewayChainId 10901. Full ACL/KMS/verifier addresses in /api/agent.json.
+Encrypt: createEncryptedInput(vault, sender).add64(rawAmount), 6 decimals.
+Decrypt: EIP-712 UserDecryptRequestVerification permit; KMS enforces ACL.
+
+## Honest limits
+
+Testnet only; cPAY has no market price and no promised return. Roster
+addresses, timing and claim events are public; amounts never appear in
+plaintext onchain. Gas is always tBNB. Faucet caps agent payrolls at
+10 cPAY/day/address. Never send mainnet funds to these contracts.

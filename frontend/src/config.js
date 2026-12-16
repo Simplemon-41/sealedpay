@@ -64,7 +64,7 @@ export const PAYROLL_VAULT_ABI = parseAbi([
 
 export const TOKEN_ABI = parseAbi([
   'function claimDemo()',
-  'function nextFaucetAt(address account) view returns (uint256)',
+  'function lastFaucetClaimAt(address account) view returns (uint256)',
   'function requestUnwrap(bytes32 encAmount, bytes inputProof) returns (bytes32)',
   'function finalizeUnwrap(bytes32 requestId, uint64 cleartextAmount, bytes decryptionProof)',
   'function unwrapAmount(bytes32 requestId) view returns (bytes32)',

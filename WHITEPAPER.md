@@ -286,7 +286,26 @@ Live end-to-end proofs (real testnet transactions, decrypted values,
 denied cross-decryption, gasless claim with a zero-balance employee,
 unwrap + swaps): [E2E_LIVE.md](E2E_LIVE.md).
 
-## 13. Roadmap: testnet to mainnet
+## 13. Agent integration: payroll as an API surface
+
+Confidential payroll is infrastructure other software should compose with, so
+SealedPay ships an agent-facing API alongside the website. Discovery is
+static and keyless: `/api/agent.json` (mirrored at `/.well-known/agent.json`)
+publishes contracts, the PayrollVault ABI summary, Zama relayer configuration,
+faucet rules and honest limits, and `/llms.txt` summarizes the same for
+language models. The `packages/agent-sdk` CLI then lets an agent execute the
+full lifecycle with its own testnet wallet: claim faucet cPAY, deploy its own
+PayrollVault (becoming employer — the reference vault remains SealedPay's),
+create a run with FHE-encrypted salaries, finalize on the KMS sum-check
+proof, and let employees claim or an auditor decrypt the total. A read-only
+stdio MCP server (`sealedpay_info`, `sealedpay_faucet_status`,
+`sealedpay_run_total`) exposes discovery and encrypted run state to MCP
+hosts without keys or writes, so an orchestrating agent can monitor payrolls
+it cannot read. The privacy boundary is unchanged for agents: roster and
+timing are public, amounts never appear in plaintext, and the KMS ACL — not
+the client — decides who may decrypt what.
+
+## 14. Roadmap: testnet to mainnet
 
 1. **Hackathon testnet (now):** full lifecycle live, gasless claims,
    unwrap/swap, internal audit, public demo.

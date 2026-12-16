@@ -7,7 +7,7 @@ export const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—')
 // memory only — never localStorage, logs, or analytics.
 export function Card({ title, icon: Icon, children, right }) {
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-2xl backdrop-blur">
+    <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-2xl backdrop-blur">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-slate-200 uppercase">
           {Icon && <Icon className="h-4 w-4 text-emerald-400" />} {title}

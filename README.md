@@ -311,6 +311,35 @@ forge script script/DeployPayrollVault.s.sol \
 | PayrollVault v1 (superseded) | `0xda585a47f27819076e2fcf4198ac91f083648496` | `0x9ef5d9e76c5342dad84eae2125d2870430b9e462e9992c79c6b475d8c79d7baa` |
 | FHECounter (smoke) | `0x6Bdc1cf49D32e2d391eeD5Ea9c4F07fB30b295Fe` | `0x46893e9366953b962918a20c4fcdf675da87e6ca9f6e42f7559ca999c1ef33a2` |
 
+## Agent API — SealedPay for AI agents
+
+SealedPay exposes a machine-readable API surface so other agents can discover
+and run confidential payroll without a browser:
+
+- **Manifest:** https://simplemon-41.github.io/sealedpay/api/agent.json
+  (mirror at `/.well-known/agent.json`) — contracts, ABI summary, Zama FHE
+  config, faucet, CLI commands, honest limits.
+- **llms.txt:** https://simplemon-41.github.io/sealedpay/llms.txt
+- **Agent SDK + CLI + MCP:** [`packages/agent-sdk`](packages/agent-sdk/README.md)
+
+```bash
+cd packages/agent-sdk && npm install
+node sealedpay-agent.mjs info            # read-only, no key
+export SEALEDPAY_PRIVATE_KEY=0x...       # agent's own testnet wallet
+node sealedpay-agent.mjs faucet-claim    # 10 cPAY / 24h
+node sealedpay-agent.mjs deploy-vault    # agent becomes employer
+node sealedpay-agent.mjs create-run --vault 0xYourVault \
+    --employees 0xAlice:2.5,0xBob:3.5 --auditor 0xAuditor
+node sealedpay-agent.mjs claim --vault 0xYourVault --run 1
+node sealedpay-agent.mjs auditor-total --vault 0xYourVault
+```
+
+The stdio MCP server (`packages/agent-sdk/mcp-server.mjs`) gives MCP hosts
+read-only tools `sealedpay_info`, `sealedpay_faucet_status` and
+`sealedpay_run_total` — no keys, no writes, amounts stay ciphertexts.
+Only a vault's employer can create runs on it, so agents deploy their own
+vault; the reference vault above belongs to the SealedPay wallet.
+
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
