@@ -42,10 +42,18 @@ export default function ApiKeyPanel({ ctx }) {
   const [msg, setMsg] = useState(null)
   const [busyLocal, setBusyLocal] = useState(false)
 
-  const generateId = () => {
-    const next = { id: newSealedPayId(), wallet: null, createdAt: new Date().toISOString() }
-    setIdentity(next); ls.set('sealedpay-id', next)
-    setMsg('SealedPay ID created. Connect your wallet and sign to bind it to you.')
+  const generateId = async () => {
+    if (!address) { setMsg('Connect your wallet first — SealedPay ID is bound to your wallet.'); return }
+    const id = newSealedPayId()
+    setBusyLocal(true)
+    try {
+      const message = `SealedPay ID binding\nID: ${id}\nWallet: ${address}\nChain: BSC testnet (97)`
+      await wallet.walletClient.signMessage({ account: address, message })
+      const next = { id, wallet: address, createdAt: new Date().toISOString(), boundAt: new Date().toISOString() }
+      setIdentity(next); ls.set('sealedpay-id', next)
+      setMsg(`SealedPay ID created and bound to wallet ${short(address)} by signature.`)
+    } catch { setMsg('Signature rejected — no ID was created.') }
+    finally { setBusyLocal(false) }
   }
 
   const bindWallet = async () => {
@@ -63,11 +71,19 @@ export default function ApiKeyPanel({ ctx }) {
   }
 
   const generateKey = async () => {
+    if (!address) { setMsg('Connect your wallet first — API keys are bound to your wallet.'); return }
+    if (!identity?.id || identity.wallet !== address) { setMsg('Generate your SealedPay ID with this wallet first, then generate the API key.'); return }
+    setBusyLocal(true)
+    try {
+      await wallet.walletClient.signMessage({ account: address, message: `SealedPay API key generation\nID: ${identity.id}\nWallet: ${address}\nChain: BSC testnet (97)` })
+    } catch { setMsg('Signature rejected — no API key was generated.'); setBusyLocal(false); return }
+    setBusyLocal(false)
     const key = newApiKey()
     const meta = {
       hash: await sha256Hex(key),
       prefix: key.slice(0, 12),
       sealedPayId: identity?.id ?? null,
+      wallet: address,
       createdAt: new Date().toISOString(),
       status: 'active',
     }
@@ -128,15 +144,18 @@ export default function ApiKeyPanel({ ctx }) {
                     Bind to {short(address)}
                   </button>
                 )}
-                <button className={btnGhost} onClick={generateId}>
+                <button className={btnGhost} disabled={!address || busyLocal} onClick={generateId}>
                   <RefreshCw className="h-3.5 w-3.5" /> Regenerate ID
                 </button>
               </div>
             </>
           ) : (
-            <button className={`${btnPrimary} mt-3`} onClick={generateId}>
-              <Fingerprint className="h-4 w-4" /> Generate my SealedPay ID
-            </button>
+            <>
+              <button className={`${btnPrimary} mt-3`} disabled={!address || busyLocal} onClick={generateId}>
+                <Fingerprint className="h-4 w-4" /> Generate my SealedPay ID
+              </button>
+              {!address && <p data-testid="connect-first-id" className="mt-2 text-xs font-bold text-amber-300">Connect your wallet first (top-right) — your SealedPay ID is bound to your wallet and needs your signature.</p>}
+            </>
           )}
         </div>
 
@@ -163,7 +182,7 @@ export default function ApiKeyPanel({ ctx }) {
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button className={btnPrimary} onClick={generateKey}>
+            <button className={btnPrimary} disabled={!address || busyLocal} onClick={generateKey}>
               <KeyRound className="h-4 w-4" /> {keyMeta ? 'Regenerate API key' : 'Generate API key'}
             </button>
             {keyMeta && (
@@ -172,6 +191,7 @@ export default function ApiKeyPanel({ ctx }) {
               </button>
             )}
           </div>
+          {!address && <p data-testid="connect-first-key" className="mt-2 text-xs font-bold text-amber-300">Connect your wallet first (top-right) — API keys are bound to your wallet and need your signature.</p>}
           {keyMeta && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <input className={`${inputCls} max-w-xs`} placeholder="Paste a key to verify it locally"
