@@ -72,12 +72,16 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
       setWcQr({ uri: '', img: null, waiting: true })
       try {
         const provider = await c.getProvider()
-        provider.on?.('display_uri', async (uri) => {
+        const onUri = async (uri) => {
+          provider.removeListener?.('display_uri', onUri)
           try {
             const QRCode = (await import('qrcode')).default
-            setWcQr({ uri, img: await QRCode.toDataURL(uri, { width: 280, margin: 1 }) })
+            // Render large with a proper quiet zone: a wc: URI is ~190
+            // chars (~57 modules), so a small render is hard to scan.
+            setWcQr({ uri, img: await QRCode.toDataURL(uri, { width: 512, margin: 2, errorCorrectionLevel: 'M' }) })
           } catch { setWcQr({ uri, img: null }) }
-        })
+        }
+        provider.on?.('display_uri', onUri)
       } catch { /* connect below surfaces the error */ }
     }
     try {
@@ -94,6 +98,9 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
         if (claimAutoSwitch(`${res.accounts[0]}:${c.uid}`)) await switchToBsc(c)
       }
     } catch (e) {
+      // Clear the QR/waiting state so the user can retry instead of
+      // staring at a dead QR or an endless spinner.
+      setWcQr(null)
       onNotice?.('error', e.shortMessage || e.message || 'Connection rejected.')
     }
   }
@@ -200,14 +207,33 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
                   {wcQr.waiting
                     ? <p className="flex items-center justify-center gap-2 text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin" /> Creating WalletConnect session…</p>
                     : wcQr.img
-                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto aspect-square h-auto w-[min(14rem,calc(100vw-7rem))] max-w-full rounded-xl bg-white p-2" />
+                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto aspect-square h-auto w-[min(16rem,calc(100vw-6rem))] max-w-full rounded-xl bg-white p-2" />
                       : <p className="break-all font-mono text-xs text-slate-300">{wcQr.uri}</p>}
                   {!wcQr.waiting && (<>
-                  <p className="mt-3 text-sm text-slate-300">Scan with your phone wallet, or on this phone:</p>
+                  <p className="mt-3 text-sm text-slate-300">
+                    Scan this QR from another device, or on this phone open your wallet app directly:
+                  </p>
+                  {/* A bare wc: link opens whichever app claimed the scheme
+                      (or nothing). Link to the wallet itself, using each
+                      wallet's official WalletConnect registry mobile link. */}
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {[
+                      ['Rabby', `rabby://wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                      ['MetaMask', `https://metamask.app.link/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                      ['Trust Wallet', `https://link.trustwallet.com/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                      ['Binance Wallet', `https://app.binance.com/cedefi/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                    ].map(([name, href]) => (
+                      <a key={name} href={href} className={`${btnPrimary} justify-center`}>Open {name}</a>
+                    ))}
+                  </div>
                   <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    <a href={wcQr.uri} className={btnPrimary}>Open wallet app</a>
+                    <a href={wcQr.uri} className={btnGhost}>Other wallet app</a>
                     <button className={btnGhost} onClick={() => navigator.clipboard?.writeText(wcQr.uri)}>Copy link</button>
-                  </div></>)}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Approve in the wallet, then come back to this tab — it connects by itself.
+                    If nothing opens, copy the link and paste it into your wallet's WalletConnect screen.
+                  </p></>)}
                   <p className="mt-2 text-xs text-slate-500">QR rendered locally in your browser — no third-party modal, no tracking.</p>
                 </div>
               )}
