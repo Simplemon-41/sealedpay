@@ -46,12 +46,12 @@ view your cPAY balance on SealedPay after connecting. Public PAY imports normall
 </section></div>
 
 <section class="card"><h2>Contracts — BSC testnet (chain 97)</h2><table>
-<tr><td>cPAY (ERC-7984, 6 decimals)</td><td class="mono">0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69</td></tr>
-<tr><td>PAY (public ERC-20, 6 decimals)</td><td class="mono">0xa550107a8eaA7DF5B68bC1F79E7221689b305214</td></tr>
-<tr><td>PayrollVault (cPAY)</td><td class="mono">0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819</td></tr>
+<tr><td>cPAY (ERC-7984, 6 decimals)</td><td class="mono">0x03f858dAa54d72f3448051B221030757460F721f</td></tr>
+<tr><td>PAY (public ERC-20, 6 decimals)</td><td class="mono">0x420c0D7ca289A1f85af50241e3e75Cc200FAC672</td></tr>
+<tr><td>PayrollVault (cPAY)</td><td class="mono">0x893b79b266988Dd05931738809e741Db13751E0f</td></tr>
 <tr><td>Supply</td><td>100,000,000 fixed · treasury 60% · reserve 20% · swap liquidity 15% · faucet 5%</td></tr>
 <tr><td>RPC</td><td class="mono">https://bsc-testnet-dataseed.bnbchain.org</td></tr>
-<tr><td>Explorer</td><td><a href="https://testnet.bscscan.com/address/0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69" target="_blank" rel="noreferrer">testnet.bscscan.com</a></td></tr>
+<tr><td>Explorer</td><td><a href="https://testnet.bscscan.com/address/0x03f858dAa54d72f3448051B221030757460F721f" target="_blank" rel="noreferrer">testnet.bscscan.com</a></td></tr>
 </table></section>
 <script>
 const msg=(ok,t)=>{const m=document.getElementById('msg');m.className=ok?'ok':'err';m.textContent=t}
@@ -71,6 +71,6 @@ async function watch(addr,sym){try{const p=await provider();await addChainSilent
 async function addChainSilent(p){try{await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}
  catch(e){if(e.code===4902){await p.request({method:'wallet_addEthereumChain',params:[{chainId:'0x61',chainName:'BNB Smart Chain Testnet',nativeCurrency:{name:'tBNB',symbol:'tBNB',decimals:18},rpcUrls:['https://bsc-testnet-dataseed.bnbchain.org'],blockExplorerUrls:['https://testnet.bscscan.com']}]});await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}else throw e}}
 document.getElementById('addChain').onclick=addChain
-document.getElementById('addPay').onclick=()=>watch('0xa550107a8eaA7DF5B68bC1F79E7221689b305214','PAY')
-document.getElementById('addCpay').onclick=()=>watch('0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69','cPAY')
+document.getElementById('addPay').onclick=()=>watch('0x420c0D7ca289A1f85af50241e3e75Cc200FAC672','PAY')
+document.getElementById('addCpay').onclick=()=>watch('0x03f858dAa54d72f3448051B221030757460F721f','cPAY')
 </script></main></body></html>

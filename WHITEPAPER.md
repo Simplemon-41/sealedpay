@@ -272,9 +272,9 @@ internal review, not an external audit.
 
 | Contract | Address |
 | --- | --- |
-| SealedPay cPAY (ConfidentialPayrollToken) | `0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69` |
-| PayrollToken (PAY) | `0xa550107a8eaA7DF5B68bC1F79E7221689b305214` |
-| PayrollVault (cPAY, gasless) | `0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819` |
+| SealedPay cPAY (ConfidentialPayrollToken) | `0x03f858dAa54d72f3448051B221030757460F721f` |
+| PayrollToken (PAY) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
+| PayrollVault (cPAY, gasless) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
 | PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` |
 | cUSDCMock (Zama official wrapper) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |

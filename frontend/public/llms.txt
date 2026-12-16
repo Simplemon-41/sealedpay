@@ -27,14 +27,14 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
 ## Contracts (BSC testnet, chain 97, RPC https://bsc-testnet-dataseed.bnbchain.org)
 
 - cPAY confidential token (ERC-7984, 6 decimals, fixed supply 100,000,000):
-  0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69
+  0x03f858dAa54d72f3448051B221030757460F721f
   Faucet: claimDemo() = 10 cPAY/address/24h; lastFaucetClaimAt(address) view (+86400 = next eligible).
   Encrypted balances: balanceOf reverts by design; use
   confidentialBalanceOf(address) handle + Zama EIP-712 decryption permit.
-- Reference PayrollVault(cPAY): 0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819
+- Reference PayrollVault(cPAY): 0x893b79b266988Dd05931738809e741Db13751E0f
   (only its employer can create runs; agents deploy their own vault)
 - Public PAY token (unwrap target, ERC-20, 6 decimals):
-  0xa550107a8eaA7DF5B68bC1F79E7221689b305214
+  0x420c0D7ca289A1f85af50241e3e75Cc200FAC672
 - PayrollVault(cUSDCMock): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
   token 0xbD875FBC6048461f703691793049Da082CeF9e78
 
