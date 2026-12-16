@@ -146,7 +146,7 @@ export default function AccountPanel({ ctx, section }) {
         const next = { ...tg, status: 'pending' }
         setTg(next); ls.set('sealedpay-telegram', next)
       }
-      if (!silent) say('info', 'Not confirmed yet. Send the code to @mindamon98bot, wait for its reply, then check again.')
+      if (!silent) say('info', 'Not confirmed yet. Send the code to @SealedPay_bot, wait for its reply, then check again.')
       return false
     } catch {
       if (!silent) say('info', 'Could not read the confirmation file yet. Status stays waiting — no fake checkmark.')
@@ -236,8 +236,8 @@ export default function AccountPanel({ ctx, section }) {
           </>) : tg.status === 'pending' ? (<>
             <p>Your code: <b className="font-mono text-emerald-300">{tg.code}</b></p>
             <div className="flex flex-wrap gap-2">
-              <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/mindamon98bot?start=${tg.code}`}>
-                <Send className="h-4 w-4" /> Open @mindamon98bot with code</a>
+              <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/SealedPay_bot?start=${tg.code}`}>
+                <Send className="h-4 w-4" /> Open @SealedPay_bot with code</a>
               <button onClick={() => checkTelegram()} className={btnGhost}>
                 <BadgeCheck className="h-4 w-4" /> Check confirmation</button>
             </div>
