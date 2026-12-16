@@ -1,3 +1,5 @@
+![SealedPay — Confidential payroll on BNB Chain, sealed by Zama FHE](assets/sealedpay-banner-1280x640.png)
+
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
 SealedPay is confidential payroll with selective disclosure on BSC testnet, built for the
