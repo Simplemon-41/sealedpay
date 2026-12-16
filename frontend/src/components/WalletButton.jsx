@@ -22,6 +22,7 @@ const isMobile = () =>
  */
 export default function WalletButton({ roleBadge, onNotice, compact }) {
   const [open, setOpen] = useState(false)
+  const [wcQr, setWcQr] = useState(null) // { uri, img } — rendered locally
   const { address, chainId, isConnected, connector } = useConnection()
   const connectors = useConnectors()
   const { mutateAsync: connectAsync, isPending: connecting, variables } = useConnect()
@@ -63,11 +64,26 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   }
 
   async function pick(c) {
+    // WalletConnect: render the QR ourselves from display_uri. The Reown
+    // modal (showQrModal) contacted api.web3modal.org on every page load;
+    // this way the relay is only contacted after the user picks WC here.
+    if (c.type === 'walletConnect') {
+      setWcQr({ uri: '', img: null, waiting: true })
+      try {
+        const provider = await c.getProvider()
+        provider.on?.('display_uri', async (uri) => {
+          try {
+            const QRCode = (await import('qrcode')).default
+            setWcQr({ uri, img: await QRCode.toDataURL(uri, { width: 280, margin: 1 }) })
+          } catch { setWcQr({ uri, img: null }) }
+        })
+      } catch { /* connect below surfaces the error */ }
+    }
     try {
       // Connect WITHOUT forcing chain 97: Rabby rejects the switch for a
       // chain it does not know yet, which used to fail the whole connect.
       const res = await connectAsync({ connector: c })
-      setOpen(false)
+      setOpen(false); setWcQr(null)
       if (res.chainId === CHAIN.id) {
         onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
       } else {
@@ -177,6 +193,22 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
                 BSC testnet (chain 97) · testnet only, no real funds. Works on laptop and phone.
               </p>
 
+              {wcQr && (
+                <div className="mb-4 rounded-2xl border border-emerald-800/60 bg-slate-950/70 p-4 text-center">
+                  {wcQr.waiting
+                    ? <p className="flex items-center justify-center gap-2 text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin" /> Creating WalletConnect session…</p>
+                    : wcQr.img
+                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto h-56 w-56 rounded-xl bg-white p-2" />
+                      : <p className="break-all font-mono text-xs text-slate-300">{wcQr.uri}</p>}
+                  {!wcQr.waiting && (<>
+                  <p className="mt-3 text-sm text-slate-300">Scan with your phone wallet, or on this phone:</p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    <a href={wcQr.uri} className={btnPrimary}>Open wallet app</a>
+                    <button className={btnGhost} onClick={() => navigator.clipboard?.writeText(wcQr.uri)}>Copy link</button>
+                  </div></>)}
+                  <p className="mt-2 text-xs text-slate-500">QR rendered locally in your browser — no third-party modal, no tracking.</p>
+                </div>
+              )}
               <div className="space-y-2">
                 {discovered.map((c) => (
                   <button key={c.uid} onClick={() => pick(c)} disabled={connecting} className={optionCls}>

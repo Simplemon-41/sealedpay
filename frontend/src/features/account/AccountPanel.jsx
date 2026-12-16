@@ -38,8 +38,9 @@ export default function AccountPanel({ ctx, section }) {
   const [settings, setSettings] = useState(() => ls.get('sealedpay-settings', { rpc: RPCS[0][1], lang: 'en' }))
   const [x, setX] = useState(() => { const v = ls.get('sealedpay-x', { status: 'none' })
     // A forged localStorage flag must not render as verified: require the
-    // full proof bundle (handle+code+signature+postUrl) or downgrade.
-    return v.status === 'verified' && !(v.handle && v.code && v.signature && v.postUrl) ? { status: 'none' } : v })
+    // full proof bundle (handle+code+wallet+postUrl) or downgrade.
+    // The signature itself is never persisted (privacy minimization).
+    return v.status === 'verified' && !(v.handle && v.code && v.postUrl && v.wallet) ? { status: 'none' } : v })
   const [tg, setTg] = useState(() => ls.get('sealedpay-telegram', { status: 'none' }))
   const [handle, setHandle] = useState(x.handle ?? '')
   const [postUrl, setPostUrl] = useState('')
@@ -82,8 +83,8 @@ export default function AccountPanel({ ctx, section }) {
     if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) throw new Error('Enter a valid X handle (letters, numbers, underscore).')
     const code = newCode()
     const message = `SealedPay account link\nWallet: ${address}\nX: @${h}\nCode: ${code}\nChain: BSC testnet (97)`
-    const signature = await wallet.walletClient.signMessage({ account: address, message })
-    const next = { status: 'pending', handle: h, code, wallet: address, signature }
+    await wallet.walletClient.signMessage({ account: address, message }) // proof of wallet control; signature not stored
+    const next = { status: 'pending', handle: h, code, wallet: address }
     setX(next); ls.set('sealedpay-x', next)
     say('info', 'Signed. Now post the code from your X account, then paste the post link here to verify.')
   })
@@ -136,7 +137,14 @@ export default function AccountPanel({ ctx, section }) {
             <option value="en">English</option><option value="id">Bahasa Indonesia</option>
           </select></label>
         <p className="text-slate-400">Theme: dark (the only theme — honest, no fake toggle). Settings, claim history and social-link status are stored only in this browser (localStorage), never on a server.</p>
-        <button className={btnGhost} onClick={() => location.reload()}>Reload to apply RPC</button>
+        <div className="flex flex-wrap gap-2">
+          <button className={btnGhost} onClick={() => location.reload()}>Reload to apply RPC</button>
+          <button className={btnGhost} onClick={() => {
+            if (!window.confirm('Delete all SealedPay data stored in this browser (settings, address book, history, social-link status)? Disconnect your wallet first to also end its session.')) return
+            Object.keys(localStorage).filter((k) => /^(sealedpay|cpay)-/.test(k)).forEach((k) => localStorage.removeItem(k))
+            say('ok', 'Local SealedPay data deleted from this browser.')
+          }}>Delete my local data</button>
+        </div>
       </div>
     </Card>
   )

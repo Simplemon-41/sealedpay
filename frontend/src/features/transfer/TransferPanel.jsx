@@ -15,8 +15,9 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
  * 2) To an exchange: exchanges do not accept confidential tokens, so unwrap
  *    cPAY -> public PAY first (Swap tab), then a plain ERC-20 transfer to
  *    the deposit address. Testnet simulation only.
- * Address book + own history live in localStorage (labels/addresses only
- * for the book; history is your own record on this device).
+ * Address book + own history live in localStorage on this device only.
+ * Transfer amounts are NEVER stored (a confidential amount in plaintext
+ * localStorage would defeat the point); history keeps kind/dest/tx only.
  */
 export default function TransferPanel({ ctx }) {
   const { mode, wallet, busy, wrongChain, run, say } = ctx
@@ -26,7 +27,7 @@ export default function TransferPanel({ ctx }) {
   const [confirm, setConfirm] = useState(false)
   const [book, setBook] = useState(() => load('cpay-address-book', []))
   const [label, setLabel] = useState('')
-  const [history, setHistory] = useState(() => load('cpay-transfer-history', []))
+  const [history, setHistory] = useState(() => load('cpay-transfer-history', []).map(({ amt, ...rest }) => rest)) // strip legacy plaintext amounts
   const [exTo, setExTo] = useState('')
   const [exAmount, setExAmount] = useState('')
   const [exMemo, setExMemo] = useState('')
@@ -39,8 +40,8 @@ export default function TransferPanel({ ctx }) {
     if (!wallet) throw new Error('Connect Wallet first (header) on BSC testnet.')
     return wallet
   }
-  const record = (kind, dest, amt, hash) =>
-    setHistory((h) => [{ kind, dest, amt, hash, at: new Date().toISOString() }, ...h].slice(0, 20))
+  const record = (kind, dest, hash) => // amount deliberately NOT stored
+    setHistory((h) => [{ kind, dest, hash, at: new Date().toISOString() }, ...h].slice(0, 20))
 
   const confidentialSend = () => run('transfer', async () => {
     const w = requireWallet()
@@ -52,7 +53,7 @@ export default function TransferPanel({ ctx }) {
       BigInt(Math.round(Number(amount) * 1e6)), w.address, cpay.token)
     const hash = await writeToken(w.walletClient, w.address, 'confidentialTransfer',
       [to.trim(), handle, inputProof], cpay.token)
-    record('confidential cPAY', to.trim(), amount, hash)
+    record('confidential cPAY', to.trim(), hash)
     setConfirm(false)
     say('ok', `Sent ${fmt(Number(amount))} cPAY confidentially to ${short(to)} — the amount is not visible onchain.`,
       `${CHAIN.explorer}/tx/${hash}`)
@@ -65,7 +66,7 @@ export default function TransferPanel({ ctx }) {
     if (!exAck) throw new Error('Acknowledge the exchange warnings first.')
     const hash = await writeContract(w.walletClient, w.address, SWAP.payToken, ERC20_ABI, 'transfer',
       [exTo.trim(), BigInt(Math.round(Number(exAmount) * 1e6))])
-    record('PAY to exchange (simulated)', exTo.trim(), exAmount, hash)
+    record('PAY to exchange (simulated)', exTo.trim(), hash)
     say('ok', `Sent ${fmt(Number(exAmount))} PAY to ${short(exTo)}${exMemo ? ` (memo/tag noted locally: ${exMemo})` : ''}. Testnet simulation only.`,
       `${CHAIN.explorer}/tx/${hash}`)
   })
@@ -154,7 +155,7 @@ export default function TransferPanel({ ctx }) {
           <ul className="space-y-2 text-sm">
             {history.map((h, i) => (
               <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/60 px-3 py-2.5">
-                <span className="text-slate-300">{h.kind} · {fmt(Number(h.amt))} → <span className="font-mono text-xs">{short(h.dest)}</span></span>
+                <span className="text-slate-300">{h.kind} · amount not stored → <span className="font-mono text-xs">{short(h.dest)}</span></span>
                 <a className="font-mono text-xs text-emerald-300 hover:underline" href={`${CHAIN.explorer}/tx/${h.hash}`} target="_blank" rel="noreferrer">
                   {short(h.hash)}
                 </a>

@@ -242,3 +242,57 @@ social-link status; oEmbed depends on X keeping posts public; GitHub
 Pages has no COOP/COEP so Zama WASM is single-threaded; cPAY cannot be
 imported into Rabby/MetaMask (encrypted balanceOf); Telegram confirmation
 needs bot-side work; Discord not built yet (SOON).
+
+## Addendum — privacy audit: can the site steal visitor information? (16 Dec 2026)
+
+Question from damin: can our web steal other people's information, and if
+so fix it so nothing leaks to us. Method: code audit of every outbound
+path + Playwright network capture of all 18 pages and a mock wallet
+connect, with canary values seeded in localStorage.
+
+Answer: there is no SealedPay server and no analytics/tracking/error
+reporting anywhere; fonts/icons are self-hosted; decrypted salaries and
+balances live only in browser memory. We receive nothing. Three real
+leaks/exposures were found and fixed:
+
+1. **Reown/AppKit modal phoned home on every page load.** With
+   `showQrModal: true`, every subpage called
+   `api.web3modal.org/appkit/v1/project-limits?projectId=…` before the
+   user chose anything — visitor IP + user-agent to a third party.
+   Fixed: `showQrModal: false`; the WalletConnect QR is now rendered
+   locally (qrcode lib) from the provider `display_uri`. Re-capture:
+   zero Reown/WalletConnect contact before the user picks WalletConnect;
+   after picking it, only the relay websocket
+   (`relay.walletconnect.org`) is contacted, which is inherent to
+   WalletConnect. (QR rendering itself could not be proven from this VM
+   because its proxy blocks the relay websocket; `display_uri` is the
+   provider's documented event and the UI shows an honest waiting state.)
+2. **Confidential transfer amount stored in plaintext localStorage.**
+   Transfer history persisted `amt`, defeating confidentiality on a
+   shared/stolen device. Fixed: amounts are never stored; legacy entries
+   are stripped of `amt` on load. History keeps kind/destination/tx only.
+3. **X-link wallet signature persisted in localStorage.** Fixed: the
+   signature is used as proof of wallet control and discarded; only
+   handle/code/wallet/post URL are kept.
+
+Also added: `Referrer-Policy: no-referrer` meta (page + cPAY page),
+Settings → "Delete my local data", and an honest per-party disclosure on
+/security/ (GitHub Pages host logs, BNB RPC, Zama relayer/KMS,
+WalletConnect relay only on choice, X oEmbed only on verify, Telegram
+bot only when opened, localStorage inventory, public onchain metadata).
+
+Capture proof (qa-privacy.mjs): 18 pages + mock connect; external hosts
+after fix = only `bsc-testnet-dataseed.bnbchain.org` (eth_getBalance for
+the connected mock address) and, after explicitly choosing
+WalletConnect, `relay.walletconnect.org`. Canary address-book label and
+X handle never appeared in any request URL/body. No tracker hosts.
+
+Residual exposure that cannot be removed, stated honestly: any website
+host (GitHub) sees visitor IP/UA; the RPC sees IP + public address +
+ciphertext calls in Live mode; the Zama relayer sees ciphertext handles
++ permit signatures (plaintext is reconstructed only on-device);
+WalletConnect relay sees IP + encrypted session routing if chosen;
+roster addresses/timing/claim events and unwrapped amounts are public
+onchain by design. Minimization: injected wallet instead of
+WalletConnect, own RPC in Settings, delete local data, disconnect to
+end wallet sessions.

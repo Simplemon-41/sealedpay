@@ -21,7 +21,12 @@ if (hasWalletConnect) {
   connectors.push(
     walletConnect({
       projectId: WALLETCONNECT_PROJECT_ID,
-      showQrModal: true, // QR on desktop; wallet deep links on mobile
+      // Privacy: NO Reown/AppKit modal. With showQrModal:true the modal
+      // phoned home to api.web3modal.org on every page load (visitor IP +
+      // user-agent to a third party before any user choice). We render
+      // the WalletConnect QR ourselves (WalletButton) from display_uri,
+      // so Reown is only contacted if the user picks WalletConnect.
+      showQrModal: false,
       metadata: {
         name: 'SealedPay',
         description: 'Confidential payroll with Zama FHE on BNB Chain testnet',
