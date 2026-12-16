@@ -42,6 +42,7 @@ export default function AccountPanel({ ctx, section }) {
     // The signature itself is never persisted (privacy minimization).
     return v.status === 'verified' && !(v.handle && v.code && v.postUrl && v.wallet) ? { status: 'none' } : v })
   const [tg, setTg] = useState(() => ls.get('sealedpay-telegram', { status: 'none' }))
+  const [tgCheck, setTgCheck] = useState(null) // {state,msg} hasil klik Check confirmation, tampil di kartu
   const [handle, setHandle] = useState(x.handle ?? '')
   const [postUrl, setPostUrl] = useState('')
   const claims = ls.get('sealedpay-claims', [])
@@ -125,7 +126,11 @@ export default function AccountPanel({ ctx, section }) {
   // username, or chat id. This page hashes its own code and compares; a
   // fake code's hash will not be in the file, so it can never verify.
   const checkTelegram = async (silent = false) => {
-    if (!tg.code) return false
+    if (!tg.code) {
+      if (!silent) setTgCheck({ state: 'error', msg: 'Belum ada kode. Tekan Generate Telegram code dulu.' })
+      return false
+    }
+    if (!silent) setTgCheck({ state: 'checking', msg: 'Memeriksa berkas konfirmasi publik…' })
     try {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tg.code))
       const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -140,16 +145,24 @@ export default function AccountPanel({ ctx, section }) {
           setTg(next); ls.set('sealedpay-telegram', next)
           say('ok', 'Telegram verified: the bot confirmed your code (hash match).')
         }
+        if (!silent) setTgCheck({ state: 'verified', msg: `Terverifikasi ${new Date().toLocaleTimeString()} — hash kodemu cocok di berkas konfirmasi publik.` })
         return true
       }
       if (tg.status === 'verified') { // forged local flag, hash not published
         const next = { ...tg, status: 'pending' }
         setTg(next); ls.set('sealedpay-telegram', next)
       }
-      if (!silent) say('info', 'Not confirmed yet. Send the code to @SealedPay_bot, wait for its reply, then check again.')
+      if (!silent) {
+        const msg = `Belum ditemukan (${new Date().toLocaleTimeString()}). Kirim kode ${tg.code} ke @SealedPay_bot, tunggu balasannya, lalu tekan Check confirmation lagi.`
+        setTgCheck({ state: 'notfound', msg })
+        say('info', 'Not confirmed yet. Send the code to @SealedPay_bot, wait for its reply, then check again.')
+      }
       return false
     } catch {
-      if (!silent) say('info', 'Could not read the confirmation file yet. Status stays waiting — no fake checkmark.')
+      if (!silent) {
+        setTgCheck({ state: 'error', msg: `Gagal membaca berkas konfirmasi (${new Date().toLocaleTimeString()}). Periksa koneksi lalu tekan lagi — status tetap menunggu, tanpa centang palsu.` })
+        say('info', 'Could not read the confirmation file yet. Status stays waiting — no fake checkmark.')
+      }
       return false
     }
   }
@@ -238,9 +251,19 @@ export default function AccountPanel({ ctx, section }) {
             <div className="flex flex-wrap gap-2">
               <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/SealedPay_bot?start=${tg.code}`}>
                 <Send className="h-4 w-4" /> Open @SealedPay_bot with code</a>
-              <button onClick={() => checkTelegram()} className={btnGhost}>
-                <BadgeCheck className="h-4 w-4" /> Check confirmation</button>
+              <button onClick={() => checkTelegram()} disabled={tgCheck?.state === 'checking'} className={btnGhost}>
+                {tgCheck?.state === 'checking'
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <BadgeCheck className="h-4 w-4" />}
+                {tgCheck?.state === 'checking' ? 'Checking…' : 'Check confirmation'}</button>
             </div>
+            {tgCheck && (
+              <p role="status" className={`rounded-xl border p-3 ${tgCheck.state === 'verified'
+                ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200'
+                : tgCheck.state === 'checking'
+                  ? 'border-sky-800/70 bg-sky-950/50 text-sky-200'
+                  : 'border-amber-800/70 bg-amber-950/50 text-amber-200'}`}>{tgCheck.msg}</p>
+            )}
             <p>Or send the code to the bot as a plain message. This page re-checks automatically every 15 seconds.</p>
             <p className="text-slate-400">Privacy: the bot publishes only the SHA-256 hash of confirmed codes — never the code itself, your username, or chat id. This page hashes your code locally and compares. A fake code cannot match.</p>
           </>) : (
