@@ -191,23 +191,32 @@ const FAQS = [
 ]
 
 const ROADMAP = [
-  ['done', '16 Dec 2026', 'Submitted to HackQuest', 'SealedPay live on BSC testnet, demo video, X thread, Zama track submission confirmed.'],
-  ['now', '22 Dec 2026 · 17:00 WIB', 'Zama workshop', 'Attend, note judge expectations, apply any feedback via Edit Submission.'],
-  ['next', '15 Jan 2027 · 23:59 UTC', 'Submission deadline', 'Final polish locked before the BNB Privacy Hackathon deadline.'],
-  ['next', '22 Jan 2027', 'Judging ends', 'Results after judging; prize pool is not guaranteed.'],
-  ['next', 'After judging', 'Mainnet readiness', 'External audit, mainnet deployment plan, employer onboarding — only if the testnet product earns it.'],
+  ['done', 'Selesai', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Live end-to-end.'],
+  ['done', 'Selesai', 'cPAY token + faucet', 'ERC-7984 confidential salary token, fixed supply 100,000,000 minted once, public faucet of 10 cPAY per address per day.'],
+  ['done', 'Selesai', 'Gasless employee claim', 'Employees sign offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB.'],
+  ['done', 'Selesai', 'Swap & transfer', 'Unwrap cPAY 1:1 to public PAY, swap to tBNB/USDT on the built-in pool, or transfer confidentially wallet-to-wallet.'],
+  ['done', 'Selesai', 'Agent API + MCP', 'agent.json manifest, llms.txt, agent SDK/CLI and a read-only MCP server so AI agents can discover and use SealedPay.'],
+  ['done', 'Selesai', 'Connect X / Telegram + menu pages', 'Wallet-signed social verification (X proven via public post, Telegram via bot code, no fake checkmarks) and every menu as its own page: API, cPAY, profile, wallet, settings, connect, roadmap, guide, security.'],
+  ['now', 'Berjalan', 'Product hardening & user feedback', 'Stress tests, security audit fixes and UX polish from real wallet testing on phone and laptop.'],
+  ['now', 'Berjalan', 'Custom domain sealedpay.js.org', 'Registration submitted and in maintainer review; the site moves only after approval, current demo URL keeps working meanwhile.'],
+  ['next', 'Berikutnya', 'Discord connect', 'Same honest wallet-signed verification for Discord accounts. Shown as SOON in the menu until it really works.'],
+  ['next', 'Berikutnya', 'COOP/COEP host', 'Move hosting so cross-origin isolation headers enable multi-threaded Zama WASM — faster encryption than GitHub Pages allows today.'],
+  ['next', 'Berikutnya', 'External audit + mainnet readiness', 'Independent contract audit, mainnet deployment plan and employer onboarding. Mainnet only after the audit passes — testnet until then.'],
+  ['long', 'Jangka panjang', 'Multi-chain payroll', 'Same sealed payroll on additional EVM chains where Zama FHE is available, one employer dashboard across chains.'],
+  ['long', 'Jangka panjang', 'Mobile app / PWA', 'Installable PWA first: claim pay, decrypt salary and approve runs from a phone home screen.'],
+  ['long', 'Jangka panjang', 'HRIS integrations', 'Import rosters and salary bands from HR systems (CSV today, direct integrations later) so companies run sealed payroll without spreadsheets.'],
 ]
 export function RoadmapSection() {
   return (
       <section aria-label="Roadmap" className="mt-16">
         <SectionHead eyebrow="Roadmap" title="Where SealedPay is, and what is next"
-          sub="Fixed dates, honest status: done, happening now, and next." />
+          sub="The SealedPay web product roadmap by phase — Selesai, Berjalan, Berikutnya, Jangka panjang. Honest status on every item: nothing is claimed before it ships." />
         <ol className="mx-auto mt-8 max-w-3xl space-y-3">
           {ROADMAP.map(([status, date, title, desc]) => (
             <li key={title} className="flex gap-4 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
-              <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${status === 'done' ? 'bg-emerald-400' : status === 'now' ? 'bg-amber-400 animate-pulse' : 'bg-slate-600'}`} />
+              <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${status === 'done' ? 'bg-emerald-400' : status === 'now' ? 'bg-amber-400 animate-pulse' : status === 'next' ? 'bg-cyan-400' : 'bg-violet-400'}`} />
               <div>
-                <p className="text-xs font-extrabold tracking-wider text-slate-400 uppercase">{date} · {status === 'done' ? 'Done' : status === 'now' ? 'In progress' : 'Next'}</p>
+                <p className="text-xs font-extrabold tracking-wider text-slate-400 uppercase">{date}</p>
                 <h3 className="mt-1 font-extrabold text-white">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-400">{desc}</p>
               </div>
