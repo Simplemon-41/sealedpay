@@ -6,6 +6,7 @@ import {
   SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
+import { menuUrl } from '../lib/sitePath.js'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -86,7 +87,7 @@ export function LandingTop({ faucet }) {
           ))}
         </ol>
         <Reveal className="mt-8 text-center">
-          <a href="./employer/" className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
+          <a href={menuUrl('employer')} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
             Try the live app <ArrowDown className="h-5 w-5" />
           </a>
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
@@ -166,7 +167,7 @@ export function FaucetGuide({ faucet }) {
       <Reveal>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
           <p className="text-sm text-slate-300"><b className="text-white">Add BSC Testnet / cPAY / PAY to your wallet</b> — moved to the dedicated token page so this page stays clean.</p>
-          <a href="./cPAY/" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400">Open cPAY page</a>
+          <a href={menuUrl('cPAY')} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400">Open cPAY page</a>
         </div>
       </Reveal>
     </section>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { menuUrl } from '../lib/sitePath.js'
 import { BookOpen, Bot, ChevronDown, Coins, Fuel, Map, Menu, MessagesSquare, Send, Settings, ShieldAlert, ShieldCheck, User, Wallet } from 'lucide-react'
 
 // MENU at the top-right, next to Connect Wallet. Always visible on desktop
@@ -14,9 +15,8 @@ export default function TopMenu({ onGo }) {
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
   }, [])
-  // Each menu entry is its own page/URL: /sealedpay/<menu>/
-  const seg = location.pathname.replace(/\/+$/, '').split('/').pop()
-  const root = ['api','profile','wallet','settings','connect','roadmap','guide','security','cPAY','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper'].includes(seg) ? '../' : './'
+  // Each menu entry is its own page/URL: /sealedpay/<menu>/ (absolute,
+  // so the subpage <base> tag cannot drop the /sealedpay/ prefix)
   const items = [
     ['employer', User, 'Employer', 'Run encrypted payroll'],
     ['employee', User, 'Employee', 'Decrypt & claim pay'],
@@ -45,7 +45,7 @@ export default function TopMenu({ onGo }) {
         <div role="menu" aria-label="Site menu"
           className="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-[80vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/60">
           {items.map(([id, Icon, label, sub, soon]) => (
-            <a key={id} role="menuitem" aria-disabled={soon || undefined} href={soon ? undefined : root + id + '/'}
+            <a key={id} role="menuitem" aria-disabled={soon || undefined} href={soon ? undefined : menuUrl(id)}
               onClick={(e) => { if (soon) e.preventDefault(); setOpen(false) }}
               className={`flex w-full items-center gap-3 px-4 py-3 text-left ${soon ? 'cursor-not-allowed opacity-55' : 'hover:bg-white/10'}`}>
               <Icon className="h-5 w-5 shrink-0 text-emerald-400" />

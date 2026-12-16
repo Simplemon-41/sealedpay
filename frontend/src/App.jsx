@@ -20,6 +20,7 @@ import WhitepaperPanel from './features/whitepaper/WhitepaperPanel.jsx'
 import AgentsPanel from './features/agents/AgentsPanel.jsx'
 import AccountPanel from './features/account/AccountPanel.jsx'
 import TopMenu from './components/TopMenu.jsx'
+import { siteRoot, menuUrl } from './lib/sitePath.js'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
 import { encryptAmount, userDecryptHandle, publicDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
@@ -382,9 +383,9 @@ export default function App() {
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
         <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
           <nav aria-label="Main" className="sticky top-3 z-50 mb-8 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
-            <a href="../" className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></a>
+            <a href={siteRoot()} className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></a>
             <span className="ms-auto flex items-center gap-1 sm:gap-2">
-              <a href="../api/" className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4"><Bot className="h-4 w-4" /> API</a>
+              <a href={menuUrl('api')} className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4"><Bot className="h-4 w-4" /> API</a>
               <WalletButton roleBadge={roleBadge} onNotice={say} compact />
               <TopMenu onGo={() => {}} />
             </span>
@@ -418,7 +419,7 @@ export default function App() {
             {pathSeg === 'roadmap' && <RoadmapSection />}
             {['guide','security'].includes(pathSeg) && <GuidePanel section={pathSeg} />}
           </div>
-          <p className="mt-10 text-sm text-slate-500"><a className="underline" href="../">← Back to SealedPay app</a> · Testnet only, no real funds.</p>
+          <p className="mt-10 text-sm text-slate-500"><a className="underline" href={siteRoot()}>← Back to SealedPay app</a> · Testnet only, no real funds.</p>
         </main>
       </div>
     )
@@ -437,7 +438,7 @@ export default function App() {
               <Bot className="h-4 w-4" /> API
             </button>
             <WalletButton roleBadge={roleBadge} onNotice={say} compact />
-            <TopMenu onGo={(id) => { if (id === 'cpay-page') { location.href = './cPAY/'; return } if (id === 'faucet-guide') { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }); return } goTo(id, '#' + id) }} />
+            <TopMenu onGo={(id) => { if (id === 'cpay-page') { location.href = menuUrl('cPAY'); return } if (id === 'faucet-guide') { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }); return } goTo(id, '#' + id) }} />
           </span>
         </nav>
         <Hero controls={<>
@@ -471,7 +472,7 @@ export default function App() {
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
           <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">What do you want to do?</h2>
           <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[['./faucet/','Claim free faucet','10 cPAY + tBNB guide'],['./employer/','Run payroll','Employer: encrypted salaries'],['./employee/','Claim my pay','Employee: decrypt & claim'],['./auditor/','Verify totals','Auditor: total only'],['./company/','Company tools','CSV, roles, schedules'],['./swap/','Swap cPAY','Unwrap, swap, transfer'],['./api/','Build with API','Agent SDK & MCP'],['./roadmap/','Roadmap','Done, now, next'],['./guide/','How to use','Step-by-step guide']].map(([href,t,d]) => (
+            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide']].map(([href,t,d]) => (
               <a key={href} href={href} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
                 <span className="font-extrabold text-white">{t}</span>
                 <span className="mt-1 block text-sm text-slate-400">{d}</span>
