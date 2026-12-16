@@ -5,9 +5,9 @@
 > own pay; an auditor decrypts only the run total. Live on BSC testnet
 > (chain 97). Built for the Zama track of the BNB Privacy Hackathon.
 
-Machine-readable manifest: https://simplemon-41.github.io/sealedpay/api/agent.json
+Machine-readable manifest: https://sealedpay.cmd.page/api/agent.json
 (same file at /.well-known/agent.json)
-App: https://simplemon-41.github.io/sealedpay/
+App: https://sealedpay.cmd.page/
 Code: https://github.com/Simplemon-41/sealedpay
 Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packages/agent-sdk
 

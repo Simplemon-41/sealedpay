@@ -1,76 +1,29 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>cPAY — SealedPay confidential salary token</title>
-<meta name="description" content="cPAY: ERC-7984 confidential salary token, fixed supply 100,000,000, BSC testnet. Add network, add token, claim faucet.">
-<link rel="icon" href="../favicon.svg">
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#020617;color:#e2e8f0}
-main{max-width:880px;margin:0 auto;padding:24px 16px 64px}
-a{color:#34d399}h1{font-size:42px;margin:8px 0}.sub{color:#94a3b8;line-height:1.6}
-.card{background:#0f172acc;border:1px solid #1e293b;border-radius:20px;padding:20px;margin-top:16px}
-.grid{display:grid;gap:16px}@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
-button,.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:12px;
-background:#10b981;color:#fff;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none}
-.btn.ghost{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
-.mono{font-family:ui-monospace,monospace;word-break:break-all;font-size:13px}
-#msg{margin-top:14px;padding:12px;border-radius:12px;display:none;line-height:1.5}
-#msg.ok{display:block;background:#052e22;color:#a7f3d0}#msg.err{display:block;background:#3b0a0a;color:#fecaca}
-table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #1e293b;vertical-align:top}
-td:first-child{color:#94a3b8;width:38%}
-</style></head><body><main>
-<p><a href="../">← SealedPay home</a></p>
-<h1>cPAY</h1>
-<p class="sub">The confidential salary token of SealedPay — ERC-7984, balances encrypted with Zama FHE.
-Fixed supply <b>100,000,000</b>, minted once at genesis, no mint after. BSC testnet only; no monetary value.
-Gas is always tBNB, never cPAY.</p>
-
-<div class="grid">
-<section class="card"><h2>Add to your wallet</h2>
-<p class="sub">Connect first if asked, then add the network and tokens. Every result is shown below — no silent clicks.</p>
-<p><button id="addChain">Add BSC Testnet to wallet</button></p>
-<p><button id="addPay">Add PAY to wallet</button></p>
-<p><button id="addCpay">Add cPAY to wallet</button></p>
-<p class="sub">Honest note: Rabby/MetaMask usually reject importing cPAY because its ERC-7984
-<code>balanceOf</code> is encrypted and reverts for public reads. That is a wallet limitation, not a broken token —
-view your cPAY balance on SealedPay after connecting. Public PAY imports normally.</p>
-<div id="msg" role="status"></div></section>
-
-<section class="card"><h2>Faucet</h2>
-<p class="sub">10 cPAY per address every 24 hours, from the 5% demo-faucet allocation — never newly minted.</p>
-<p><a class="btn" href="../#faucet">Claim 10 cPAY faucet</a></p>
-<p class="sub">Need gas first? Official BNB Chain faucet gives 0.3 tBNB/24h
-(requires ≥0.002 BNB on BSC mainnet, anti-bot check).</p>
-<p><a class="btn ghost" href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer">Official BNB Chain faucet</a></p>
-<p><a class="btn ghost" href="https://faucet.zalalena.com/bsc" target="_blank" rel="noreferrer">Alternative tBNB (third-party)</a></p>
-</section></div>
-
-<section class="card"><h2>Contracts — BSC testnet (chain 97)</h2><table>
-<tr><td>cPAY (ERC-7984, 6 decimals)</td><td class="mono">0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69</td></tr>
-<tr><td>PAY (public ERC-20, 6 decimals)</td><td class="mono">0xa550107a8eaA7DF5B68bC1F79E7221689b305214</td></tr>
-<tr><td>PayrollVault (cPAY)</td><td class="mono">0xF85bE9D699c3Df08F1ec7d83785039b93D1cd819</td></tr>
-<tr><td>Supply</td><td>100,000,000 fixed · treasury 60% · reserve 20% · swap liquidity 15% · faucet 5%</td></tr>
-<tr><td>RPC</td><td class="mono">https://bsc-testnet-dataseed.bnbchain.org</td></tr>
-<tr><td>Explorer</td><td><a href="https://testnet.bscscan.com/address/0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69" target="_blank" rel="noreferrer">testnet.bscscan.com</a></td></tr>
-</table></section>
-<script>
-const msg=(ok,t)=>{const m=document.getElementById('msg');m.className=ok?'ok':'err';m.textContent=t}
-async function provider(){if(!window.ethereum)throw new Error('No browser wallet found. Open this page in your wallet app browser, or install MetaMask/Rabby.');await window.ethereum.request({method:'eth_requestAccounts'});return window.ethereum}
-async function addChain(){try{const p=await provider();
- try{await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}
- catch(e){if(e.code!==4902)throw e;
-  await p.request({method:'wallet_addEthereumChain',params:[{chainId:'0x61',chainName:'BNB Smart Chain Testnet',
-   nativeCurrency:{name:'tBNB',symbol:'tBNB',decimals:18},
-   rpcUrls:['https://bsc-testnet-dataseed.bnbchain.org'],blockExplorerUrls:['https://testnet.bscscan.com']}]});
-  await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}
- msg(true,'BSC testnet added and selected (chain 97).')}catch(e){msg(false,'Add network failed/rejected: '+(e.message||e))}}
-async function watch(addr,sym){try{const p=await provider();await addChainSilent(p);
- const ok=await p.request({method:'wallet_watchAsset',params:{type:'ERC20',options:{address:addr,symbol:sym,decimals:6}}});
- msg(!!ok,ok?sym+' added to your wallet.':sym+' was not added (wallet declined).')}
- catch(e){msg(false,'Add '+sym+' rejected by wallet: '+(e.message||e)+(sym==='cPAY'?' — expected for encrypted ERC-7984 tokens; view balance on SealedPay.':''))}}
-async function addChainSilent(p){try{await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}
- catch(e){if(e.code===4902){await p.request({method:'wallet_addEthereumChain',params:[{chainId:'0x61',chainName:'BNB Smart Chain Testnet',nativeCurrency:{name:'tBNB',symbol:'tBNB',decimals:18},rpcUrls:['https://bsc-testnet-dataseed.bnbchain.org'],blockExplorerUrls:['https://testnet.bscscan.com']}]});await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x61'}]})}else throw e}}
-document.getElementById('addChain').onclick=addChain
-document.getElementById('addPay').onclick=()=>watch('0xa550107a8eaA7DF5B68bC1F79E7221689b305214','PAY')
-document.getElementById('addCpay').onclick=()=>watch('0x8D07fb96AdA04866BBfCF9eEA2F1be18f0C1ae69','cPAY')
-</script></main></body></html>
+<html lang="en">
+  <head><base href="../">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Privacy: never leak the page URL to third-party links/fetches -->
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>SealedPay — Confidential payroll on BNB Chain, sealed by FHE</title>
+    <meta name="description" content="SealedPay: confidential payroll on BNB Chain, sealed by Zama FHE. Encrypted salaries, selective disclosure, auditor totals-only, gasless claims on BSC testnet." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SealedPay" />
+    <meta property="og:title" content="SealedPay — Confidential payroll on BNB Chain, sealed by FHE" />
+    <meta property="og:description" content="Salaries encrypted with Zama FHE. Employees decrypt only their own pay, auditors only the total. Live on BSC testnet." />
+    <meta property="og:url" content="https://sealedpay.cmd.page/" />
+    <meta property="og:image" content="https://sealedpay.cmd.page/og-image.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://sealedpay.cmd.page/og-image.png" />
+    <meta name="twitter:title" content="SealedPay — Confidential payroll on BNB Chain, sealed by FHE" />
+    <meta name="twitter:description" content="Encrypted salaries, selective disclosure, gasless claims. Zama FHE on BSC testnet." />
+    <script type="module" crossorigin src="./assets/index-8GDeq4lO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ewp00hjQ.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
