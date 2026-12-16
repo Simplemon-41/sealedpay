@@ -12,7 +12,8 @@ export const bscTestnet = defineChain({
   testnet: true,
 })
 
-export const publicClient = createPublicClient({ chain: bscTestnet, transport: http() })
+const savedRpc = typeof localStorage !== 'undefined' ? localStorage.getItem('sealedpay-rpc') : null
+export const publicClient = createPublicClient({ chain: bscTestnet, transport: http(savedRpc || CHAIN.rpcUrl) })
 
 export const hasInjectedWallet = () =>
   typeof window !== 'undefined' && Boolean(window.ethereum)

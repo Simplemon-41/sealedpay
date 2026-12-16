@@ -202,3 +202,43 @@ Regression: `test_zeroOutputSwapReverts`.
 - **Hosting headers:** GitHub Pages cannot set COOP/COEP or CSP headers, so
   the Zama WASM runs single-threaded and header-based hardening is a known
   boundary of the demo host, not of the contracts.
+
+## Addendum — menu/connect/pages + stress test (16 Dec 2026, afternoon)
+
+Scope added: top-right MENU + Wallet, standalone pages
+(/api /cPAY /profile /wallet /settings /connect /roadmap /guide /security
+/employer /employee /auditor /company /swap /transfer /faucet /whitepaper),
+Connect X/Telegram/Discord, agent SDK + MCP, settings/RPC.
+
+Findings found by adversarial QA and fixed:
+1. Phone nav overflowed (MENU pushed off-screen at 390px, worse at 320px).
+   Fixed: App/Faucet/API buttons hidden on small screens, MENU label
+   icon-only under 420px, `overflow-x: clip`. Re-test: 0px overflow at
+   320/360/390/430/768/1024/1280/1920.
+2. Forged localStorage `sealedpay-x = {status:"verified"}` rendered a
+   verified badge. Fixed: verified state requires the full proof bundle
+   (handle+code+wallet signature+post URL) or it downgrades to
+   not-connected. Note honestly: localStorage is still user-controlled;
+   this stops casual forgery rendering, it is not server-side identity.
+3. Broken settings JSON / dead RPC: page still renders (no white screen);
+   balances show an error instead of crashing.
+4. Fake X verification (post by another handle, missing code, unreadable
+   post) is rejected; status stays "waiting", never verified. X developer
+   API without credentials returns 401 (tested), so verification uses X's
+   public oEmbed (author + post text) — tested live against a real post.
+5. Telegram: no fake widget/checkmark; status stays waiting until bot-side
+   confirmation (static site cannot read bot messages). Discord: SOON,
+   disabled, not clickable as if live.
+
+Stress results: 60 parallel endpoint fetches (agent.json, well-known,
+llms.txt, /cPAY/) all HTTP 200; menu survives rapid toggling at 8
+viewports; 30 parallel read-only contract calls against BSC testnet
+(see QA log; public RPC latency ~24s for the batch — rate-limit bound,
+not a contract fault). No `dangerouslySetInnerHTML`/`eval` in frontend or
+agent SDK; private keys only from the agent user's own env, never in repo.
+
+Remaining known limits (not claimed perfect): localStorage trust for
+social-link status; oEmbed depends on X keeping posts public; GitHub
+Pages has no COOP/COEP so Zama WASM is single-threaded; cPAY cannot be
+imported into Rabby/MetaMask (encrypted balanceOf); Telegram confirmation
+needs bot-side work; Discord not built yet (SOON).

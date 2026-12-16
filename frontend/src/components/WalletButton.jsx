@@ -20,7 +20,7 @@ const isMobile = () =>
  * deep link into the wallet app, returning here after approval.
  * Bottom-sheet modal on phones with large touch targets.
  */
-export default function WalletButton({ roleBadge, onNotice }) {
+export default function WalletButton({ roleBadge, onNotice, compact }) {
   const [open, setOpen] = useState(false)
   const { address, chainId, isConnected, connector } = useConnection()
   const connectors = useConnectors()
@@ -135,8 +135,8 @@ export default function WalletButton({ roleBadge, onNotice }) {
           </button>
         </div>
       ) : (
-        <button onClick={() => setOpen(true)} className={`${btnPrimary} min-h-[48px] px-5`}>
-          <Wallet className="h-5 w-5" /> Connect Wallet
+        <button onClick={() => setOpen(true)} className={`${btnPrimary} min-h-[44px] ${compact ? "px-3 sm:px-5" : "px-5"}`}>
+          <Wallet className="h-5 w-5" /> <span className={compact ? "hidden min-[420px]:inline" : ""}>Connect Wallet</span>{compact && <span className="min-[420px]:hidden">Connect</span>}
         </button>
       )}
 

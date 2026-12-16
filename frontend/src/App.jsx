@@ -10,13 +10,16 @@ import { useConnection, useWalletClient } from 'wagmi'
 import { PAYROLL_VAULT_ADDRESS, PAYROLL_TOKENS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
 import WalletButton from './components/WalletButton.jsx'
 import Hero from './components/Hero.jsx'
-import { LandingTop, LandingBottom, SiteFooter } from './components/Landing.jsx'
+import { LandingTop, LandingBottom, FaucetGuide, RoadmapSection, SiteFooter } from './components/Landing.jsx'
+import GuidePanel from './features/account/GuidePanel.jsx'
 import SwapPanel from './features/swap/SwapPanel.jsx'
 import TransferPanel from './features/transfer/TransferPanel.jsx'
 import QuantumPanel from './features/quantum/QuantumPanel.jsx'
 import CompanyPanel from './features/company/CompanyPanel.jsx'
 import WhitepaperPanel from './features/whitepaper/WhitepaperPanel.jsx'
 import AgentsPanel from './features/agents/AgentsPanel.jsx'
+import AccountPanel from './features/account/AccountPanel.jsx'
+import TopMenu from './components/TopMenu.jsx'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
 import { encryptAmount, userDecryptHandle, publicDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
@@ -52,7 +55,8 @@ const DEMO_SEED = () => ({
 
 export default function App() {
   const [mode, setMode] = useState('demo') // 'demo' | 'live'
-  const [role, setRole] = useState('employer')
+  const pathSeg = typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '').split('/').pop() : ''
+  const [role, setRole] = useState({ api: 'agents', connect: 'connect-x' }[pathSeg] ?? (['profile','wallet','settings','roadmap','guide','security'].includes(pathSeg) ? pathSeg : 'employer'))
   const [demo, setDemo] = useState(DEMO_SEED)
   const [revealed, setRevealed] = useState({}) // key -> amount
   const [busy, setBusy] = useState('')
@@ -79,7 +83,9 @@ export default function App() {
     document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' })
   }
   useEffect(() => {
+    if (['api','profile','wallet','settings','connect','roadmap','guide','security'].includes(pathSeg)) setTimeout(() => document.getElementById('app')?.scrollIntoView(), 400)
     if (location.hash === '#api') { setRole('agents'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
+    if (['#profile','#wallet','#settings','#connect-x','#connect-telegram'].includes(location.hash)) { setRole(location.hash.slice(1)); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
     if (location.hash === '#whitepaper') { setRole('whitepaper'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
   }, [])
   const setF = (k) => (e) => setForms((f) => ({ ...f, [k]: e.target.value }))
@@ -318,6 +324,7 @@ export default function App() {
       const w = requireWallet()
       const cpay = PAYROLL_TOKENS.find((t) => t.id === 'cpay')
       const hash = await writeToken(w.walletClient, w.address, 'claimDemo', [], cpay.token)
+      try { const h = JSON.parse(localStorage.getItem('sealedpay-claims') || '[]'); h.push({ at: Date.now(), kind: 'faucet 10 cPAY', wallet: w.address, tx: hash }); localStorage.setItem('sealedpay-claims', JSON.stringify(h.slice(-50))) } catch { /* optional */ }
       say('ok', 'Demo faucet: 10 cPAY claimed from the fixed-supply faucet allocation (no new mint). Balance stays encrypted — reveal it in the Employee tab.', `${CHAIN.explorer}/tx/${hash}`)
     }),
     // Gasless sponsored claim: employee signs EIP-712 (no tBNB needed),
@@ -366,19 +373,71 @@ export default function App() {
   const wrongChain = isConnected && connectedChainId !== CHAIN.id
   const ctx = { mode, demo, roster, forms, setF, actions, busy: busy || (mode === 'live' && wrongChain ? 'wrong-chain' : ''), wrongChain, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, gaslessPayload, say, run }
 
+  // Standalone pages: each menu is its own page/UI at /sealedpay/<menu>/,
+  // separate from the main payroll UI. Same top-right menu navigates.
+  const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper']
+  if (SUBPAGES.includes(pathSeg)) {
+    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X / Telegram / Discord', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Anti-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper' }
+    return (
+      <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
+        <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
+          <nav aria-label="Main" className="sticky top-3 z-50 mb-8 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
+            <a href="../" className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></a>
+            <span className="ms-auto flex items-center gap-1 sm:gap-2">
+              <a href="../api/" className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4"><Bot className="h-4 w-4" /> API</a>
+              <WalletButton roleBadge={roleBadge} onNotice={say} compact />
+              <TopMenu onGo={() => {}} />
+            </span>
+          </nav>
+          <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">SealedPay · /{pathSeg}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{titles[pathSeg]}</h1>
+          {['employer','employee','auditor','company','swap','transfer','quantum','faucet'].includes(pathSeg) && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1" role="tablist" aria-label="Mode">
+                <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>Demo — no wallet</button>
+                <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>Live · BSC testnet</button>
+              </div>
+              <span className="text-sm text-slate-400">Run #{currentRun ?? '—'} · {mode === 'demo' ? demo.runStatus : (live?.runStatus ?? '…')}</span>
+            </div>
+          )}
+          {notice && <div className={`mt-4 rounded-2xl border p-4 text-sm ${notice.kind === 'error' ? 'border-red-800/70 bg-red-950/50 text-red-200' : notice.kind === 'ok' ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200' : 'border-sky-800/70 bg-sky-950/50 text-sky-200'}`}>{notice.text} {notice.href && <a className="font-bold underline" href={notice.href} target="_blank" rel="noreferrer">View tx</a>}</div>}
+          <div className="mt-6 grid gap-4">
+            {pathSeg === 'employer' && <EmployerPanel ctx={ctx} />}
+            {pathSeg === 'employee' && <EmployeePanel ctx={ctx} />}
+            {pathSeg === 'auditor' && <AuditorPanel ctx={ctx} />}
+            {pathSeg === 'company' && <CompanyPanel ctx={ctx} />}
+            {pathSeg === 'swap' && <SwapPanel ctx={ctx} />}
+            {pathSeg === 'transfer' && <TransferPanel ctx={ctx} />}
+            {pathSeg === 'quantum' && <QuantumPanel ctx={ctx} />}
+            {pathSeg === 'faucet' && <FaucetGuide faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); actions.claimFaucet() } }} />}
+            {pathSeg === 'whitepaper' && <WhitepaperPanel />}
+            {pathSeg === 'api' && <AgentsPanel />}
+            {['profile','wallet'].includes(pathSeg) && <AccountPanel ctx={ctx} section="profile" />}
+            {pathSeg === 'settings' && <AccountPanel ctx={ctx} section="settings" />}
+            {pathSeg === 'connect' && <AccountPanel ctx={ctx} section="connect" />}
+            {pathSeg === 'roadmap' && <RoadmapSection />}
+            {['guide','security'].includes(pathSeg) && <GuidePanel section={pathSeg} />}
+          </div>
+          <p className="mt-10 text-sm text-slate-500"><a className="underline" href="../">← Back to SealedPay app</a> · Testnet only, no real funds.</p>
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
       <main className="mx-auto max-w-6xl px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-8">
         <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
           <span className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></span>
           <span className="ms-auto flex items-center gap-1 sm:gap-2">
-            <button onClick={() => goTo('employer', '#app')} className="rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 sm:px-3.5">App</button>
-            <button onClick={() => { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }) }} className="rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 sm:px-3.5">Faucet</button>
+            <button onClick={() => goTo('employer', '#app')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">App</button>
+            <button onClick={() => { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }) }} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">Faucet</button>
             <button onClick={() => goTo('agents', '#api')} aria-current={role === 'agents' ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold whitespace-nowrap shadow-lg sm:px-4 ${role === 'agents' ? 'bg-white text-slate-900 shadow-white/20' : 'bg-emerald-500 text-white shadow-emerald-500/30 hover:bg-emerald-400'}`}>
+              className={`hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold whitespace-nowrap shadow-lg sm:px-4 ${role === 'agents' ? 'bg-white text-slate-900 shadow-white/20' : 'bg-emerald-500 text-white shadow-emerald-500/30 hover:bg-emerald-400'}`}>
               <Bot className="h-4 w-4" /> API
             </button>
-            <button onClick={() => goTo('whitepaper', '#whitepaper')} className="hidden rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[420px]:block">Whitepaper</button>
+            <WalletButton roleBadge={roleBadge} onNotice={say} compact />
+            <TopMenu onGo={(id) => { if (id === 'cpay-page') { location.href = './cPAY/'; return } if (id === 'faucet-guide') { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }); return } goTo(id, '#' + id) }} />
           </span>
         </nav>
         <Hero controls={<>
@@ -404,152 +463,22 @@ export default function App() {
                   </div>
                 </div>
               )}
-              <WalletButton roleBadge={roleBadge} onNotice={say} />
             </div>
         </>} />
         <LandingTop faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }); actions.claimFaucet() } }} />
 
-        <div id="app" className="mt-16 scroll-mt-6">
-          <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">The app</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Run a SealedPay payroll</h2>
-          <p className="mt-2 max-w-2xl text-slate-400">Demo mode mirrors the contract locally — no wallet needed. Live mode talks to the real PayrollVault on BSC testnet.</p>
-        </div>
-        {/* Honest privacy boundary */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[
-            [Lock, 'Encrypted', 'Salary amounts, claimable balances, run total (euint64 ciphertexts)'],
-            [Eye, 'Public', 'Roster addresses, run timing, claim events — metadata, never amounts'],
-            [KeyRound, 'Selective disclosure', 'Employee → own salary only · Auditor → total only · Public → total only if employer opts in'],
-          ].map(([Icon, t, d]) => (
-            <div key={t} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-              <div className="flex items-center gap-2 font-bold text-slate-100"><Icon className="h-4 w-4 text-emerald-400" />{t}</div>
-              <p className="mt-1 text-sm text-slate-400">{d}</p>
-            </div>
-          ))}
-        </div>
-
-        <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-4" aria-label="Getting started">
-          {[
-            ['1 · Connect', 'Wallet on laptop or phone, BSC testnet'],
-            ['2 · Roster', 'Add employees or import CSV (Company tab)'],
-            ['3 · Fund', 'Encrypted total, sum-check on ciphertexts'],
-            ['4 · Claim', 'Employees decrypt own pay, claim gasless'],
-          ].map(([t, d]) => (
-            <li key={t} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
-              <div className="font-bold text-emerald-300">{t}</div>
-              <div className="mt-0.5 text-slate-400">{d}</div>
-            </li>
-          ))}
-        </ol>
-
-        {mode === 'live' && tokenOpt.id === 'cpay' && (
-          <div className="mt-4 grid gap-3 rounded-2xl border border-emerald-800/60 bg-emerald-950/30 p-4 text-sm text-emerald-100 sm:grid-cols-3">
-            <p><b>cPAY fixed supply: 100,000,000</b> — minted once at genesis, no mint after.
-              Treasury payroll 60% · swap liquidity 15% · demo faucet 5% · ecosystem reserve 20%.</p>
-            <p><b>Gasless claim:</b> employees sign, employer sponsors the tBNB gas —
-              claim with zero tBNB (meta-transaction, proven on testnet).</p>
-            <p><b>Gas is always tBNB.</b> cPAY is the salary token employees receive,
-              never the gas token. Faucet claims come from the 5% allocation, not new mint.</p>
-          </div>
-        )}
-
-        {mode === 'demo' && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              <b>Demo mode</b> mirrors the contract logic locally with sample data and simulated
-              ciphertext handles — nothing touches a chain, no wallet or funds needed. Switch to{' '}
-              <b>Live</b> for the real PayrollVault on BSC testnet with Zama SDK encryption.
-              <button onClick={() => { setDemo(DEMO_SEED()); setRevealed({}); say('ok', 'Demo reset: Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock, run #1 Active.') }}
-                className="ml-2 inline-flex items-center gap-1 font-bold text-amber-100 underline">
-                <RotateCcw className="h-3.5 w-3.5" /> Reset demo
-              </button>
-            </p>
-          </div>
-        )}
-        {mode === 'live' && !wallet && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>No wallet connected yet. Tap Connect Wallet (extension on laptop, wallet app on phone) — or read live onchain state below. Employees can claim gasless with zero tBNB; other writes need a little tBNB for gas. Demo mode needs nothing.</p>
-          </div>
-        )}
-
-        <AnimatePresence>
-          {notice && (
-            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className={`mt-4 flex items-start gap-3 rounded-2xl border p-4 text-sm ${
-                notice.kind === 'error' ? 'border-red-800/70 bg-red-950/50 text-red-200'
-                : notice.kind === 'ok' ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200'
-                : 'border-sky-800/70 bg-sky-950/50 text-sky-200'}`}>
-              {notice.kind === 'error' ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
-              <p>{notice.text}{' '}
-                {notice.href && <a className="font-bold underline" href={notice.href} target="_blank" rel="noreferrer">View tx <ExternalLink className="inline h-3.5 w-3.5" /></a>}
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Status strip */}
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            ['Vault', short(mode === 'demo' ? PAYROLL_VAULT_ADDRESS : vaultAddr), `${CHAIN.explorer}/address/${mode === 'demo' ? PAYROLL_VAULT_ADDRESS : vaultAddr}`],
-            ['Network', mode === 'demo' ? 'Local simulation' : 'BSC testnet · 97'],
-            ['Current run', currentRun === undefined ? '…' : `#${currentRun}`],
-            ['Roster (public)', `${roster.length} employee${roster.length === 1 ? '' : 's'}`],
-          ].map(([k, v, href]) => (
-            <div key={k} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-              <div className="text-xs font-bold tracking-wider text-slate-500 uppercase">{k}</div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-100">
-                {href ? <a className="hover:text-emerald-300" href={href} target="_blank" rel="noreferrer">{v} <ExternalLink className="inline h-3 w-3" /></a> : v}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {(mode === 'demo' || live) && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-sm">
-            <span className="font-bold text-slate-200">Run lifecycle:</span>
-            {['Draft', 'PendingVerification', 'Active', 'Completed'].map((st) => (
-              <span key={st} className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold ${(mode === 'demo' ? demo.runStatus : live?.runStatus) === st ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'}`}>{st}</span>
+        <section aria-label="Start" className="mt-16">
+          <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
+          <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">What do you want to do?</h2>
+          <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[['./faucet/','Claim free faucet','10 cPAY + tBNB guide'],['./employer/','Run payroll','Employer: encrypted salaries'],['./employee/','Claim my pay','Employee: decrypt & claim'],['./auditor/','Verify totals','Auditor: total only'],['./company/','Company tools','CSV, roles, schedules'],['./swap/','Swap cPAY','Unwrap, swap, transfer'],['./api/','Build with API','Agent SDK & MCP'],['./roadmap/','Roadmap','Done, now, next'],['./guide/','How to use','Step-by-step guide']].map(([href,t,d]) => (
+              <a key={href} href={href} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
+                <span className="font-extrabold text-white">{t}</span>
+                <span className="mt-1 block text-sm text-slate-400">{d}</span>
+              </a>
             ))}
-            {(mode === 'demo' ? demo.runStatus : live?.runStatus) === 'Rejected' && <span className="rounded-full bg-red-500 px-2.5 py-1 font-mono text-xs font-bold text-white">Rejected</span>}
-            {(mode === 'demo' ? demo.runStatus : live?.runStatus) === 'PendingVerification' && (
-              <button onClick={actions.finalizeRun} disabled={!!busy || (mode === 'live' && wrongChain)} className={btnPrimary}>Finalize with verified sum-check proof</button>
-            )}
-            <span className="text-slate-500">Claim only while Active.</span>
           </div>
-        )}
-
-        {/* Role tabs */}
-        <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Role">
-          {[
-            ['employer', Users, 'Employer'],
-            ['employee', UserCheck, 'Employee'],
-            ['auditor', SearchCheck, 'Auditor'],
-            ['swap', Coins, 'Swap cPAY'],
-            ['transfer', Send, 'Transfer'],
-            ['quantum', Atom, 'Anti-Quantum'],
-            ['company', Building2, 'Company'],
-            ['whitepaper', BookOpen, 'Whitepaper'],
-            ['agents', Bot, 'API'],
-          ].map(([id, Icon, label]) => (
-            <button key={id} role="tab" aria-selected={role === id} onClick={() => setRole(id)}
-              className={`${btn} ${role === id ? 'bg-white text-slate-900' : 'border border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'}`}>
-              <Icon className="h-4 w-4" /> {label}
-            </button>
-          ))}
-        </div>
-
-        <motion.div key={role + mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`mt-4 grid gap-4 ${['swap','transfer','quantum','company','whitepaper','agents'].includes(role) ? 'lg:grid-cols-1' : 'lg:grid-cols-2'}`}>
-          {role === 'employer' && <EmployerPanel ctx={ctx} />}
-          {role === 'employee' && <EmployeePanel ctx={ctx} />}
-          {role === 'auditor' && <AuditorPanel ctx={ctx} />}
-          {role === 'swap' && <SwapPanel ctx={ctx} />}
-          {role === 'transfer' && <TransferPanel ctx={ctx} />}
-          {role === 'quantum' && <QuantumPanel ctx={ctx} />}
-          {role === 'company' && <CompanyPanel ctx={ctx} />}
-          {role === 'whitepaper' && <WhitepaperPanel />}
-          {role === 'agents' && <AgentsPanel />}        </motion.div>
+        </section>
 
         <LandingBottom onWhitepaper={() => { setRole('whitepaper'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }) }} />
         <SiteFooter vaultAddress={PAYROLL_VAULT_ADDRESS} explorer={CHAIN.explorer} />

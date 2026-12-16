@@ -6,7 +6,6 @@ import {
   SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
-import AddToWallet from './AddToWallet.jsx'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -87,13 +86,12 @@ export function LandingTop({ faucet }) {
           ))}
         </ol>
         <Reveal className="mt-8 text-center">
-          <a href="#app" className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
+          <a href="./employer/" className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
             Try the live app <ArrowDown className="h-5 w-5" />
           </a>
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
         </Reveal>
       </section>
-      <FaucetGuide faucet={faucet} />
     </>
   )
 }
@@ -166,7 +164,10 @@ export function FaucetGuide({ faucet }) {
           : 'Connect your wallet first (header button), then the claim button sends the real claimDemo transaction from your wallet.'}
       </p>
       <Reveal>
-        <AddToWallet />
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
+          <p className="text-sm text-slate-300"><b className="text-white">Add BSC Testnet / cPAY / PAY to your wallet</b> — moved to the dedicated token page so this page stays clean.</p>
+          <a href="./cPAY/" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400">Open cPAY page</a>
+        </div>
       </Reveal>
     </section>
   )
@@ -189,10 +190,38 @@ const FAQS = [
   ['Is this mainnet? Are funds real?', 'No — everything runs on BSC testnet (chain 97) for the BNB Privacy Hackathon, Zama track. Demo mode needs no wallet at all; live mode uses testnet tokens only.'],
 ]
 
+const ROADMAP = [
+  ['done', '16 Dec 2026', 'Submitted to HackQuest', 'SealedPay live on BSC testnet, demo video, X thread, Zama track submission confirmed.'],
+  ['now', '22 Dec 2026 · 17:00 WIB', 'Zama workshop', 'Attend, note judge expectations, apply any feedback via Edit Submission.'],
+  ['next', '15 Jan 2027 · 23:59 UTC', 'Submission deadline', 'Final polish locked before the BNB Privacy Hackathon deadline.'],
+  ['next', '22 Jan 2027', 'Judging ends', 'Results after judging; prize pool is not guaranteed.'],
+  ['next', 'After judging', 'Mainnet readiness', 'External audit, mainnet deployment plan, employer onboarding — only if the testnet product earns it.'],
+]
+export function RoadmapSection() {
+  return (
+      <section aria-label="Roadmap" className="mt-16">
+        <SectionHead eyebrow="Roadmap" title="Where SealedPay is, and what is next"
+          sub="Fixed dates, honest status: done, happening now, and next." />
+        <ol className="mx-auto mt-8 max-w-3xl space-y-3">
+          {ROADMAP.map(([status, date, title, desc]) => (
+            <li key={title} className="flex gap-4 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
+              <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${status === 'done' ? 'bg-emerald-400' : status === 'now' ? 'bg-amber-400 animate-pulse' : 'bg-slate-600'}`} />
+              <div>
+                <p className="text-xs font-extrabold tracking-wider text-slate-400 uppercase">{date} · {status === 'done' ? 'Done' : status === 'now' ? 'In progress' : 'Next'}</p>
+                <h3 className="mt-1 font-extrabold text-white">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-400">{desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+  )
+}
 export function LandingBottom({ onWhitepaper }) {
   const [openFaq, setOpenFaq] = useState(0)
   return (
     <>
+      <RoadmapSection />
       <section aria-label="cPAY tokenomics" className="mt-16">
         <SectionHead eyebrow="cPAY tokenomics" title="Fixed supply. No mint. Ever."
           sub="100,000,000 cPAY minted once at genesis — enough for a mid-size company's payroll for years, in a round number anyone can audit." />
