@@ -71,6 +71,17 @@ export default function App() {
   const [forms, setForms] = useState({ newName: '', newAddr: '', salaryAddr: '', salaryAmt: '', fundAmt: '', auditorAddr: '', employeeAddr: '', gaslessPayload: '' })
 
   const say = (kind, text, href) => setNotice({ kind, text, href })
+  // Top navigation: API must be findable without scrolling to the role tabs
+  // at the bottom of the app section (damin could not find the menu).
+  const goTo = (roleId, hash) => {
+    if (roleId) setRole(roleId)
+    if (hash) history.replaceState(null, '', hash)
+    document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  useEffect(() => {
+    if (location.hash === '#api') { setRole('agents'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
+    if (location.hash === '#whitepaper') { setRole('whitepaper'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
+  }, [])
   const setF = (k) => (e) => setForms((f) => ({ ...f, [k]: e.target.value }))
 
   const demoTotal = useMemo(
@@ -357,7 +368,19 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
-      <main className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 sm:pb-8">
+      <main className="mx-auto max-w-6xl px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-8">
+        <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
+          <span className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></span>
+          <span className="ms-auto flex items-center gap-1 sm:gap-2">
+            <button onClick={() => goTo('employer', '#app')} className="rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 sm:px-3.5">App</button>
+            <button onClick={() => { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }) }} className="rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 sm:px-3.5">Faucet</button>
+            <button onClick={() => goTo('agents', '#api')} aria-current={role === 'agents' ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold whitespace-nowrap shadow-lg sm:px-4 ${role === 'agents' ? 'bg-white text-slate-900 shadow-white/20' : 'bg-emerald-500 text-white shadow-emerald-500/30 hover:bg-emerald-400'}`}>
+              <Bot className="h-4 w-4" /> API
+            </button>
+            <button onClick={() => goTo('whitepaper', '#whitepaper')} className="hidden rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[420px]:block">Whitepaper</button>
+          </span>
+        </nav>
         <Hero controls={<>
             <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1 backdrop-blur" role="tablist" aria-label="Mode">
               <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
@@ -508,7 +531,7 @@ export default function App() {
             ['quantum', Atom, 'Anti-Quantum'],
             ['company', Building2, 'Company'],
             ['whitepaper', BookOpen, 'Whitepaper'],
-            ['agents', Bot, 'Agents API'],
+            ['agents', Bot, 'API'],
           ].map(([id, Icon, label]) => (
             <button key={id} role="tab" aria-selected={role === id} onClick={() => setRole(id)}
               className={`${btn} ${role === id ? 'bg-white text-slate-900' : 'border border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'}`}>
