@@ -112,10 +112,56 @@ export default function AccountPanel({ ctx, section }) {
   })
 
   const startTelegram = () => {
-    const code = newCode().replace('-', '')
+    // Longer suffix than X codes: only its SHA-256 hash is published, and a
+    // 10-char suffix keeps that hash impractical to brute-force.
+    const code = 'SP' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')
     const next = { status: 'pending', code, wallet: address ?? null }
     setTg(next); ls.set('sealedpay-telegram', next)
   }
+
+  // ---- Connect Telegram confirmation ----
+  // The bot publishes ONLY the SHA-256 hash of confirmed codes to a public
+  // file (branch `confirmations` of the sealedpay repo) — never the code,
+  // username, or chat id. This page hashes its own code and compares; a
+  // fake code's hash will not be in the file, so it can never verify.
+  const checkTelegram = async (silent = false) => {
+    if (!tg.code) return false
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tg.code))
+      const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+      const res = await fetch(
+        `https://raw.githubusercontent.com/Simplemon-41/sealedpay/confirmations/confirmed-codes.json?t=${Date.now()}`,
+        { cache: 'no-store' })
+      if (!res.ok) throw new Error(`confirmations ${res.status}`)
+      const data = await res.json()
+      if ((data.hashes ?? []).includes(hash)) {
+        if (tg.status !== 'verified') {
+          const next = { ...tg, status: 'verified', verifiedAt: new Date().toISOString() }
+          setTg(next); ls.set('sealedpay-telegram', next)
+          say('ok', 'Telegram verified: the bot confirmed your code (hash match).')
+        }
+        return true
+      }
+      if (tg.status === 'verified') { // forged local flag, hash not published
+        const next = { ...tg, status: 'pending' }
+        setTg(next); ls.set('sealedpay-telegram', next)
+      }
+      if (!silent) say('info', 'Not confirmed yet. Send the code to @mindamon98bot, wait for its reply, then check again.')
+      return false
+    } catch {
+      if (!silent) say('info', 'Could not read the confirmation file yet. Status stays waiting — no fake checkmark.')
+      return false
+    }
+  }
+
+  useEffect(() => {
+    if (section !== 'connect' || !tg.code) return
+    checkTelegram(true)
+    if (tg.status === 'verified') return
+    const t = setInterval(() => checkTelegram(true), 15000)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, tg.code, tg.status])
 
   const saveSettings = (patch) => {
     const next = { ...settings, ...patch }
@@ -182,12 +228,21 @@ export default function AccountPanel({ ctx, section }) {
       </Card>
       <Card title="Connect Telegram" icon={Send} right={<StatusPill status={tg.status} />}>
         <div className="space-y-3 text-sm text-slate-300">
-          <p>Telegram's Login Widget needs a bot whose domain is registered with BotFather — a GitHub Pages site cannot register that domain, so no fake widget here. Instead: open our bot with your unique code.</p>
-          {tg.status === 'pending' ? (<>
+          <p>Telegram's Login Widget needs a bot whose domain is registered with BotFather — a GitHub Pages site cannot register that domain, so no fake widget here. Instead: send your unique code to our bot.</p>
+          {tg.status === 'verified' ? (<>
+            <p className="text-emerald-300"><b>Telegram connected.</b> The bot confirmed code <span className="font-mono">{tg.code}</span>.</p>
+            <p className="text-slate-400">How it was proven: the bot published only the SHA-256 hash of your code to a public confirmation file — never your code, username, or chat id — and this page matched its own hash against it.</p>
+            <button onClick={startTelegram} className={btnGhost}><Send className="h-4 w-4" /> Link a different Telegram</button>
+          </>) : tg.status === 'pending' ? (<>
             <p>Your code: <b className="font-mono text-emerald-300">{tg.code}</b></p>
-            <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/mindamon98bot?start=${tg.code}`}>
-              <Send className="h-4 w-4" /> Open @mindamon98bot with code</a>
-            <p className="text-amber-200">Status stays <b>waiting</b> until the bot confirms the code back — a static site cannot read bot messages, so this page will not pretend you are verified. Confirmation happens on the bot side.</p>
+            <div className="flex flex-wrap gap-2">
+              <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/mindamon98bot?start=${tg.code}`}>
+                <Send className="h-4 w-4" /> Open @mindamon98bot with code</a>
+              <button onClick={() => checkTelegram()} className={btnGhost}>
+                <BadgeCheck className="h-4 w-4" /> Check confirmation</button>
+            </div>
+            <p>Or send the code to the bot as a plain message. This page re-checks automatically every 15 seconds.</p>
+            <p className="text-slate-400">Privacy: the bot publishes only the SHA-256 hash of confirmed codes — never the code itself, your username, or chat id. This page hashes your code locally and compares. A fake code cannot match.</p>
           </>) : (
             <button onClick={startTelegram} className={btnPrimary}><Send className="h-4 w-4" /> Generate Telegram code</button>
           )}
