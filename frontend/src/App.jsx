@@ -412,7 +412,7 @@ export default function App() {
             {pathSeg === 'quantum' && <QuantumPanel ctx={ctx} />}
             {pathSeg === 'faucet' && <FaucetGuide faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); actions.claimFaucet() } }} />}
             {pathSeg === 'whitepaper' && <WhitepaperPanel />}
-            {pathSeg === 'api' && <AgentsPanel />}
+            {pathSeg === 'api' && <AgentsPanel ctx={ctx} />}
             {['profile','wallet'].includes(pathSeg) && <AccountPanel ctx={ctx} section="profile" />}
             {pathSeg === 'settings' && <AccountPanel ctx={ctx} section="settings" />}
             {pathSeg === 'connect' && <AccountPanel ctx={ctx} section="connect" />}

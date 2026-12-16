@@ -1,5 +1,6 @@
 import { Bot, ExternalLink, FileJson, Terminal, PlugZap } from 'lucide-react'
 import { Card } from '../../components/ui.jsx'
+import ApiKeyPanel from './ApiKeyPanel.jsx'
 
 const BASE = 'https://sealedpay.cmd.page'
 const REPO = 'https://github.com/Simplemon-41/sealedpay'
@@ -20,9 +21,10 @@ const COMMANDS = [
   ['auditor-total --vault 0x..', 'Decrypt the payroll total (employer/auditor only)'],
 ]
 
-export default function AgentsPanel() {
+export default function AgentsPanel({ ctx }) {
   return (
     <div className="min-w-0 space-y-4">
+      <ApiKeyPanel ctx={ctx} />
       <Card title="SealedPay for AI agents" icon={Bot}
         right={<a className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300 hover:underline"
           href={`${REPO}/tree/main/packages/agent-sdk`} target="_blank" rel="noreferrer">
