@@ -1,6 +1,6 @@
-# SealedPay demo video — auditor-only re-record (2:58, rendered 22 Dec 2026)
+# SealedPay demo video (0:40, replaced 22 Dec 2026)
 
-File: `SealedPay-demo.mp4` (1280x720, H.264 + AAC, burned-in English subtitles, English TTS narration, no background music).
+File: `SealedPay-demo.mp4` (1280x720, H.264 + AAC, 40 seconds): employer seals encrypted salaries, Privacy Playground auditor view shows the run total only, testnet proofs page verifies the run. The script below describes the previous 2:58 cut and is kept for reference.
 Screen recording: Playwright against the live demo UI at https://sealedpay.cmd.page/ in demo mode (Alice 2,500 / Bob 3,500 / total 6,000), no personal wallet used. Demo-mode simulated handles are disclosed in the narration; the same flow is documented as proven live on BSC testnet in `E2E_LIVE.md`.
 
 Demo: https://sealedpay.cmd.page/ · Code: https://github.com/Simplemon-41/sealedpay

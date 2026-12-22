@@ -71,13 +71,13 @@ export function LandingTop({ faucet }) {
 
       <section aria-label="Demo video and pitch" className="mt-16">
         <SectionHead eyebrow="Watch" title="Demo video & pitch"
-          sub="2:58 walkthrough of the live testnet app: employer seals a run, employee decrypts and claims gasless, auditor sees the total only." />
+          sub="40-second demo: employer seals encrypted salaries, the auditor sees the run total only, and the testnet proofs verify it." />
         <Reveal className="mx-auto mt-8 max-w-3xl">
           <video controls preload="none" poster="/og-image.png" className="w-full rounded-3xl border border-slate-800 bg-slate-950"
             src="https://github.com/Simplemon-41/sealedpay/raw/main/SealedPay-demo.mp4" />
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <a href="https://github.com/Simplemon-41/sealedpay/blob/main/SealedPay-demo.mp4" target="_blank" rel="noreferrer"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Watch demo video (2:58)</a>
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Watch demo video (0:40)</a>
             <a href="https://github.com/Simplemon-41/sealedpay/blob/main/PITCH.md" target="_blank" rel="noreferrer"
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-emerald-400/40 px-5 font-extrabold text-emerald-300 hover:bg-emerald-400/10">Read the pitch deck</a>
           </div>

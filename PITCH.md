@@ -2,7 +2,7 @@
 
 **Private salaries. Verifiable payroll.**
 Confidential payroll on BNB Chain, sealed by Zama FHE. Live on BSC testnet:
-https://sealedpay.cmd.page/ · Demo video (2:58): [SealedPay-demo.mp4](SealedPay-demo.mp4)
+https://sealedpay.cmd.page/ · Demo video (0:40): [SealedPay-demo.mp4](SealedPay-demo.mp4)
 
 ---
 
