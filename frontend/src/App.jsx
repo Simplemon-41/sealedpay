@@ -64,6 +64,7 @@ const DEMO_SEED = () => ({
 export default function App() {
   const [mode, setMode] = useState(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'live') ? 'live' : 'demo') // 'demo' | 'live'
   const pathSeg = typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '').split('/').pop() : ''
+  const SUBPAGES_ALL = ['api','profile','wallet','settings','connect','roadmap','guide','security','cPAY','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs','compliance']
   const [role, setRole] = useState({ api: 'agents', connect: 'connect-x' }[pathSeg] ?? (['profile','wallet','settings','roadmap','guide','security'].includes(pathSeg) ? pathSeg : 'employer'))
   const [demo, setDemo] = useState(DEMO_SEED)
   const [revealed, setRevealed] = useState({}) // key -> amount
@@ -85,16 +86,12 @@ export default function App() {
   const say = (kind, text, href) => setNotice({ kind, text, href })
   // Top navigation: API must be findable without scrolling to the role tabs
   // at the bottom of the app section (damin could not find the menu).
-  const goTo = (roleId, hash) => {
-    if (roleId) setRole(roleId)
-    if (hash) history.replaceState(null, '', hash)
-    document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' })
-  }
+  // Legacy hash links (#app, #api, ...) redirect to the real subpages;
+  // there is no #app section on the landing page anymore.
   useEffect(() => {
-    if (['api','profile','wallet','settings','connect','roadmap','guide','security'].includes(pathSeg)) setTimeout(() => document.getElementById('app')?.scrollIntoView(), 400)
-    if (location.hash === '#api') { setRole('agents'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
-    if (['#profile','#wallet','#settings','#connect-x'].includes(location.hash)) { setRole(location.hash.slice(1)); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
-    if (location.hash === '#whitepaper') { setRole('whitepaper'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
+    const legacy = { '#app': 'employer', '#api': 'api', '#whitepaper': 'whitepaper', '#faucet': 'faucet', '#profile': 'profile', '#wallet': 'wallet', '#settings': 'settings', '#connect-x': 'connect' }
+    const target = legacy[location.hash]
+    if (target && !SUBPAGES_ALL.includes(pathSeg)) location.replace(menuUrl(target))
   }, [])
   const setF = (k) => (e) => setForms((f) => ({ ...f, [k]: e.target.value }))
 
@@ -464,14 +461,14 @@ export default function App() {
         <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
           <span className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></span>
           <span className="ms-auto flex items-center gap-1 sm:gap-2">
-            <button onClick={() => goTo('employer', '#app')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">App</button>
-            <button onClick={() => { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }) }} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">Faucet</button>
-            <button onClick={() => goTo('agents', '#api')} aria-current={role === 'agents' ? 'page' : undefined}
-              className={`hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold whitespace-nowrap shadow-lg sm:px-4 ${role === 'agents' ? 'bg-white text-slate-900 shadow-white/20' : 'bg-emerald-500 text-white shadow-emerald-500/30 hover:bg-emerald-400'}`}>
+            <a href={menuUrl('employer')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">App</a>
+            <a href={menuUrl('faucet')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">Faucet</a>
+            <a href={menuUrl('api')}
+              className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4">
               <Bot className="h-4 w-4" /> API
-            </button>
+            </a>
             <WalletButton roleBadge={roleBadge} onNotice={say} compact />
-            <TopMenu onGo={(id) => { if (id === 'cpay-page') { location.href = menuUrl('cPAY'); return } if (id === 'faucet-guide') { history.replaceState(null, '', '#faucet'); document.getElementById('faucet')?.scrollIntoView({ behavior: 'smooth' }); return } goTo(id, '#' + id) }} />
+            <TopMenu onGo={() => {}} />
           </span>
         </nav>
         <Hero controls={<>
@@ -479,9 +476,9 @@ export default function App() {
               <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
                 <FlaskConical className="h-4 w-4" /> Demo — no wallet
               </button>
-              <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
+              <a href={`${menuUrl('employer')}?mode=live`} className={`${btn} text-slate-300 hover:text-white`}>
                 <Radio className="h-4 w-4" /> Live · BSC testnet
-              </button>
+              </a>
             </div>
             <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
               {mode === 'live' && (
@@ -499,7 +496,7 @@ export default function App() {
               )}
             </div>
         </>} />
-        <LandingTop faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }); actions.claimFaucet() } }} />
+        <LandingTop />
 
         <section aria-label="Start" className="mt-16">
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
@@ -514,7 +511,7 @@ export default function App() {
           </div>
         </section>
 
-        <LandingBottom onWhitepaper={() => { setRole('whitepaper'); document.getElementById('app')?.scrollIntoView({ behavior: 'smooth' }) }} />
+        <LandingBottom />
         <SiteFooter vaultAddress={PAYROLL_VAULT_ADDRESS} explorer={CHAIN.explorer} />
       </main>
       {/* Sticky thumb-reach connect bar on phones */}

@@ -17,23 +17,36 @@ const ROLES = [
   ['auditor', SearchCheck, 'Auditor'],
   ['public', Globe2, 'Public'],
 ]
-const canSee = (role, who) =>
-  role === 'employer' || role === who
+// Employer visibility here is KNOWLEDGE (they set the salaries and funded
+// the total), not an ACL decryption right: onchain the employer cannot
+// decrypt salary handles or the euint128 run-total handle. Employee and
+// auditor visibility below is ACL decryption.
+const knows = (role) => role === 'employer'
+const canDecrypt = (role, who) => role === who
 
 export default function PlaygroundPanel() {
   const [role, setRole] = useState('public')
-  const seesTotal = role === 'employer' || role === 'auditor'
   const rows = [
-    ['Alice salary', ALICE.address, canSee(role, 'alice') ? `${fmt(ALICE.salary)} cPAY` : null],
-    ['Bob salary', BOB.address, canSee(role, 'bob') ? `${fmt(BOB.salary)} cPAY` : null],
-    ['Run total', EXAMPLE_RUN.vault, seesTotal ? `${fmt(TOTAL)} cPAY` : null],
+    ['Alice salary (demo)', ALICE.address,
+      canDecrypt(role, 'alice') ? `${fmt(ALICE.salary)} cPAY · ACL decrypt (own)`
+        : knows(role) ? `${fmt(ALICE.salary)} cPAY · known (set by employer, not decrypted)` : null],
+    ['Bob salary (demo)', BOB.address,
+      canDecrypt(role, 'bob') ? `${fmt(BOB.salary)} cPAY · ACL decrypt (own)`
+        : knows(role) ? `${fmt(BOB.salary)} cPAY · known (set by employer, not decrypted)` : null],
+    ['Run total (demo)', 'local simulation — no vault',
+      role === 'auditor' ? `${fmt(TOTAL)} cPAY · ACL decrypt (auditor only)`
+        : knows(role) ? `${fmt(TOTAL)} cPAY · known (funded by employer; run-total handle stays auditor-only)` : null],
   ]
   return (
     <Card title="Privacy Playground — one run, five views" icon={FlaskConical}>
       <p className="text-sm leading-relaxed text-slate-400">
-        <b className="text-amber-300">Simulation:</b> this playground runs locally in your browser to show the
-        ACL rules — no wallet, no transaction. Amounts are demo cPAY. The same rules run for real on BSC
-        testnet; see the permanent example run and proofs below.
+        <b className="text-amber-300">Simulation:</b> this playground runs locally in your browser — no wallet,
+        no transaction, and the amounts below (Alice 2,000 / Bob 4,000 / total 6,000 cPAY) are demo numbers,
+        not amounts from any real vault. Employee/auditor rows show ACL decryption rights. The employer row
+        shows <b className="text-slate-200">knowledge, not ACL</b>: the employer set the salaries and funded the
+        total, so they know those numbers — but onchain they cannot decrypt the salary handles or the
+        euint128 run-total handle (the funded handle they sent is the one exception, ACL-granted to them
+        as sender). The real example run is separate, below.
       </p>
       <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="View as">
         {ROLES.map(([id, Icon, label]) => (
@@ -63,8 +76,14 @@ export default function PlaygroundPanel() {
         {role === 'auditor' && ' The auditor decrypts the total only; Alice/Bob salary handles are never allowed to the auditor.'}
         {role === 'public' && ' The public sees no amount at all — only that the run is valid.'}
         {(role === 'alice' || role === 'bob') && ' Each employee decrypts only their own salary, with a 0-gas EIP-712 permit.'}
-        {role === 'employer' && ' The employer knows the salaries they set; onchain they exist only as ciphertexts.'}
+        {role === 'employer' && ' Employer view = knowledge, not decryption: they set these salaries and funded this total. Onchain the salary handles and the run-total handle are not ACL-granted to the employer; only the funded handle they sent is.'}
       </div>
+      <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/40 p-3.5 text-sm leading-relaxed text-slate-400">
+        <b className="text-slate-200">Real run, kept separate from the demo numbers above:</b> the permanent
+        example vault <span className="font-mono text-xs">{short(EXAMPLE_RUN.vault)}</span> (older-code
+        deployment) ran Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock to Completed. Those are that vault's
+        amounts; the 2,000 / 4,000 cPAY above never touched it.
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={menuUrl('proofs')} className={`${btn} bg-emerald-500 text-white hover:bg-emerald-400`}>See testnet proofs</a>
         <a href={`${CHAIN.explorer}/address/${EXAMPLE_RUN.vault}`} target="_blank" rel="noreferrer"

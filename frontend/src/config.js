@@ -172,11 +172,12 @@ export const EXAMPLE_RUN = {
   auditor: '0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63',
 }
 export const PROOF_CONTRACTS = [
-  ['PayrollVault (cPAY, gasless)', '0x893b79b266988Dd05931738809e741Db13751E0f', '0xa3d7700049d400ff0372392c8c5cb33380e91740cf6f76399bb1435104e586bb'],
-  ['PayrollVault (cUSDCMock, gasless)', '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', '0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d'],
-  ['PayrollVault (cUSDCMock, example run)', PAYROLL_VAULT_ADDRESS, '0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9'],
+  ['PayrollVault (cPAY, gasless — active Live vault)', '0x893b79b266988Dd05931738809e741Db13751E0f', '0xa3d7700049d400ff0372392c8c5cb33380e91740cf6f76399bb1435104e586bb'],
+  ['PayrollVault (cUSDCMock, gasless — active Live vault)', '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', '0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d'],
+  ['PayrollVault (cUSDCMock, older-code example run)', PAYROLL_VAULT_ADDRESS, '0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9'],
   ['cPAY (ConfidentialPayrollToken, fixed 100M)', '0x03f858dAa54d72f3448051B221030757460F721f', '0xef9493045c725fc129bd5882038fd618b3670657abe74160ee0dd4ac50a24db6'],
   ['cUSDCMock (Zama official wrapper)', TOKEN_ADDRESS, ''],
+  ['PayrollVault (cPAY, dedicated compliance vault)', '0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e', '0xb0f9d8136a23f2899ed437525801c68862ecc9918a0c706afa37021f1ae9dee8'],
 ]
 export const PROOF_TXS = [
   ['setSalary(Alice, enc(2,500))', '0xd5c62ae521640ecefcaf47fc17b8ccc4f97b0013c296186b4b69dfa2b7f789a0'],

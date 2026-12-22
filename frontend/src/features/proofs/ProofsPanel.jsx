@@ -25,30 +25,33 @@ export default function ProofsPanel() {
       <Card title="Network & example run" icon={BadgeCheck}>
         <ul className="space-y-2">
           <Row label="Chain" value={`${CHAIN.name} · chain ID ${CHAIN.id}`} mono={false} />
-          <Row label="Example payroll vault (permanent, completed run #1)" value={short(EXAMPLE_RUN.vault)} href={addrLink(EXAMPLE_RUN.vault)} />
+          <Row label="Example payroll vault (older-code deployment, permanent completed run #1 — not the active Live vault)" value={short(EXAMPLE_RUN.vault)} href={addrLink(EXAMPLE_RUN.vault)} />
           <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed" mono={false} />
           <Row label="Employer" value={short(EXAMPLE_RUN.employer)} href={addrLink(EXAMPLE_RUN.employer)} />
           <Row label="Auditor (total only)" value={short(EXAMPLE_RUN.auditor)} href={addrLink(EXAMPLE_RUN.auditor)} />
-          <Row label="Foundry tests" value="69/69 passing (forge test; CI workflow in docs/ci-tests.yml)" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+          <Row label="Foundry tests" value="69/69 passing (forge test, run locally; CI workflow file ready in docs/ci-tests.yml but not yet enabled — automation token lacks GitHub workflow scope)" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
           <Row label="Gasless claimFor tx (historical cPAY vault, employee 0 tBNB)" value="0x42cc6d8c…ab75" href={txLink('0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75')} />
           <Row label="Source / deployment commit" value="main branch (this page deploys from it)" href="https://github.com/Simplemon-41/sealedpay/commits/main" mono={false} />
           <Row label="Contract verification checklist" value="CONTRACT_CHECKLIST.md" href="https://github.com/Simplemon-41/sealedpay/blob/main/CONTRACT_CHECKLIST.md" mono={false} />
           <Row label="Audit status" value="Internal self-audit done; independent external audit still required before mainnet" mono={false} />
-          <Row label="Compliance vault (policy proof run #1, Active)" value={short(COMPLIANCE.vault)} href={addrLink(COMPLIANCE.vault)} />
-          <Row label="Compliance booleans (min wage / budget / cap / all)" value="PASS / PASS / PASS / PASS — publicly decryptable, no salary revealed" mono={false} />
+          <Row label="Compliance vault (dedicated policy-proof vault, run #1 Active — not the active Live vault)" value={short(COMPLIANCE.vault)} href={addrLink(COMPLIANCE.vault)} />
+          <Row label="Compliance booleans (min wage / budget / cap / all)" value="PASS / PASS / PASS / PASS (recorded; re-verify live on /compliance) — publicly decryptable, no salary revealed" mono={false} />
           <Row label="Compliance fundRun tx" value={short(COMPLIANCE.fundTx)} href={txLink(COMPLIANCE.fundTx)} />
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Active vs historical, plainly: the example run and compliance run above are on the active
-          vaults; the gasless <span className="font-mono">claimFor</span> proof ran on the earlier cPAY vault
-          (superseded by the compliance vault) — same code path, labelled historical, not claimed as an
-          active-vault run. Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token with a
+          Which vault is which, plainly: the <b className="text-slate-300">active Live vaults</b> the app opens
+          are the cPAY vault 0x893b…1E0f and the cUSDCMock vault 0xeFa9…63dA (first two rows under
+          Contracts). The example run above is on an <b className="text-slate-300">older-code</b> cUSDCMock vault
+          (0x6148…7aea), kept permanent for inspection; compliance runs on its own{' '}
+          <b className="text-slate-300">dedicated compliance vault</b> (0x3389…22e6e), not on either Live vault;
+          and the gasless <span className="font-mono">claimFor</span> proof ran on an earlier cPAY vault —
+          same code path, labelled historical, not claimed as an active-vault run. Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token with a
           demo faucet; <b className="text-slate-300">cUSDCMock</b> is Zama's official confidential wrapper used
           for the first live run above. Live mode lets the employer pick either; demo amounts are labelled cPAY.
           Gas is always tBNB.
         </p>
       </Card>
-      <Card title="Contracts (active stack)" icon={FileCheck2}>
+      <Card title="Contracts (active Live stack first, then example/compliance)" icon={FileCheck2}>
         <ul className="space-y-2">
           {PROOF_CONTRACTS.map(([label, addr, deployTx]) => (
             <Row key={addr} label={label} value={`${short(addr)} · deploy ${short(deployTx)}`} href={addrLink(addr)} />

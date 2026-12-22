@@ -6,7 +6,7 @@ import {
   Scale, SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
-import { menuUrl } from '../lib/sitePath.js'
+import { menuUrl, siteRoot } from '../lib/sitePath.js'
 import PlaygroundPanel from '../features/playground/PlaygroundPanel.jsx'
 
 function Reveal({ children, delay = 0, className = '' }) {
@@ -47,7 +47,7 @@ const STEPS = [
   [SearchCheck, 'Auditor verifies the total', 'Selective disclosure: the auditor decrypts the run total only. Individual salaries stay denied by ACL, verified live.'],
 ]
 
-export function LandingTop({ faucet }) {
+export function LandingTop() {
   return (
     <>
       <section aria-label="Features" className="mt-14">
@@ -71,12 +71,12 @@ export function LandingTop({ faucet }) {
 
       <section aria-label="Demo video and pitch" className="mt-16">
         <SectionHead eyebrow="Watch" title="Demo video & pitch"
-          sub="40-second demo: employer seals encrypted salaries, the auditor sees the run total only, and the testnet proofs verify it." />
+          sub="40-second animated UI mock (music only, no narration): demo amounts Alice 2,000 / Bob 4,000 cPAY, auditor sees the 6,000 total only, then compliance and testnet proofs. It is an illustration, not a screen recording of a live run — the real runs are on the proofs page." />
         <Reveal className="mx-auto mt-8 max-w-3xl">
-          <video controls preload="none" poster="/og-image.png" className="w-full rounded-3xl border border-slate-800 bg-slate-950"
-            src="https://github.com/Simplemon-41/sealedpay/raw/main/SealedPay-demo.mp4" />
+          <video controls preload="none" poster={`${siteRoot()}og-image.png`} className="w-full rounded-3xl border border-slate-800 bg-slate-950"
+            src={`${siteRoot()}SealedPay-demo.mp4`} />
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <a href="https://github.com/Simplemon-41/sealedpay/blob/main/SealedPay-demo.mp4" target="_blank" rel="noreferrer"
+            <a href={`${siteRoot()}SealedPay-demo.mp4`}
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Watch demo video (0:40)</a>
             <a href="https://github.com/Simplemon-41/sealedpay/blob/main/PITCH.md" target="_blank" rel="noreferrer"
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-emerald-400/40 px-5 font-extrabold text-emerald-300 hover:bg-emerald-400/10">Read the pitch deck</a>
@@ -213,7 +213,7 @@ const FAQS = [
 const ROADMAP = [
   ['done', 'Selesai', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Confidential, not anonymous: addresses and timing stay public, amounts do not.'],
   ['done', 'Selesai', 'Gasless employee claim', 'Employees sign an EIP-712 permit offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB. Decryption shows a loading state while the relayer responds.'],
-  ['done', 'Selesai', 'Auditor-only disclosure', 'Run totals are decryptable by the granted auditor only. There is no public total proof and no employer total decryption; individual salaries are never publicly decryptable.'],
+  ['done', 'Selesai', 'Auditor-only disclosure', 'The euint128 run-total handle is decryptable by the granted auditor only, and there is no public total proof; individual salaries are never publicly decryptable. The employer still knows the total they funded (the funded handle is ACL-granted to them as sender) — auditor-only describes the run-total handle, not employer ignorance.'],
   ['now', 'Berjalan', 'Product hardening', 'Internal self-audit fixes applied, adversarial tests green, UX polish from real wallet testing. AI-assisted output is verified, never trusted blindly.'],
   ['next', 'Berikutnya', 'External audit', 'Independent third-party contract audit. No mainnet payroll with real salaries before it passes.'],
   ['next', 'Berikutnya', 'Mainnet readiness', 'Production relayer API key or self-hosted relayer, real liquidity, employer onboarding, compliance reporting for auditors.'],
@@ -240,7 +240,7 @@ export function RoadmapSection() {
       </section>
   )
 }
-export function LandingBottom({ onWhitepaper }) {
+export function LandingBottom() {
   const [openFaq, setOpenFaq] = useState(0)
   return (
     <>
@@ -301,10 +301,10 @@ export function LandingBottom({ onWhitepaper }) {
                 from testnet to mainnet — with every boundary stated honestly.
               </p>
             </div>
-            <button onClick={onWhitepaper}
+            <a href={menuUrl('whitepaper')}
               className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-white px-6 font-extrabold text-slate-900 transition hover:bg-emerald-100">
               Open whitepaper <ArrowRight className="h-5 w-5" />
-            </button>
+            </a>
           </div>
         </Reveal>
       </section>
@@ -350,7 +350,7 @@ export function SiteFooter({ vaultAddress, explorer }) {
         <nav aria-label="Product">
           <h3 className="text-xs font-extrabold tracking-[0.18em] text-slate-500 uppercase">Product</h3>
           <ul className="mt-3 space-y-2 text-sm">
-            {[['#app', 'Launch app'], ['#faucet', 'Claim faucet'], ['#app', 'Employer'], ['#app', 'Employee'], ['#app', 'Auditor']].map(([href, label], i) => (
+            {[[menuUrl('employer'), 'Launch app'], [menuUrl('faucet'), 'Claim faucet'], [menuUrl('employer'), 'Employer'], [menuUrl('employee'), 'Employee'], [menuUrl('auditor'), 'Auditor']].map(([href, label], i) => (
               <li key={label + i}><a href={href} className="text-slate-300 transition hover:text-emerald-300">{label}</a></li>
             ))}
           </ul>

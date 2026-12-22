@@ -41,10 +41,14 @@ not Solidity `private`, is the actual confidentiality mechanism:
 - an employee can decrypt **only their own** salary and balance;
 - an auditor can decrypt **only the run total**, never individual
   salaries;
-- the employer cannot decrypt employee balances or the run total from
-  chain;
-- the only publicly decryptable payroll value is a boolean (unwrap and faucet-funding amounts are also public by design; salary amounts never are): whether the funded
-  total matches the sum of salaries.
+- the employer cannot decrypt employee balances or the euint128
+  run-total handle from chain (they do know the total they funded: the
+  funded transferred handle is ACL-granted to them as sender, and a
+  refund transferred back to them is ACL-granted to them as recipient);
+- the publicly decryptable payroll values are booleans only — the
+  sum-check and, when a policy is set, four compliance booleans (unwrap
+  and faucet-funding amounts are also public by design; salary amounts
+  never are).
 
 Zama's TFHE scheme is lattice-based, a member of the post-quantum
 cryptography family: salary confidentiality does not rest on the
@@ -84,7 +88,11 @@ Contracts (Foundry, `@fhevm/solidity` 0.14.9, solc 0.8.27):
 - **SimpleSwap** — minimal constant-product AMM (0.3% fee) with
   PAY/tBNB and PAY/USDT pools, quotes, slippage (`minOut`) and deadline
   protection. Demo liquidity is locked; there is no LP token.
-- **UsdtMock** — 6-decimal demo stablecoin with a rate-limited faucet.
+- **UsdtMock** — 6-decimal demo stablecoin with a rate-limited faucet
+  (testnet mock only; likewise the cPAY `claimDemo` faucet and
+  cUSDCMock/USDCMock are testnet demo assets, not mainnet components).
+  `FHECounter.sol` in the repo is the fhevm-foundry-template example,
+  not part of the product.
 
 ## 4. cPAY tokenomics: fixed supply, auditable allocation
 
@@ -148,14 +156,25 @@ accumulate in `euint128` so many `euint64` salaries cannot overflow.
 | --- | --- | --- | --- | --- | --- |
 | Individual salary / claimable / paid | ✔ | ✔ | ✘ | ✘ | ✘ |
 | Employee cPAY balance | ✘ | ✔ | ✘ | ✘ | ✘ |
-| Run total / funded total | ✔ | ✘ | ✘ | ✔ | ✘ |
+| Run total (euint128 handle) | ✔ | ✘ | ✘ | ✔ | ✘ |
+| Funded total handle (transferred) | ✔ | ✘ | ✔* | ✔ | ✘ |
 | Escrow remaining | ✔ | ✘ | ✘ | ✘ | ✘ |
-| Sum-check boolean | ✔ | — | — | — | ✔ |
+| Refund transferred to employer (Rejected/Cancelled/Expired) | ✔ | ✘ | ✔† | ✘ | ✘ |
+| Sum-check + compliance booleans | ✔ | — | — | — | ✔ |
 | Faucet / unwrap amounts | — | — | — | — | ✔ (by design) |
 | Roster, run timing, claim events | — | — | — | — | ✔ (metadata) |
 
 Every new ciphertext produced by an FHE operation gets its ACL
 re-applied. Individual salaries are never made publicly decryptable.
+\* The employer set and sent the funded total; the token ACL grants the
+transferred handle to sender and recipient. Auditor-only refers to the
+euint128 run-total handle, not to employer ignorance of their own total.
+† Refund exception: the unclaimed remainder swept back after expiry (or
+refunded on Rejected/Cancelled) is a transfer to the employer, so that
+transferred handle is decryptable by the employer — they learn how much
+came back, hence claimed-in-aggregate. Role separation is policy, not
+code: `grantAuditor` does not reject the employer or an employee as
+auditor, and grants are irrevocable for handles already granted.
 
 ## 6b. Confidential Payroll Compliance
 
@@ -169,8 +188,15 @@ decryptable: all salaries >= minimum wage, total <= budget, all salaries
 <= cap, and their AND. No salary and no total is revealed to anyone by
 compliance; the auditor still decrypts the total only, employees only
 their own salary. The policy is snapshotted into the run and frozen while
-pending/active. Honest limit: the proof is relative to the stated policy,
-which is public precisely so anyone can judge whether it is meaningful.
+pending/active. Honest limits: the proof is relative to the stated
+policy, which is public precisely so anyone can judge whether it is
+meaningful; the booleans are published at funding time and remain
+decryptable even if the run is later Rejected/Cancelled/Expired, so a
+verifier must also check the run state is Active or Completed; and
+threshold 0 is literal, not "disabled" — a partial policy with 0
+budget/cap fails for positive amounts while 0 minimum wage passes
+vacuously, so all three thresholds must be set meaningfully. The live
+compliance run is on a dedicated vault, not the active Live vault.
 Live on BSC testnet 22 Dec 2026: vault
 `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e`, policy 2,000/10,000/4,000
 cPAY, run #1 compliance PASS on all rules, run Active; verify at
@@ -225,7 +251,8 @@ at or below your balance.
 - **Malicious employer:** cannot underpay silently — the sum-check binds
   funding to the encrypted salary entries, and each employee decrypts
   their own entry to verify it. The employer cannot decrypt employee
-  balances or the run total from chain.
+  balances or the euint128 run-total handle from chain (funded/refund
+  transferred handles are the documented exceptions above).
 - **Forged finalization:** cleartext values (sum-check boolean, unwrap
   and faucet-funding amounts) are accepted only with a KMS proof verified
   onchain against the exact stored handle; replay is blocked by state.

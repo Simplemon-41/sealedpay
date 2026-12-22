@@ -2,7 +2,7 @@
 
 **Private salaries. Verifiable payroll.**
 Confidential payroll on BNB Chain, sealed by Zama FHE. Live on BSC testnet:
-https://sealedpay.cmd.page/ · Demo video (0:40): [SealedPay-demo.mp4](SealedPay-demo.mp4)
+https://sealedpay.cmd.page/ · Demo video (0:40 animated UI mock, music only): https://sealedpay.cmd.page/SealedPay-demo.mp4
 
 ---
 
@@ -45,7 +45,7 @@ Everything below is live on BSC testnet and checkable without trusting us
 - Confidential Payroll Compliance: minimum-wage, budget and per-employee-cap
   rules proven on ciphertexts — four public pass/fail booleans, no salary or
   total revealed.
-- 69/69 Foundry tests (CI workflow ready in docs/ci-tests.yml).
+- 69/69 Foundry tests, run locally (CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
 - Internally tested. Independent audit pending — required before mainnet.
 
 ## 5. What companies get

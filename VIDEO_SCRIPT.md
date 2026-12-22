@@ -1,42 +1,49 @@
-# SealedPay demo video (0:40, replaced 22 Dec 2026)
+# SealedPay demo video — what the current file actually is (22 Dec 2026)
 
-File: `SealedPay-demo.mp4` (1280x720, H.264 + AAC, 40 seconds): employer seals encrypted salaries, Privacy Playground auditor view shows the run total only, testnet proofs page verifies the run. The script below describes the previous 2:58 cut and is kept for reference.
-Screen recording: Playwright against the live demo UI at https://sealedpay.cmd.page/ in demo mode (Alice 2,500 / Bob 3,500 / total 6,000), no personal wallet used. Demo-mode simulated handles are disclosed in the narration; the same flow is documented as proven live on BSC testnet in `E2E_LIVE.md`.
+File: `SealedPay-demo.mp4` — **1920×1080, H.264 + AAC, exactly 40.000
+seconds** (ffprobe-verified). Hosted on the site itself:
+https://sealedpay.cmd.page/SealedPay-demo.mp4 (GitHub Pages serves it as
+`video/mp4`; the build copies the repo-root file into `dist/`). The same
+file is in the repo root for judges who clone.
 
-Demo: https://sealedpay.cmd.page/ · Code: https://github.com/Simplemon-41/sealedpay
+## Honest description
 
-## 0:00–0:19 — SealedPay — payroll nobody can read
+This cut is an **animated UI mock with background music only — no
+narration and no captions/subtitles**. It is an illustration of the flow,
+not a screen recording of the live app and not a recording of an onchain
+run. Demo amounts shown: **Alice 2,000 / Bob 4,000 / run total 6,000
+cPAY**. Those are mock numbers; they are not the amounts of any real
+vault. (One playground frame in the mock shows a truncated real example
+vault address next to the demo amounts — do not read the demo amounts as
+that vault's amounts. The real example run is Alice 2,500 + Bob 3,500 =
+6,000 cUSDCMock, Completed; see `E2E_LIVE.md` and
+https://sealedpay.cmd.page/proofs/.)
 
-Payroll cannot run in public. Put salaries on chain today, and coworkers, competitors, and strangers can read them. SealedPay is confidential payroll on BNB Chain, sealed with Zama fully homomorphic encryption. Amounts stay encrypted while the contract still verifies and pays them.
+## Scene-by-scene (what is on screen)
 
-## 0:19–0:38 — Demo mode — no wallet, clearly simulated
+1. **Title** — SealedPay logo, "Confidential payroll on BNB Chain",
+   "Run payroll" button, "Powered by Zama FHE".
+2. **Employer (mock)** — "Set encrypted salary", Bob's salary being
+   encrypted in the browser, roster Alice/Bob with masked amounts,
+   run #1.
+3. **Privacy Playground — Alice view (mock)** — Alice sees her own
+   2,000 cPAY; Bob's salary and the run total stay masked.
+4. **Privacy Playground — Auditor view (mock)** — individual salaries
+   masked; auditor sees the 6,000 cPAY run total only.
+5. **Confidential Payroll Compliance (mock)** — minimum salary 2,000,
+   budget cap 10,000, per-employee cap 4,000 cPAY, "all three rules",
+   recorded results from testnet run #1.
+6. **Testnet proofs (mock)** — example run #1 (cUSDCMock, Completed):
+   payroll funded, sum verified, Alice claimed, Bob claimed, with
+   truncated real tx hashes.
+7. **Closing** — "Private salaries. Verifiable payroll.",
+   sealedpay.cmd.page.
 
-This walkthrough uses demo mode, so no wallet or real funds are involved, and simulated handles are labelled as simulated. Live mode runs the same flow on BSC testnet. The interface offers browser wallets and WalletConnect, and it never asks for a seed phrase.
+## What it does not show
 
-## 0:38–1:00 — Employer — encrypted salaries, sum-checked funding
-
-As the employer, Alice and Bob are on a public roster, but their salaries are ciphertext handles. In live mode, each salary is encrypted in the browser with the Zama SDK. Funding is encrypted too. The contract compares the salary sum with the funded total on ciphertexts, without decrypting either side.
-
-## 1:00–1:20 — Public sum-check — auditor-only total
-
-Only the sum-check boolean is public. Anyone can relay its KMS proof to finalize the run, and the contract verifies that proof on chain. The run total itself is auditor-only. There is no public total proof option, and individual salaries are never made publicly decryptable.
-
-## 1:20–1:39 — Employee — decrypt only your own salary
-
-Alice can reveal only her own entry: two thousand five hundred. In live mode, an EIP seven twelve permit is checked against the FHE access control list before decryption. She then claims confidential tokens, including a gasless sponsored claim while holding zero testnet BNB.
-
-## 1:39–1:55 — Failure case — a coworker's salary stays sealed
-
-Now the failure case. Alice tries to decrypt Bob's salary, and the access control list denies it. Selective disclosure is enforced by cryptography, not by a trusted operator, a hidden database, or a privacy policy.
-
-## 1:55–2:14 — Auditor — total only, never individual pay
-
-The auditor decrypts only the run total, six thousand, and confirms the books balance. Salary handles are never granted to the auditor. Addresses and timing remain public metadata, so SealedPay is confidential, not anonymous. That boundary is stated plainly.
-
-## 2:14–2:36 — Try it — faucet, cPAY, and honest unwrap
-
-Anyone can try the testnet flow. Claim testnet BNB for gas, then ten cPAY from the demo faucet. cPAY has a fixed supply of one hundred million and no later mint. To spend, an employee unwraps only a chosen amount to public PAY; that amount becomes public, while the remaining balance stays encrypted.
-
-## 2:36–2:57 — SealedPay — verifies without revealing
-
-This flow already ran end to end on BSC testnet, with sixty-three passing contract tests, a public whitepaper, and a dated self-audit. An external audit is still required before mainnet. SealedPay: payroll that verifies without revealing, built for the Zama track of the BNB Privacy Hackathon.
+No wallet connection, no live transaction signing, no decryption permit,
+no gasless claim, and no failure case (auditor denied a salary) — those
+are proven in `E2E_LIVE.md` / the proofs page, not in this video. There
+is no voiceover script for this cut; the earlier 2:58 narrated script
+(Alice 2,500 / Bob 3,500, 63 tests) described a superseded cut and has
+been removed so nobody mistakes it for this file.

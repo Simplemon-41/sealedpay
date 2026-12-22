@@ -31,10 +31,30 @@ only; the total stays auditor-only.
   2,000 / 10,000 / 4,000, run #1 (Alice 2,500 + Bob 3,500) Active.
 - All four booleans publicly decrypted **PASS** via the Zama relayer;
   sum-check true; ACL verified live (auditor cannot decrypt a salary,
-  employer cannot decrypt a salary or the total, auditor can decrypt total).
+  employer cannot decrypt a salary or the euint128 run-total handle —
+  they know the total they funded via the funded handle — auditor can
+  decrypt the run total).
 - Evidence: `compliance-state.json`, `frontend/scripts/e2e-compliance.mjs`,
   https://sealedpay.cmd.page/compliance/ (verify the booleans live, no wallet).
 - Tests: 6 compliance cases in the 69/69 Foundry suite (pass/fail per rule).
+- This vault is a dedicated compliance vault, not the active Live cPAY
+  vault the employer page opens.
+
+## Verifier caveats (read before trusting a PASS)
+
+- The four booleans are made publicly decryptable at `fundRun`, before
+  `finalizeRun`. They remain decryptable even if the run is then
+  Rejected (sum-check mismatch), Cancelled, or Expired. A PASS on a
+  failed run proves nothing about a paid payroll: a verifier **must**
+  also check `runState(runId)` is Active (3) or Completed (5).
+- Thresholds are literal; 0 does not disable a rule. With a partial
+  policy, a 0 budget cap fails for any positive total, a 0 per-employee
+  cap fails for any positive salary, and a 0 minimum wage passes
+  vacuously. All-zero policy records `complianceAll = false`. Set all
+  three thresholds meaningfully; the snapshot is public for judging.
+- The compliance page shows recorded PASS values first, labelled
+  "recorded"; only after pressing Verify are they public-decrypted live
+  in the browser and labelled "live".
 
 ## Next steps
 

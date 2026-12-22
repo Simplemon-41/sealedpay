@@ -19,6 +19,7 @@ const RULES = [
 export default function CompliancePanel() {
   const [live, setLive] = useState(null)
   const [results, setResults] = useState(COMPLIANCE.recorded)
+  const [verifiedLive, setVerifiedLive] = useState(false) // false = recorded values below
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -42,11 +43,15 @@ export default function CompliancePanel() {
   async function verifyLive() {
     setBusy(true); setError('')
     try {
-      const handles = live?.handles ?? await readVault('runCompliance', [1n], COMPLIANCE.vault)
+      const [state, handles] = await Promise.all([
+        readVault('runState', [1n], COMPLIANCE.vault),
+        live?.handles ?? readVault('runCompliance', [1n], COMPLIANCE.vault),
+      ])
+      setLive((l) => ({ ...l, state: Number(state), handles }))
       const keys = ['minWageOk', 'budgetOk', 'capOk', 'allOk']
       const next = {}
       for (let i = 0; i < 4; i++) next[keys[i]] = Boolean(await publicDecryptHandle(handles[i]))
-      setResults(next)
+      setResults(next); setVerifiedLive(true)
     } catch (e) {
       setError(`Public decryption failed: ${e.shortMessage || e.message}`)
     } finally { setBusy(false) }
@@ -68,8 +73,8 @@ export default function CompliancePanel() {
               <span className="text-sm"><span className="font-bold text-slate-100">{label}</span>{' '}
                 <span className="text-slate-500">({threshold})</span></span>
               {results[key]
-                ? <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-emerald-300"><BadgeCheck className="h-4 w-4" /> PASS</span>
-                : <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-red-300"><XCircle className="h-4 w-4" /> FAIL</span>}
+                ? <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-emerald-300"><BadgeCheck className="h-4 w-4" /> PASS ({verifiedLive ? 'live' : 'recorded'})</span>
+                : <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-red-300"><XCircle className="h-4 w-4" /> FAIL ({verifiedLive ? 'live' : 'recorded'})</span>}
             </li>
           ))}
         </ul>
@@ -77,7 +82,10 @@ export default function CompliancePanel() {
           Live example run #1 on the compliance vault (Alice + Bob, salaries encrypted): run state{' '}
           {live ? ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled','Expired'][live.state] : '…'}
           {live ? ` · policy snapshot ${fmt(live.policy[0])} / ${fmt(live.policy[1])} / ${fmt(live.policy[2])} cPAY read from chain` : ''}.
-          Results above were recorded from the live run; re-verify them yourself — public decryption needs no wallet.
+          {verifiedLive
+            ? 'Results above were just public-decrypted live in your browser from the compliance vault.'
+            : 'Results above are the recorded values from the 22 Dec 2026 run, not a live read — press Verify to public-decrypt them yourself (no wallet needed).'}{' '}
+          This is a dedicated compliance vault, not the active Live vault the employer page opens.
         </p>
         {error && <p className="mt-3 rounded-xl border border-red-800/70 bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -103,6 +111,8 @@ export default function CompliancePanel() {
           <li>Compliance proves the run against the employer's stated onchain policy. A trivial policy proves little — that is why the policy itself is public for anyone to judge.</li>
           <li>Booleans reveal pass/fail per rule, nothing else. A failed rule does not say whose salary failed or by how much.</li>
           <li>Policy is snapshotted at funding time and frozen while a run is pending or active; it cannot be rewritten afterwards.</li>
+          <li>Booleans are published at funding time, before finalization — they stay publicly decryptable even if the run is later Rejected, Cancelled or Expired. A verifier must also check the run state is Active or Completed; PASS booleans on a failed run prove nothing about a paid payroll.</li>
+          <li>Thresholds are literal: 0 does not disable a rule. A partial policy (some thresholds 0) makes the budget/cap rules fail for any positive total/salary and the minimum-wage rule pass vacuously — set all three thresholds meaningfully.</li>
         </ul>
       </Card>
     </div>

@@ -9,7 +9,7 @@ manual add — after that, GitHub Actions is the single source for the count).
 
 **Private salaries. Verifiable payroll.** Built with lattice-based FHE (Zama TFHE).
 Internally tested. Independent audit pending — required before any mainnet use.
-Demo video (0:40): [SealedPay-demo.mp4](SealedPay-demo.mp4) · Pitch: [PITCH.md](PITCH.md) ·
+Demo video (0:40 animated UI mock, music only — see [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)): https://sealedpay.cmd.page/SealedPay-demo.mp4 (also [SealedPay-demo.mp4](SealedPay-demo.mp4) in repo) · Pitch: [PITCH.md](PITCH.md) ·
 Contract checklist: [CONTRACT_CHECKLIST.md](CONTRACT_CHECKLIST.md) ·
 Compliance plan: [COMPLIANCE.md](COMPLIANCE.md)
 
@@ -94,12 +94,20 @@ compliance booleans publicly decrypted **PASS / PASS / PASS / PASS** with
 sum-check true, `finalizeRun` tx
 `0xad153647cd60be3148bea464c68c442467cf966b30212e3fe7c97862533036a4`,
 run Active. ACL verified live: auditor cannot decrypt Alice's salary,
-employer cannot decrypt Bob's salary or the total, auditor can decrypt the
-total only. Evidence: `compliance-state.json`, reproduce with
+employer cannot decrypt Bob's salary or the euint128 run-total handle
+(they know the total they funded via the funded handle), auditor can
+decrypt the run total only. Evidence: `compliance-state.json`, reproduce with
 `frontend/scripts/e2e-compliance.mjs`, verify in the browser at
 https://sealedpay.cmd.page/compliance/ (no wallet needed). Six compliance
 tests (pass, min-wage fail, budget fail, cap fail, no-policy false, policy
-snapshot/freeze) bring the suite to 69/69.
+snapshot/freeze) bring the suite to 69/69. Verifier caveats: the booleans
+are published at `fundRun`, before finalization, and stay publicly
+decryptable even if the run is later Rejected/Cancelled/Expired — always
+also check `runState` is Active or Completed. Thresholds are literal:
+0 does not disable a rule (a partial policy with 0 budget/cap fails for
+any positive total/salary; 0 minimum wage passes vacuously), so set all
+three. This compliance run is on a dedicated vault, not the active Live
+cPAY vault.
 
 ## cPAY, gasless claims, and swap (16 Dec 2026)
 
@@ -263,10 +271,18 @@ ciphertext from an FHE operation gets its ACL re-applied.
 | Run total (euint128) | ✔ | ✘ | ✘ | ✔ | ✘ |
 | Funded total / initial escrow handle | ✔ | ✘ | ✔* | ✔ | ✘ |
 | Escrow remaining after first claim | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Refund transferred back (Rejected/Cancelled/Expired sweep) | ✔ | ✘ | ✔† | ✘ | ✘ |
 
 \* The funded handle is the ERC-7984 transferred handle, which the token
 ACL grants to sender (employer) and recipient (vault); the employer set
 that total themselves. The euint128 run total is auditor-only.
+† ACL exception, stated plainly: a refund is a token transfer back to the
+employer, so the transferred refund handle is ACL-granted to the employer
+as recipient — including the unclaimed remainder swept by
+`sweepExpiredRun` after the 30-day deadline. The employer can therefore
+decrypt how much came back (which also tells them how much was claimed in
+aggregate). Salary handles and the run-total handle are still never
+granted to the employer.
 | Sum-check boolean | ✔ | — | — | — | ✔ |
 | Roster addresses, claim timing | — | — | — | — | ✔ (public metadata) |
 
@@ -473,7 +489,7 @@ were promised for later publication; no specific URLs were shared live.
 - [x] Contract sources pushed
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [x] Workshop Zama 22 Dec 2026 17:00 WIB — attended live (see notes below)
-- [x] X thread, HackQuest submission on the Zama track; 40-second demo video (`SealedPay-demo.mp4`) showing encrypted salaries, auditor-only total, and testnet proofs
+- [x] X thread, HackQuest submission on the Zama track; 40-second demo video (`SealedPay-demo.mp4`, animated UI mock, music only) illustrating encrypted salaries, auditor-only total, compliance and testnet proofs
   (submitted 16 Dec 2026, editable until 15 Jan 2027 23:59 UTC)
 
 
