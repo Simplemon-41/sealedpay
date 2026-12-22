@@ -2,7 +2,7 @@
 
 Verified against `contracts/src/PayrollVault.sol` and
 `contracts/src/ConfidentialPayrollToken.sol`, and locked by the Foundry suite
-(69/69, run locally; CI workflow file ready in `docs/ci-tests.yml` but
+(73/73, run locally; CI workflow file ready in `docs/ci-tests.yml` but
 not yet enabled — automation token lacks GitHub `workflow` scope, so CI
 is not claimed active). Internal verification only —
 an independent external audit is still required before mainnet.

@@ -2,7 +2,7 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-Contract tests: 69/69 (`forge test` in `contracts/`). CI workflow ready to enable:
+Contract tests: 73/73 (`forge test` in `contracts/`). CI workflow ready to enable:
 copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
 (the automation token lacks GitHub's `workflow` scope, so this one file needs a
 manual add — after that, GitHub Actions is the single source for the count).
@@ -11,9 +11,10 @@ manual add — after that, GitHub Actions is the single source for the count).
 Internally tested. Independent audit pending — required before any mainnet use.
 Demo video (0:40 animated UI mock, music only — see [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)): https://sealedpay.cmd.page/SealedPay-demo.mp4 (also [SealedPay-demo.mp4](SealedPay-demo.mp4) in repo) · Pitch: [PITCH.md](PITCH.md) ·
 Contract checklist: [CONTRACT_CHECKLIST.md](CONTRACT_CHECKLIST.md) ·
-Compliance plan: [COMPLIANCE.md](COMPLIANCE.md)
+Compliance plan: [COMPLIANCE.md](COMPLIANCE.md) · Architecture/deployment/ACL/risks: [ARCHITECTURE.md](ARCHITECTURE.md)
 
-SealedPay is confidential payroll with selective disclosure on BSC testnet, built for the
+SealedPay is **Confidential Payroll with Verifiable Compliance**: confidential
+payroll with selective disclosure on BSC testnet, built for the
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 [WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
@@ -100,7 +101,7 @@ decrypt the run total only. Evidence: `compliance-state.json`, reproduce with
 `frontend/scripts/e2e-compliance.mjs`, verify in the browser at
 https://sealedpay.cmd.page/compliance/ (no wallet needed). Six compliance
 tests (pass, min-wage fail, budget fail, cap fail, no-policy false, policy
-snapshot/freeze) bring the suite to 69/69. Verifier caveats: the booleans
+snapshot/freeze); with the four analytics tests below the suite is 73/73. Verifier caveats: the booleans
 are published at `fundRun`, before finalization, and stay publicly
 decryptable even if the run is later Rejected/Cancelled/Expired — always
 also check `runState` is Active or Completed. Thresholds are literal:
@@ -109,11 +110,35 @@ any positive total/salary; 0 minimum wage passes vacuously), so set all
 three. This compliance run is on a dedicated vault, not the active Live
 cPAY vault.
 
+## Confidential Salary Analytics + Privacy Transparency (22 Dec 2026)
+
+Aggregates computed on ciphertexts at `fundRun`: average salary, count of
+salaries strictly above a public threshold, and remaining budget
+(`budgetCap - total`, floored at zero). **Auditor-only** — the employer and
+employees get no decrypt grant — and **suppressed below a minimum group of
+5 employees** (encrypted zeros, vault-only ACL) so small teams cannot be
+re-identified from aggregates. The Privacy Transparency Panel on the
+[compliance page](https://sealedpay.cmd.page/compliance/) shows, in one
+place, what each role can and cannot decrypt, the public policy, the
+compliance booleans, and the analytics availability — checkable live
+without a wallet for the public parts. Live 5-employee proof (vault `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2`,
+`fundRun` tx `0x6510925d74af46b1ba2c2fa4762c081620ac4e6ecce97cf1b1823eb7353c0066`): salaries
+2,500/3,500/3,000/2,000/4,000 cPAY, policy 2,000/20,000/5,000, threshold
+3,000 — compliance PASS x4, auditor decrypted average 3,000, 2 above
+threshold, 5,000 budget remaining; employer/employee analytics ACL false.
+Evidence: `analytics-state.json`, reproduce with
+`frontend/scripts/e2e-analytics.mjs`.
+
+Unlike payroll tools that hide amounts behind a trusted intermediary or a
+private ledger, SealedPay's compliance and analytics are evaluated by the
+contract on FHE ciphertexts and verified against public booleans and ACL
+grants onchain — nobody, including us, holds a plaintext copy to leak.
+
 ## cPAY, gasless claims, and swap (16 Dec 2026)
 
 A second salary token and three capabilities were added after the first
 live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
-69/69 Foundry tests) and then deployed to BSC testnet:
+73/73 Foundry tests) and then deployed to BSC testnet:
 
 - **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
   encrypted balances/total supply, time-bounded operators, transfers cap
@@ -360,7 +385,7 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 69/69 Foundry tests incl. adversarial cases
+- **Mainnet readiness**: 73/73 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext salary
   amount path (only unwrap/faucet amounts are public by design), official
@@ -386,7 +411,7 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 69/69 PASS
+cd contracts && forge test   # 73/73 PASS
 ```
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
@@ -480,7 +505,7 @@ were promised for later publication; no specific URLs were shared live.
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 69/69 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Contracts + 73/73 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes

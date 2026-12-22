@@ -36,7 +36,7 @@ only; the total stays auditor-only.
   decrypt the run total).
 - Evidence: `compliance-state.json`, `frontend/scripts/e2e-compliance.mjs`,
   https://sealedpay.cmd.page/compliance/ (verify the booleans live, no wallet).
-- Tests: 6 compliance cases in the 69/69 Foundry suite (pass/fail per rule).
+- Tests: 6 compliance + 4 analytics cases in the 73/73 Foundry suite.
 - This vault is a dedicated compliance vault, not the active Live cPAY
   vault the employer page opens.
 
@@ -62,3 +62,12 @@ only; the total stays auditor-only.
 - Auditor-signed policy attestation so the declared policy itself is trusted.
 - Compliance history export for regulators (booleans + policy + tx links).
 - Independent external audit of the compliance path before any mainnet use.
+
+## Confidential Salary Analytics
+
+Average salary, count strictly above a public threshold, and remaining
+budget (`budgetCap - total`, floored at zero) are computed on ciphertexts
+at `fundRun` and granted to the auditor only — never the employer, never
+employees, never the public. Below a minimum group of 5 employees the
+aggregates are suppressed (encrypted zeros, vault-only ACL). See
+[ARCHITECTURE.md](ARCHITECTURE.md) for the full ACL matrix and risks.

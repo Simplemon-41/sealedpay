@@ -21,6 +21,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
-      - name: forge test (single source for the 69/69 figure)
+      - name: forge test (single source for the 73/73 figure)
         working-directory: contracts
         run: forge test -vv

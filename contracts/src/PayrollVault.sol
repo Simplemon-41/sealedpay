@@ -73,6 +73,16 @@ import {IERC7984} from "./IERC7984.sol";
 /// which is why the policy itself is public for anyone to judge.
 /// Every new ciphertext produced by an FHE operation gets its ACL re-applied.
 ///
+/// Confidential Salary Analytics: at fundRun the contract also computes,
+/// on ciphertexts, the average salary, how many salaries are strictly
+/// above a public analytics threshold, and the remaining budget
+/// (budgetCap - total, floored at zero). These aggregates are decryptable
+/// by the AUDITOR ONLY — never the employer, never employees, never the
+/// public — and only when the roster meets MIN_ANALYTICS_GROUP. Below
+/// that minimum group size analytics are suppressed: handles are encrypted
+/// zeros with vault-only ACL, so a small team cannot be re-identified
+/// from aggregates. The run total itself stays auditor-only as before.
+///
 /// Before fundRun the employer must hold the confidential token (mint
 /// USDCMock -> approve wrapper -> wrap) and authorize the vault as operator
 /// (token.setOperator(vault, until), short window: operators can move any
@@ -103,6 +113,10 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// by design: the employer cannot shorten it per run.
     uint256 public constant CLAIM_WINDOW = 30 days;
 
+    /// @notice Minimum roster size before salary analytics are released to
+    /// the auditor. Smaller groups are suppressed (see header).
+    uint256 public constant MIN_ANALYTICS_GROUP = 5;
+
     struct Run {
         RunState state;
         address[] employees; // roster snapshot at funding time
@@ -121,6 +135,13 @@ contract PayrollVault is ZamaMultiChainConfig {
         ebool complianceBudget; // run total <= policyBudgetCap
         ebool complianceCap; // every salary <= policyPerEmployeeCap
         ebool complianceAll; // AND of the three
+        // Confidential Salary Analytics snapshot (auditor-only aggregates,
+        // suppressed below MIN_ANALYTICS_GROUP).
+        uint64 analyticsThreshold;
+        bool analyticsAvailable;
+        euint128 encryptedAverage;
+        euint64 encryptedAboveThreshold;
+        euint128 encryptedRemainingBudget;
     }
 
     IERC7984 public immutable token;
@@ -132,6 +153,9 @@ contract PayrollVault is ZamaMultiChainConfig {
     uint64 public policyMinWage;
     uint64 public policyBudgetCap;
     uint64 public policyPerEmployeeCap;
+
+    /// @notice Public threshold for the analytics "count above" aggregate.
+    uint64 public analyticsThreshold;
 
     address[] private _roster;
     mapping(address => bool) public isEmployee;
@@ -171,6 +195,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     event RunExpired(uint256 indexed runId);
     event AuditorGranted(address indexed auditor);
     event PolicySet(uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap);
+    event AnalyticsThresholdSet(uint64 threshold);
 
     error NotEmployer();
     error NotEmployee();
@@ -267,6 +292,13 @@ contract PayrollVault is ZamaMultiChainConfig {
         policyBudgetCap = budgetCap;
         policyPerEmployeeCap = perEmployeeCap;
         emit PolicySet(minWage, budgetCap, perEmployeeCap);
+    }
+
+    /// @notice Publish the analytics threshold (public, like the policy).
+    /// Snapshotted into each run at funding time; frozen while pending/active.
+    function setAnalyticsThreshold(uint64 threshold) external onlyEmployer notFrozen {
+        analyticsThreshold = threshold;
+        emit AnalyticsThresholdSet(threshold);
     }
 
     // ---- roster -----------------------------------------------------------
@@ -411,8 +443,46 @@ contract PayrollVault is ZamaMultiChainConfig {
         FHE.makePubliclyDecryptable(run.complianceCap);
         FHE.makePubliclyDecryptable(run.complianceAll);
 
+        _computeAnalytics(runId, run, total);
+
         run.state = RunState.PendingVerification;
         emit RunFunded(runId, _roster.length);
+    }
+
+
+    /// @dev Confidential Salary Analytics on ciphertexts. Auditor-only, and
+    /// suppressed (encrypted zeros, vault-only ACL) below the minimum
+    /// group size so small teams cannot be re-identified.
+    function _computeAnalytics(uint256 runId, Run storage run, euint128 total) internal {
+        run.analyticsThreshold = analyticsThreshold;
+        run.analyticsAvailable = _roster.length >= MIN_ANALYTICS_GROUP;
+        if (run.analyticsAvailable) {
+            euint64 above = FHE.asEuint64(0);
+            for (uint256 i = 0; i < _roster.length; i++) {
+                ebool isAbove = FHE.gt(_encryptedRunSalary[runId][_roster[i]], analyticsThreshold);
+                above = FHE.add(above, FHE.asEuint64(isAbove));
+            }
+            run.encryptedAboveThreshold = above;
+            run.encryptedAverage = FHE.div(total, uint128(_roster.length));
+            euint128 budget = FHE.asEuint128(policyBudgetCap);
+            run.encryptedRemainingBudget =
+                FHE.select(FHE.le(total, budget), FHE.sub(budget, total), FHE.asEuint128(0));
+            FHE.allowThis(run.encryptedAboveThreshold);
+            FHE.allowThis(run.encryptedAverage);
+            FHE.allowThis(run.encryptedRemainingBudget);
+            if (auditor != address(0)) {
+                FHE.allow(run.encryptedAboveThreshold, auditor);
+                FHE.allow(run.encryptedAverage, auditor);
+                FHE.allow(run.encryptedRemainingBudget, auditor);
+            }
+        } else {
+            run.encryptedAboveThreshold = FHE.asEuint64(0);
+            run.encryptedAverage = FHE.asEuint128(0);
+            run.encryptedRemainingBudget = FHE.asEuint128(0);
+            FHE.allowThis(run.encryptedAboveThreshold);
+            FHE.allowThis(run.encryptedAverage);
+            FHE.allowThis(run.encryptedRemainingBudget);
+        }
     }
 
     /// @notice Finalize a PendingVerification run with the publicly decrypted
@@ -613,6 +683,11 @@ contract PayrollVault is ZamaMultiChainConfig {
             Run storage run = _runs[openRunId];
             if (FHE.isInitialized(run.encryptedTotal)) FHE.allow(run.encryptedTotal, newAuditor);
             if (FHE.isInitialized(run.encryptedFunded)) FHE.allow(run.encryptedFunded, newAuditor);
+            if (run.analyticsAvailable) {
+                FHE.allow(run.encryptedAverage, newAuditor);
+                FHE.allow(run.encryptedAboveThreshold, newAuditor);
+                FHE.allow(run.encryptedRemainingBudget, newAuditor);
+            }
         }
         emit AuditorGranted(newAuditor);
     }
@@ -695,6 +770,31 @@ contract PayrollVault is ZamaMultiChainConfig {
     {
         Run storage run = _runs[runId];
         return (run.complianceMinWage, run.complianceBudget, run.complianceCap, run.complianceAll);
+    }
+
+    /// @notice Confidential Salary Analytics for a run: (available,
+    /// threshold snapshot, encrypted average, encrypted count strictly
+    /// above threshold, encrypted remaining budget). Aggregates are
+    /// auditor-only and suppressed below MIN_ANALYTICS_GROUP.
+    function runAnalytics(uint256 runId)
+        external
+        view
+        returns (bool available, uint64 threshold, euint128 average, euint64 aboveThreshold, euint128 remainingBudget)
+    {
+        Run storage run = _runs[runId];
+        return (
+            run.analyticsAvailable,
+            run.analyticsThreshold,
+            run.encryptedAverage,
+            run.encryptedAboveThreshold,
+            run.encryptedRemainingBudget
+        );
+    }
+
+    /// @notice ACL introspection: may `who` decrypt this run's analytics?
+    function canDecryptAnalytics(uint256 runId, address who) external view returns (bool) {
+        Run storage run = _runs[runId];
+        return run.analyticsAvailable && FHE.isAllowed(run.encryptedAverage, who);
     }
 
     /// @notice Encrypted token balance held by the vault (backs unclaimed

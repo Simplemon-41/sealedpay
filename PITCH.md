@@ -1,7 +1,7 @@
 # SealedPay — Pitch
 
 **Private salaries. Verifiable payroll.**
-Confidential payroll on BNB Chain, sealed by Zama FHE. Live on BSC testnet:
+Confidential Payroll with Verifiable Compliance on BNB Chain, sealed by Zama FHE. Live on BSC testnet:
 https://sealedpay.cmd.page/ · Demo video (0:40 animated UI mock, music only): https://sealedpay.cmd.page/SealedPay-demo.mp4
 
 ---
@@ -28,6 +28,10 @@ ciphertexts it cannot read:
 
 ## 3. Why FHE, why now
 
+Payroll tools that hide amounts usually ask you to trust an intermediary or
+a private ledger. SealedPay instead proves compliance on ciphertexts:
+anyone can verify the booleans, nobody holds plaintext to leak.
+
 Selective disclosure is the hard part of confidential finance: privacy for
 employees, verifiability for auditors, compliance for regulators. FHE is the
 only primitive that computes on encrypted amounts, so all three hold at once.
@@ -44,8 +48,14 @@ Everything below is live on BSC testnet and checkable without trusting us
 - Gasless `claimFor` proven with an employee holding exactly 0 tBNB.
 - Confidential Payroll Compliance: minimum-wage, budget and per-employee-cap
   rules proven on ciphertexts — four public pass/fail booleans, no salary or
-  total revealed.
-- 69/69 Foundry tests, run locally (CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
+  total revealed. Budget verification included: the total is proven within
+  the declared budget without revealing the total.
+- Confidential Salary Analytics: average, count above threshold and
+  remaining budget computed on ciphertexts, decryptable by the auditor
+  only, suppressed for groups under 5 employees.
+- Privacy Transparency Panel: one page showing exactly what each role can
+  and cannot decrypt, with live onchain checks.
+- 73/73 Foundry tests, run locally (CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
 - Internally tested. Independent audit pending — required before mainnet.
 
 ## 5. What companies get

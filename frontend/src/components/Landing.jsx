@@ -36,7 +36,8 @@ const FEATURES = [
   [Lock, 'Encrypted salaries, end to end', 'Every salary is a Zama FHE ciphertext. The contract sums and verifies payroll it cannot read — no plaintext amount ever touches the chain.'],
   [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
-  [Scale, 'Confidential compliance', 'Prove every salary meets minimum wage, the total fits budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Live on testnet.'],
+  [Scale, 'Confidential Payroll with Verifiable Compliance', 'Prove every salary meets minimum wage, the total fits the declared budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Live on testnet.'],
+  [SearchCheck, 'Confidential salary analytics', 'Average, count above threshold and remaining budget computed on ciphertexts — auditor-only, suppressed for groups under 5 so small teams cannot be re-identified.'],
   [Atom, 'Built with lattice-based FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
@@ -276,7 +277,7 @@ export function LandingBottom() {
           sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
-            [ShieldCheck, '69/69 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters, compliance pass/fail per rule.'],
+            [ShieldCheck, '73/73 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, budget mismatch, underfunding refunds, frozen rosters, compliance pass/fail per rule, analytics minimum-group suppression.'],
             [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
             [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
           ].map(([Icon, title, desc], i) => (

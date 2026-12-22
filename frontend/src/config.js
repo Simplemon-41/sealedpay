@@ -84,6 +84,9 @@ export const PAYROLL_VAULT_ABI = parseAbi([
   'function policyPerEmployeeCap() view returns (uint64)',
   'function runPolicy(uint256 runId) view returns (uint64, uint64, uint64)',
   'function runCompliance(uint256 runId) view returns (bytes32, bytes32, bytes32, bytes32)',
+  'function setAnalyticsThreshold(uint64 threshold)',
+  'function runAnalytics(uint256 runId) view returns (bool, uint64, bytes32, bytes32, bytes32)',
+  'function canDecryptAnalytics(uint256 runId, address who) view returns (bool)',
 ])
 
 export const TOKEN_ABI = parseAbi([
@@ -200,4 +203,19 @@ export const COMPLIANCE = {
   fundTx: '0xf7493b32f259a7e855d156bdd22ee37cc8ef6feb5797ae0383843ae1254c1959',
   finalizeTx: '0xad153647cd60be3148bea464c68c442467cf966b30212e3fe7c97862533036a4',
   recorded: { minWageOk: true, budgetOk: true, capOk: true, allOk: true },
+}
+
+// Confidential Salary Analytics live proof (22 Dec 2026): 5-employee cPAY
+// run, aggregates computed on ciphertexts and decrypted by the auditor
+// only (average 3,000, 2 above the 3,000 threshold, 5,000 budget left).
+// Evidence: analytics-state.json in the repo.
+export const ANALYTICS = {
+  vault: '0x2bc3ab4055eadb99c9b7716158594f1abe68ced2',
+  deployTx: '0x8aa657458eac03ece844f404079f727d45226235dc371c1162f97d8f727b6982',
+  fundTx: '0x6510925d74af46b1ba2c2fa4762c081620ac4e6ecce97cf1b1823eb7353c0066',
+  finalizeTx: '0xc4741a4fbd2a969d4abc98d98c2424b57a3d0d3a5c6f258e661cb4a2d7c92008',
+  employer: '0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF',
+  employee: '0xb99A3A557719fb33cda66F42777174B6B60fd667',
+  auditor: '0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63',
+  recorded: { available: true, threshold: 3000, average: 3000, aboveThreshold: 2, remainingBudget: 5000 },
 }

@@ -1,0 +1,118 @@
+{
+  "steps": {
+    "deployVault": {
+      "txHash": "0x8aa657458eac03ece844f404079f727d45226235dc371c1162f97d8f727b6982",
+      "block": 149991066,
+      "gasUsed": "3817979",
+      "contractAddress": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2"
+    },
+    "addEmployees": {
+      "txHash": "0x1a94cda28081c03c6e0d5f39a75ff9f49cf3f06bfc4d3b0789e9649282e1581d",
+      "block": 149991101,
+      "gasUsed": "278952"
+    },
+    "setPolicy": {
+      "txHash": "0xcda6a66b578f04dd9112a1fa5de2d5760ccc33c4c12f0e6f65347a1b377817c0",
+      "block": 149991112,
+      "gasUsed": "70260"
+    },
+    "setSalaryAlice": {
+      "txHash": "0xaca66709d0c816fa98d20fcd3cdd083dba98f798814a9b43aa30a13c7e889eff",
+      "block": 149991167,
+      "gasUsed": "423425"
+    },
+    "setSalaryBob": {
+      "txHash": "0xad676810a1cdacc0efc025001f3019c6e9a3af874a33f6606b033ce1501c9f64",
+      "block": 149991220,
+      "gasUsed": "398020"
+    },
+    "setAnalyticsThreshold": {
+      "txHash": "0x7da76b7f49fd4ac52069fa60aac43a2c76a3967f6f49c81ea5f6f037c3bafde6",
+      "block": 149991231,
+      "gasUsed": "29871"
+    },
+    "setSalaryCarol": {
+      "txHash": "0x4dddb961e342af9f96094fbf2578e0c0d2423f74eabd48ac485a09a7a4890c68",
+      "block": 149991283,
+      "gasUsed": "397996"
+    },
+    "setSalaryDave": {
+      "txHash": "0x618f2a8dae76dc80222e8d4619c4d1141cc8ba4e6d5b0698569d6598f000719a",
+      "block": 149991336,
+      "gasUsed": "398008"
+    },
+    "setSalaryErin": {
+      "txHash": "0xecc651d074b6002050535217fc609ad9198f5818aeb735d0a50ee4efd6026558",
+      "block": 149991863,
+      "gasUsed": "397996"
+    },
+    "grantAuditor": {
+      "txHash": "0xb06be327533f07ca878fb0d5e2f62f4c831c8870146d84f65d6c322cb9350cbf",
+      "block": 149991874,
+      "gasUsed": "84732"
+    },
+    "setOperator": {
+      "txHash": "0x9d5d5466641587ec5a6877967d72480aee74360273424596133a31c3de56a2f2",
+      "block": 149991884,
+      "gasUsed": "46178"
+    },
+    "createRun": {
+      "txHash": "0x4899971a7d3ad50c0b3c6faaaea115a54e1bfac4be31d5b918d7093b339f33af",
+      "block": 149991895,
+      "gasUsed": "74098"
+    },
+    "fundRun": {
+      "txHash": "0x6510925d74af46b1ba2c2fa4762c081620ac4e6ecce97cf1b1823eb7353c0066",
+      "block": 149991949,
+      "gasUsed": "2616865"
+    },
+    "finalizeRun": {
+      "txHash": "0xc4741a4fbd2a969d4abc98d98c2424b57a3d0d3a5c6f258e661cb4a2d7c92008",
+      "block": 149991986,
+      "gasUsed": "631935"
+    }
+  },
+  "policy": {
+    "minWage": "2000",
+    "budgetCap": "20000",
+    "perEmployeeCap": "5000",
+    "analyticsThreshold": "3000",
+    "token": "cPAY"
+  },
+  "addresses": {
+    "token": "0x03f858dAa54d72f3448051B221030757460F721f",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "alice": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+    "bob": "0xc92Fc184546a0129694BFcC0c4416A3bd16260ea",
+    "carol": "0x1F221dd8b556FdD86769Bb0A990A10aD89954f88",
+    "dave": "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+    "erin": "0xdA55554dAA9B19619ccb3ae2A7a80e1C88f5d006",
+    "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+    "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2"
+  },
+  "spentWei": "966631500000000",
+  "compliance": {
+    "minWageOk": true,
+    "budgetOk": true,
+    "capOk": true,
+    "allOk": true,
+    "sumCheckMatches": true
+  },
+  "finalRunState": 3,
+  "analytics": {
+    "available": true,
+    "threshold": "3000",
+    "average": "3000",
+    "aboveThreshold": "2",
+    "remainingBudget": "5000",
+    "auditorCanDecrypt": true,
+    "employerCanDecrypt": false,
+    "employeeCanDecrypt": false
+  },
+  "acl": {
+    "auditorCanDecryptAliceSalary": false,
+    "employerCanDecryptBobSalary": false,
+    "auditorCanDecryptTotal": true,
+    "employerCanDecryptTotal": false
+  }
+}

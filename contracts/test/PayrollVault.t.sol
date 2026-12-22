@@ -532,4 +532,85 @@ contract PayrollVaultTest is TestFhevm {
         (uint64 minWage,,) = vault.runPolicy(runId);
         assertEq(minWage, 2_000);
     }
+
+    // ---- Confidential Salary Analytics --------------------------------------
+    // Aggregates are auditor-only and suppressed below MIN_ANALYTICS_GROUP (5).
+
+    function _addThreeMore() internal returns (Account memory carol, Account memory dave, Account memory erin) {
+        carol = makeAccount("carol");
+        dave = makeAccount("dave");
+        erin = makeAccount("erin");
+        address[] memory extra = new address[](3);
+        extra[0] = carol.addr;
+        extra[1] = dave.addr;
+        extra[2] = erin.addr;
+        vm.prank(employer.addr);
+        vault.addEmployees(extra);
+    }
+
+    function test_analyticsAuditorOnlyAtMinGroup() public {
+        (Account memory carol, Account memory dave, Account memory erin) = _addThreeMore();
+        _setupSalaries(); // Alice 2,500 Bob 3,500
+        _setSalary(carol.addr, 3_000);
+        _setSalary(dave.addr, 2_000);
+        _setSalary(erin.addr, 4_000); // total 15,000, average 3,000
+        _setPolicy(2_000, 20_000, 5_000);
+        vm.startPrank(employer.addr);
+        vault.setAnalyticsThreshold(3_000);
+        vault.grantAuditor(auditor.addr);
+        vm.stopPrank();
+        uint256 runId = _fundRun(15_000);
+        (bool available, uint64 threshold, euint128 average, euint64 above, euint128 remaining) =
+            vault.runAnalytics(runId);
+        assertTrue(available);
+        assertEq(threshold, 3_000);
+        assertEq(decrypt(average, vaultAddress, auditor.key), 3_000);
+        assertEq(decrypt(above, vaultAddress, auditor.key), 2); // Bob + Erin strictly above
+        assertEq(decrypt(remaining, vaultAddress, auditor.key), 5_000); // 20,000 - 15,000
+        // Auditor only: not employer, not employees.
+        assertTrue(vault.canDecryptAnalytics(runId, auditor.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, employer.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, alice.addr));
+        assertFalse(vault.canDecryptSalary(carol.addr, auditor.addr));
+    }
+
+    function test_analyticsSuppressedBelowMinGroup() public {
+        _setupSalaries(); // only 2 employees < 5
+        _setPolicy(2_000, 10_000, 4_000);
+        vm.startPrank(employer.addr);
+        vault.setAnalyticsThreshold(3_000);
+        vault.grantAuditor(auditor.addr);
+        vm.stopPrank();
+        uint256 runId = _fundRun(TOTAL);
+        (bool available,,,,) = vault.runAnalytics(runId);
+        assertFalse(available);
+        assertFalse(vault.canDecryptAnalytics(runId, auditor.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, employer.addr));
+    }
+
+    function test_analyticsRemainingBudgetFloorsAtZero() public {
+        (Account memory carol, Account memory dave, Account memory erin) = _addThreeMore();
+        _setupSalaries();
+        _setSalary(carol.addr, 3_000);
+        _setSalary(dave.addr, 2_000);
+        _setSalary(erin.addr, 4_000); // total 15,000 > budget 10,000
+        _setPolicy(2_000, 10_000, 5_000);
+        vm.startPrank(employer.addr);
+        vault.setAnalyticsThreshold(3_000);
+        vault.grantAuditor(auditor.addr);
+        vm.stopPrank();
+        uint256 runId = _fundRun(15_000);
+        (,,, , euint128 remaining) = vault.runAnalytics(runId);
+        assertEq(decrypt(remaining, vaultAddress, auditor.key), 0);
+        (ebool minOk, ebool budgetOk,, ebool allOk) = _compliance(runId);
+        assertTrue(decryptPublic(minOk));
+        assertFalse(decryptPublic(budgetOk)); // budget mismatch is visible as boolean only
+        assertFalse(decryptPublic(allOk));
+    }
+
+    function test_analyticsThresholdEmployerOnly() public {
+        vm.prank(alice.addr);
+        vm.expectRevert(PayrollVault.NotEmployer.selector);
+        vault.setAnalyticsThreshold(1_000);
+    }
 }
