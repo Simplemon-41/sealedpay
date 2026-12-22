@@ -34,9 +34,11 @@ export function isAllowedRpcUrl(value) {
     && RPC_ALLOWLIST.includes(url.href.replace(/\/$/, ''))
 }
 
-// Amounts are euint64 raw units. UI treats them as cUSDCMock with 6 decimals.
+// Amounts are euint64 raw units, 6 decimals for both salary tokens.
+// Demo amounts are labelled cPAY (our token); live mode shows the selected
+// token (cPAY or Zama's cUSDCMock) — the two are never mixed in one view.
 export const AMOUNT_DECIMALS = 6
-export const AMOUNT_SYMBOL = 'cUSDCMock'
+export const AMOUNT_SYMBOL = 'cPAY'
 export const TOKEN_ADDRESS = '0xbD875FBC6048461f703691793049Da082CeF9e78' // Zama cUSDCMock (ERC-7984)
 export const UNDERLYING_ADDRESS = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC' // USDCMock, 6 decimals
 export const RUN_STATES = ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled','Expired']
@@ -151,3 +153,32 @@ export const ERC20_ABI = parseAbi([
   'function symbol() view returns (string)',
   'function claimDemo()',
 ])
+
+// ---- permanent example run + proofs (see /proofs, E2E_LIVE.md) -----------
+// First live run, 16 Dec 2026: Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock,
+// Draft -> PendingVerification -> Active -> Completed. This vault/run stays
+// on BSC testnet permanently for judges to inspect.
+export const EXAMPLE_RUN = {
+  vault: PAYROLL_VAULT_ADDRESS,
+  employer: '0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF',
+  alice: '0xb99A3A557719fb33cda66F42777174B6B60fd667',
+  bob: '0xc92Fc184546a0129694BFcC0c4416A3bd16260ea',
+  auditor: '0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63',
+}
+export const PROOF_CONTRACTS = [
+  ['PayrollVault (cPAY, gasless)', '0x893b79b266988Dd05931738809e741Db13751E0f', '0xa3d7700049d400ff0372392c8c5cb33380e91740cf6f76399bb1435104e586bb'],
+  ['PayrollVault (cUSDCMock, gasless)', '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', '0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d'],
+  ['PayrollVault (cUSDCMock, example run)', PAYROLL_VAULT_ADDRESS, '0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9'],
+  ['cPAY (ConfidentialPayrollToken, fixed 100M)', '0x03f858dAa54d72f3448051B221030757460F721f', '0xef9493045c725fc129bd5882038fd618b3670657abe74160ee0dd4ac50a24db6'],
+  ['cUSDCMock (Zama official wrapper)', TOKEN_ADDRESS, ''],
+]
+export const PROOF_TXS = [
+  ['setSalary(Alice, enc(2,500))', '0xd5c62ae521640ecefcaf47fc17b8ccc4f97b0013c296186b4b69dfa2b7f789a0'],
+  ['setSalary(Bob, enc(3,500))', '0x3b1da190d97d0ef0307e33e5090e9f6c5d731fd1c2b10d5ef5b33d47d2fdf7a3'],
+  ['createRun() -> run #1', '0xb48a6ff5739cbf35eeff810f8a628f6a68ff183ab4b9e2a2ee8b82551c793749'],
+  ['fundRun(1, enc(6,000))', '0x0a2461c3dac3a8788f8e9de13295114d227203b6e3355ddea8102a19e024cb91'],
+  ['finalizeRun(1, sum-check true, KMS proof)', '0x19f1fbd1daa4b52e498a769aa791514bfb383e6917d805c8957f69a8957b904c'],
+  ['Alice claim(1)', '0xcf2868d2cfba04853155281c1db77d3fdc04d09777585a0a35a59de3b1bca670'],
+  ['grantAuditor(auditor) — total only', '0x7f43b1bcf8cdee1e26a1c7f222bd90c41e2756bb932656d724cca0fc89ff67a4'],
+  ['Bob claim(1) — run Completed', '0x71b3dfb46a3dd77e2f71bd94388dccf6dd907122088ae13f9812c9957a1de53b'],
+]

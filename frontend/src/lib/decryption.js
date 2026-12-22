@@ -1,6 +1,7 @@
 // Zama relayer SDK wrapper: input encryption + authorized (EIP-712) decryption.
 // Loaded lazily so the demo mode never pays the WASM cost.
 import { ZAMA_BSC_TESTNET_CONFIG, PAYROLL_VAULT_ADDRESS, CHAIN } from '../config.js'
+import { emitFhe, setDecryptSession } from './fheStatus.js'
 
 let instancePromise = null
 
@@ -26,11 +27,16 @@ const toHex = (bytes) =>
 
 /** Encrypt one euint64 amount bound to (vault, sender). Returns {handle, inputProof} hex. */
 export async function encryptAmount(amountRaw, senderAddress, contractAddress = PAYROLL_VAULT_ADDRESS) {
-  const fhevm = await getFhevmInstance()
-  const input = fhevm.createEncryptedInput(contractAddress, senderAddress)
-  input.add64(amountRaw)
-  const { handles, inputProof } = await input.encrypt()
-  return { handle: toHex(handles[0]), inputProof: toHex(inputProof) }
+  emitFhe('loading Zama SDK', 'WASM + relayer config for chain 97')
+  try {
+    const fhevm = await getFhevmInstance()
+    emitFhe('encrypting amount in your browser', 'building the ZK input proof — plaintext never leaves this page')
+    const input = fhevm.createEncryptedInput(contractAddress, senderAddress)
+    input.add64(amountRaw)
+    const { handles, inputProof } = await input.encrypt()
+    emitFhe(null)
+    return { handle: toHex(handles[0]), inputProof: toHex(inputProof) }
+  } catch (e) { emitFhe(null); throw e }
 }
 
 /**
@@ -39,6 +45,10 @@ export async function encryptAmount(amountRaw, senderAddress, contractAddress = 
  * is enforced by the Zama KMS/relayer, not by this UI.
  */
 export async function userDecryptHandle(handle, userAddress, signTypedData, contractAddress = PAYROLL_VAULT_ADDRESS) {
+  try { return await userDecryptInner(handle, userAddress, signTypedData, contractAddress) } catch (e) { emitFhe(null); throw e }
+}
+async function userDecryptInner(handle, userAddress, signTypedData, contractAddress) {
+  emitFhe('loading Zama SDK', 'preparing authorized decryption')
   const fhevm = await getFhevmInstance()
   const keypair = fhevm.generateKeypair()
   const startTimestamp = Math.floor(Date.now() / 1000)
@@ -49,12 +59,14 @@ export async function userDecryptHandle(handle, userAddress, signTypedData, cont
     startTimestamp,
     durationDays,
   )
+  emitFhe('waiting for your EIP-712 permit signature', 'viewing costs 0 gas — this is not a transaction')
   const signature = await signTypedData({
     domain: eip712.domain,
     types: { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification },
     primaryType: 'UserDecryptRequestVerification',
     message: eip712.message,
   })
+  emitFhe('relayer/KMS checking the ACL', 'only handles allowed to your address are released')
   const results = await fhevm.userDecrypt(
     [{ handle, contractAddress }],
     keypair.privateKey,
@@ -65,6 +77,8 @@ export async function userDecryptHandle(handle, userAddress, signTypedData, cont
     startTimestamp,
     durationDays,
   )
+  emitFhe(null)
+  setDecryptSession({ address: userAddress, contract: contractAddress, startedAt: startTimestamp, expiresAt: startTimestamp + durationDays * 86400 })
   return results[handle]
 }
 
@@ -77,7 +91,11 @@ export async function publicDecryptHandle(handle) {
 
 /** Public decryption with KMS proof, for finalizeRun(runId, cleartext, proof). */
 export async function publicDecryptWithProof(handle) {
-  const fhevm = await getFhevmInstance()
-  const r = await fhevm.publicDecrypt([handle])
-  return { value: r.clearValues[handle], decryptionProof: r.decryptionProof }
+  emitFhe('publicly decrypting the sum-check boolean', 'the only publicly decryptable payroll value')
+  try {
+    const fhevm = await getFhevmInstance()
+    const r = await fhevm.publicDecrypt([handle])
+    emitFhe(null)
+    return { value: r.clearValues[handle], decryptionProof: r.decryptionProof }
+  } catch (e) { emitFhe(null); throw e }
 }

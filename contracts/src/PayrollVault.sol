@@ -51,8 +51,9 @@ import {IERC7984} from "./IERC7984.sol";
 /// ACL matrix (FHE ACL is the actual confidentiality, not `private`):
 /// - individual salary / claimable / paid: this vault + that employee only,
 ///   never publicly decryptable, never the employer, never the auditor.
-/// - run total / funded total: this vault + auditor only.
-/// - escrow remaining: this vault only.
+/// - run total: this vault + auditor only. Funded total / initial escrow:
+///   the transferred handle, also allowed to the employer who funded it.
+/// - escrow remaining after claims: this vault only.
 /// - sum-check boolean: publicly decryptable (reveals match/mismatch only).
 /// Every new ciphertext produced by an FHE operation gets its ACL re-applied.
 ///

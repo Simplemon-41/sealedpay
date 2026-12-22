@@ -26,15 +26,15 @@ export const btnGhost = `${btn} border border-slate-700 bg-slate-800/60 text-sla
 export const inputCls =
   'w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none'
 
-export function EncryptedAmount({ value, revealed }) {
+export function EncryptedAmount({ value, revealed, symbol = AMOUNT_SYMBOL }) {
   return (
     <span className="font-mono text-sm">
       {revealed !== null && revealed !== undefined ? (
         <motion.span initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-bold text-emerald-300">
-          {fmt(revealed)} {AMOUNT_SYMBOL}
+          {fmt(revealed)} {symbol}
         </motion.span>
       ) : (
-        <span className="text-slate-400" title={value}>•••••• {AMOUNT_SYMBOL}</span>
+        <span className="text-slate-400" title={value}>•••••• {symbol}</span>
       )}
     </span>
   )

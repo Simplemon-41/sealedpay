@@ -10,11 +10,11 @@ export default function AuditorPanel({ ctx }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
         <span className="text-sm text-slate-300">Σ encrypted salaries (total payroll)</span>
-        <Cipher revealed={revealed.total} />
+        <Cipher symbol={symbol} revealed={revealed.total} />
       </div>
       <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
         <span className="text-sm text-slate-300">Funded total, latest run</span>
-        <Cipher revealed={mode === 'demo' ? revealed.funded : undefined} />
+        <Cipher symbol={symbol} revealed={mode === 'demo' ? revealed.funded : undefined} />
       </div>
       <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
         <span className="text-sm text-slate-300">On-ciphertext sum-check</span>

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { menuUrl } from '../lib/sitePath.js'
+import PlaygroundPanel from '../features/playground/PlaygroundPanel.jsx'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -36,7 +37,7 @@ const FEATURES = [
   [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
   [ArrowLeftRight, 'Swap & transfer', 'Unwrap cPAY to public PAY and swap to BNB or USDT, or transfer confidentially wallet-to-wallet with the amount hidden.'],
-  [Atom, 'Anti-quantum by design', 'TFHE lattice cryptography from the post-quantum family protects recorded ciphertexts, plus ML-DSA signatures for approvals.'],
+  [Atom, 'Post-quantum-family FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
 
@@ -51,7 +52,7 @@ export function LandingTop({ faucet }) {
     <>
       <section aria-label="Features" className="mt-14">
         <SectionHead eyebrow="Why SealedPay"
-          title="Payroll the whole internet cannot read"
+          title="Salaries encrypted, totals auditable"
           sub="Onchain payroll today leaks every salary to coworkers and competitors. This one keeps amounts encrypted while staying fully verifiable." />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([Icon, title, desc], i) => (
@@ -86,9 +87,12 @@ export function LandingTop({ faucet }) {
             </Reveal>
           ))}
         </ol>
+        <Reveal className="mx-auto mt-10 max-w-3xl text-left">
+          <PlaygroundPanel />
+        </Reveal>
         <Reveal className="mt-8 text-center">
-          <a href={menuUrl('employer')} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
-            Try the live app <ArrowDown className="h-5 w-5" />
+          <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
+            Open live payroll (BSC testnet) <ArrowDown className="h-5 w-5" />
           </a>
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
         </Reveal>
@@ -187,7 +191,7 @@ const FAQS = [
   ['Do employees need BNB for gas?', 'No. Employees sign a claim authorization offchain and the employer sponsors the tBNB gas (meta-transaction). We proved it live: an employee with exactly 0 tBNB claimed 100 cPAY.'],
   ['What is cPAY?', 'Our ERC-7984 confidential salary token with a fixed supply of 100,000,000, minted once at genesis — there is no mint function after that. It is the token employees receive, never the gas token; gas is always tBNB. Testnet tokens have no monetary value and no return is promised.'],
   ['How do I cash out to BNB or USDT?', 'Unwrap cPAY 1:1 to public PAY, then swap on the built-in pool to tBNB or USDT, or transfer PAY to an exchange deposit address. The unwrapped amount becomes public; your remaining cPAY balance stays encrypted.'],
-  ['Is it really anti-quantum?', 'The confidentiality layer is: Zama TFHE is lattice-based, from the post-quantum family, so recorded salary ciphertexts do not fall to Shor\'s algorithm. Approvals can be signed with ML-DSA. Wallet keys and BSC consensus are still ECDSA — we state that boundary plainly instead of claiming the whole chain is post-quantum.'],
+  ['Is it post-quantum?', 'The confidentiality layer uses post-quantum-family cryptography: Zama TFHE is lattice-based, from the post-quantum family, so recorded salary ciphertexts do not fall to Shor\'s algorithm. Approvals can be signed with ML-DSA. Wallet keys and BSC consensus are still ECDSA — we state that boundary plainly instead of claiming the whole chain is post-quantum.'],
   ['Is this mainnet? Are funds real?', 'No — everything runs on BSC testnet (chain 97) for the BNB Privacy Hackathon, Zama track. Demo mode needs no wallet at all; live mode uses testnet tokens only.'],
 ]
 
@@ -253,8 +257,8 @@ export function LandingBottom({ onWhitepaper }) {
       </section>
 
       <section aria-label="Security" className="mt-16">
-        <SectionHead eyebrow="Security" title="Audited like an adversary would"
-          sub="We hunted our own product for the smallest hole before shipping it — every finding proven with a failing test first, then fixed and locked with regression tests." />
+        <SectionHead eyebrow="Security" title="Self-audited, adversarially tested"
+          sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
             [ShieldCheck, '63/63 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters.'],
@@ -341,7 +345,8 @@ export function SiteFooter({ vaultAddress, explorer }) {
           <ul className="mt-3 space-y-2 text-sm">
             <li><a href="https://github.com/Simplemon-41/sealedpay" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-emerald-300"><Code2 className="h-4 w-4" /> GitHub repository</a></li>
             <li><a href="https://github.com/Simplemon-41/sealedpay/blob/main/WHITEPAPER.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Whitepaper</a></li>
-            <li><a href="https://github.com/Simplemon-41/sealedpay/blob/main/SECURITY_AUDIT.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Security audit</a></li>
+            <li><a href="https://github.com/Simplemon-41/sealedpay/blob/main/SECURITY_AUDIT.md" target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">Internal security audit</a></li>
+            <li><a href={menuUrl('proofs')} className="text-slate-300 transition hover:text-emerald-300">Proofs (contracts & txs)</a></li>
             <li><a href={`${explorer}/address/${vaultAddress}`} target="_blank" rel="noreferrer" className="text-slate-300 transition hover:text-emerald-300">PayrollVault on explorer</a></li>
           </ul>
         </nav>

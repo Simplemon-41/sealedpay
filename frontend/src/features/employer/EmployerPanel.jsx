@@ -15,7 +15,7 @@ export default function EmployerPanel({ ctx }) {
             <div className="text-sm font-bold text-slate-100">{e.name}</div>
             <div className="font-mono text-xs text-slate-500">{short(e.address)}</div>
           </div>
-          <Cipher value={demoHandle(e.address)} revealed={mode === 'demo' && e.salary ? undefined : undefined} />
+          <Cipher symbol={symbol} value={demoHandle(e.address)} revealed={mode === 'demo' && e.salary ? undefined : undefined} />
         </li>
       ))}
     </ul>

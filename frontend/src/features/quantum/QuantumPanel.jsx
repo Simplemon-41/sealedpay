@@ -6,7 +6,7 @@ const toHex = (bytes) => '0x' + [...bytes].map((b) => b.toString(16).padStart(2,
 const fromHex = (hex) => Uint8Array.from(hex.replace(/^0x/, '').match(/.{2}/g).map((h) => parseInt(h, 16)))
 
 /**
- * Anti-quantum mode, honestly scoped:
+ * Post-quantum mode, honestly scoped:
  * - Salary confidentiality already rests on Zama TFHE — lattice-based FHE,
  *   a post-quantum cryptography family. A quantum computer that breaks
  *   RSA/ECC does not break lattice FHE ciphertexts.
@@ -78,7 +78,7 @@ export default function QuantumPanel({ ctx }) {
             as BSC adopts them. We protect confidentiality + offchain authorization now.</li>
         </ul>
         <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-800 bg-emerald-950/60 px-3 py-1.5 text-xs font-bold text-emerald-300">
-          <Atom className="h-4 w-4" /> Anti-quantum mode: lattice FHE + ML-DSA approvals
+          <Atom className="h-4 w-4" /> Post-quantum mode: lattice FHE + ML-DSA approvals
           {mode === 'live' && currentRun ? ` · run #${currentRun}` : ''}
         </div>
       </Card>

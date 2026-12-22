@@ -53,14 +53,14 @@ export default function Hero({ controls }) {
           </motion.div>
           <motion.div {...fade(reduce, 0.04)} className="flex flex-wrap gap-2">
             <span className="hero-badge"><ShieldCheck className="h-3.5 w-3.5" /> BNB Privacy Hackathon · Zama Track</span>
-            <span className="hero-badge hero-badge-cyan"><Atom className="h-3.5 w-3.5" /> Anti-quantum FHE</span>
+            <span className="hero-badge hero-badge-cyan"><Atom className="h-3.5 w-3.5" /> Post-quantum-family FHE</span>
             <span className="hero-badge hero-badge-amber"><Radio className="h-3.5 w-3.5" /> BSC testnet · chain 97</span>
           </motion.div>
 
           <motion.h1 {...fade(reduce, 0.08)}
             className="mt-5 text-[2.65rem] leading-[0.98] font-extrabold tracking-tight text-white sm:text-6xl">
             Sealed<span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Pay</span><span className="text-emerald-400">.</span><br />
-            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Payroll nobody can read.</span>
+            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Salaries stay encrypted.</span>
           </motion.h1>
 
           <motion.p {...fade(reduce, 0.16)} className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
@@ -71,7 +71,7 @@ export default function Hero({ controls }) {
 
           <motion.dl {...fade(reduce, 0.24)} className="mt-6 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
             {[
-              [<Counter key="a" to={57} suffix="/57" />, 'tests passing'],
+              [<Counter key="a" to={63} suffix="/63" />, 'tests passing'],
               [<Counter key="b" to={100} suffix="M" />, 'cPAY fixed supply'],
               [<Counter key="c" to={0} />, 'tBNB needed to claim'],
             ].map(([num, label]) => (
@@ -128,8 +128,9 @@ export default function Hero({ controls }) {
 
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-              Amounts never appear onchain in plaintext. Only the owner can reveal
-              a salary; the auditor sees the run total and nothing else.
+              Salary amounts stay encrypted onchain. Only the employee can reveal
+              their own salary; the auditor sees the run total and nothing else.
+              Addresses and timing are public.
             </p>
           </div>
         </motion.div>

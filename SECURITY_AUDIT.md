@@ -53,8 +53,9 @@ Regression: `test_zeroOutputSwapReverts`.
 ## Areas checked, no finding (with evidence)
 
 - **FHE ACL on every handle.** Salaries/claimable/paid: vault + that
-  employee only. Run total/funded: vault + auditor only. Vault escrow:
-  vault only. Sum-check boolean: publicly decryptable by design (reveals
+  employee only. Run total: vault + auditor only. Funded total / initial
+  escrow is the transferred handle, also allowed to the funding employer.
+  Escrow remaining after claims: vault only. Sum-check boolean: publicly decryptable by design (reveals
   match/mismatch only). cPAY balances: holder + token only; total supply
   and unwrap escrow: token only; transferred handles: sender, recipient,
   transient caller. Unwrap/faucet-funding amounts: publicly decryptable

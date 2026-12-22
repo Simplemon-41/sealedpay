@@ -6,9 +6,14 @@ SealedPay is confidential payroll with selective disclosure on BSC testnet, buil
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 [WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
-Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
+Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md) ·
+Self-audit 22 Dec: [SELF_AUDIT_20261222.md](SELF_AUDIT_20261222.md) (internal,
+not an independent external audit) · Proofs page: https://sealedpay.cmd.page/proofs/ ·
+Privacy Playground: https://sealedpay.cmd.page/playground/
 
-- **Demo**: https://sealedpay.cmd.page/
+- **Demo**: https://sealedpay.cmd.page/ (demo amounts are labelled cPAY;
+  live mode lets the employer choose cPAY, our ERC-7984 token, or cUSDCMock,
+  Zama's official wrapper — see the proofs page for both stacks)
 - **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`). (`sealedpay.js.org` was requested and rejected/closed; it is not a SealedPay address.)
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
@@ -297,8 +302,9 @@ therefore slower/untested, not blocked by design.
   show a busy state instead of appearing stuck.
 - **Mainnet readiness**: 63/63 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
-  refund, frozen roster), documented threat model, no plaintext amount
-  path, official confidential token instead of a self-deployed mock.
+  refund, frozen roster), documented threat model, no plaintext salary
+  amount path (only unwrap/faucet amounts are public by design), official
+  confidential token option alongside our own cPAY.
   The Zama testnet relayer needs no API key (confirmed at the 22 Dec 2026
   workshop); on mainnet a relayer API key is normally required, with
   self-hosting the relayer as the alternative. Failed-condition paths use

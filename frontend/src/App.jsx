@@ -27,6 +27,9 @@ import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, f
 import EmployerPanel from './features/employer/EmployerPanel.jsx'
 import EmployeePanel from './features/employee/EmployeePanel.jsx'
 import AuditorPanel from './features/auditor/AuditorPanel.jsx'
+import PlaygroundPanel from './features/playground/PlaygroundPanel.jsx'
+import ProofsPanel from './features/proofs/ProofsPanel.jsx'
+import FheIndicator from './components/FheIndicator.jsx'
 
 // ---------- helpers ----------
 const rawToAmount = (raw) => Number(raw) / 10 ** AMOUNT_DECIMALS
@@ -46,7 +49,7 @@ const demoHandle = (seed) => {
 }
 
 const DEMO_SEED = () => ({
-  // 4-wallet demo (ChatGPT review): employer + Alice 2,500 + Bob 3,500 + auditor (total 6,000)
+  // Demo roster mirrors the permanent example run: Alice 2,500 + Bob 3,500 = 6,000 (demo cPAY label)
   roster: [
     { name: 'Alice — Engineering', address: '0xA11ce00000000000000000000000000000000A01', salary: 2500 },
     { name: 'Bob — Design', address: '0xB0b0000000000000000000000000000000000B02', salary: 3500 },
@@ -58,7 +61,7 @@ const DEMO_SEED = () => ({
 })
 
 export default function App() {
-  const [mode, setMode] = useState('demo') // 'demo' | 'live'
+  const [mode, setMode] = useState(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'live') ? 'live' : 'demo') // 'demo' | 'live'
   const pathSeg = typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '').split('/').pop() : ''
   const [role, setRole] = useState({ api: 'agents', connect: 'connect-x' }[pathSeg] ?? (['profile','wallet','settings','roadmap','guide','security'].includes(pathSeg) ? pathSeg : 'employer'))
   const [demo, setDemo] = useState(DEMO_SEED)
@@ -277,7 +280,7 @@ export default function App() {
         const w = requireWallet()
         if (live?.runStatus !== 'Active') throw new Error(`Claim locked: run is ${live?.runStatus ?? 'unknown'}. Claims only while Active.`)
         const hash = await writeVault(w.walletClient, w.address, 'claim', [BigInt(live.currentRun)], vaultAddr)
-        say('ok', 'Claimed in cUSDCMock — confidential transfer, amount stays encrypted.', `${CHAIN.explorer}/tx/${hash}`)
+        say('ok', `Claimed in ${tokenOpt.symbol} — confidential transfer, amount stays encrypted.`, `${CHAIN.explorer}/tx/${hash}`)
         refreshLive()
       }
     }),
@@ -401,9 +404,9 @@ export default function App() {
 
   // Standalone pages: each menu is its own page/UI at /sealedpay/<menu>/,
   // separate from the main payroll UI. Same top-right menu navigates.
-  const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper']
+  const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs']
   if (SUBPAGES.includes(pathSeg)) {
-    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Anti-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper' }
+    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Post-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper', playground: 'Privacy Playground', proofs: 'Proofs' }
     return (
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
         <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
@@ -426,6 +429,7 @@ export default function App() {
               <span className="text-sm text-slate-400">Run #{currentRun ?? '—'} · {mode === 'demo' ? demo.runStatus : (live?.runStatus ?? '…')}</span>
             </div>
           )}
+          <FheIndicator />
           {notice && <div className={`mt-4 rounded-2xl border p-4 text-sm ${notice.kind === 'error' ? 'border-red-800/70 bg-red-950/50 text-red-200' : notice.kind === 'ok' ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200' : 'border-sky-800/70 bg-sky-950/50 text-sky-200'}`}>{notice.text} {notice.href && <a className="font-bold underline" href={notice.href} target="_blank" rel="noreferrer">View tx</a>}</div>}
           <div className="mt-6 grid gap-4">
             {pathSeg === 'employer' && <EmployerPanel ctx={ctx} />}
@@ -437,6 +441,8 @@ export default function App() {
             {pathSeg === 'quantum' && <QuantumPanel ctx={ctx} />}
             {pathSeg === 'faucet' && <FaucetGuide faucet={{ connected: !!wallet, busy: busy === 'faucet' || wrongChain, onClaim: () => { setMode('live'); setTokenId('cpay'); actions.claimFaucet() } }} />}
             {pathSeg === 'whitepaper' && <WhitepaperPanel />}
+            {pathSeg === 'playground' && <PlaygroundPanel />}
+            {pathSeg === 'proofs' && <ProofsPanel />}
             {pathSeg === 'api' && <AgentsPanel ctx={ctx} />}
             {['profile','wallet'].includes(pathSeg) && <AccountPanel ctx={ctx} section="profile" />}
             {pathSeg === 'settings' && <AccountPanel ctx={ctx} section="settings" />}
@@ -497,7 +503,7 @@ export default function App() {
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
           <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">What do you want to do?</h2>
           <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide']].map(([href,t,d]) => (
+            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide'],[menuUrl('playground'),'Privacy Playground','Same run, five views'],[menuUrl('proofs'),'Proofs','Contracts, txs, test results'],[`${menuUrl('employer')}?mode=live`,'View live payroll','BSC testnet, real contracts']].map(([href,t,d]) => (
               <a key={href} href={href} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
                 <span className="font-extrabold text-white">{t}</span>
                 <span className="mt-1 block text-sm text-slate-400">{d}</span>

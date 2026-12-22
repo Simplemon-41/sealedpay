@@ -173,7 +173,7 @@ export default function CompanyPanel({ ctx }) {
         <Card title="Roles — admin / HR / auditor" icon={ShieldCheck}>
           <ul className="space-y-2 text-sm text-slate-400">
             <li><b className="text-slate-100">Admin (employer wallet)</b> — roster, salaries, funding, auditor grant. Immutable per vault.</li>
-            <li><b className="text-slate-100">HR</b> — prepares roster CSV and run approvals (ML-DSA signed, Anti-Quantum tab); admin executes onchain.</li>
+            <li><b className="text-slate-100">HR</b> — prepares roster CSV and run approvals (ML-DSA signed, Post-Quantum tab); admin executes onchain.</li>
             <li><b className="text-slate-100">Auditor</b> — decrypts totals only, exports reports; never individual salaries (ACL-enforced).</li>
             <li><b className="text-slate-100">Employee</b> — decrypts own salary, claims (gasless sponsored option).</li>
           </ul>

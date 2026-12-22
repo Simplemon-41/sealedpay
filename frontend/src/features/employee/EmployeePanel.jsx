@@ -17,11 +17,11 @@ export default function EmployeePanel({ ctx }) {
                 <div className="font-bold text-slate-100">{e.name}</div>
                 <div className="font-mono text-xs text-slate-500">{short(e.address)} · handle {short(demoHandle(e.address + (e.salary ?? '')))}</div>
               </div>
-              <Cipher revealed={revealed[`salary:${e.address}`]} />
+              <Cipher symbol={symbol} revealed={revealed[`salary:${e.address}`]} />
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-400">
-              <span>Claimable: <Cipher revealed={revealed[`claimable:${e.address}`]} /></span>
-              <span>Paid: <Cipher revealed={revealed[`paid:${e.address}`]} /></span>
+              <span>Claimable: <Cipher symbol={symbol} revealed={revealed[`claimable:${e.address}`]} /></span>
+              <span>Paid: <Cipher symbol={symbol} revealed={revealed[`paid:${e.address}`]} /></span>
               {demo.claimed[e.address] && <span className="font-bold text-emerald-400">Claimed run #{demo.currentRun}</span>}
             </div>
             <div className="mt-3 flex gap-2">
@@ -48,7 +48,7 @@ export default function EmployeePanel({ ctx }) {
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/60 px-3 py-3">
           <span>Your salary</span>
-          <Cipher revealed={wallet ? revealed[`salary:${wallet.address}`] : undefined} />
+          <Cipher symbol={symbol} revealed={wallet ? revealed[`salary:${wallet.address}`] : undefined} />
         </div>
         <div className="flex gap-2">
           <button onClick={() => actions.decryptOwn()} disabled={!!busy} className={btnGhost}>

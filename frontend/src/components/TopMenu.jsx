@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { menuUrl } from '../lib/sitePath.js'
 import {
   ArrowLeftRight, Atom, BookOpen, Bot, Building2, ChevronDown, Coins, FileText,
-  Fuel, Map, Menu, Send, Settings, ShieldAlert, ShieldCheck,
+  Eye, FileCheck2, Fuel, Map, Menu, Send, Settings, ShieldAlert, ShieldCheck,
   User, Wallet,
 } from 'lucide-react'
 
@@ -38,7 +38,9 @@ const GROUPS = [
     ['security', ShieldAlert, 'Security Rules', 'What users must obey'],
     ['roadmap', Map, 'Roadmap', 'Done, in progress, next'],
     ['whitepaper', FileText, 'Whitepaper', 'Design, FHE, honest limits'],
-    ['quantum', Atom, 'Anti-Quantum', 'FHE + ML-DSA approval'],
+    ['playground', Eye, 'Privacy Playground', 'One run, five views'],
+    ['proofs', FileCheck2, 'Proofs', 'Contracts, txs, tests'],
+    ['quantum', Atom, 'Post-Quantum', 'FHE + ML-DSA approval'],
   ]],
 ]
 
