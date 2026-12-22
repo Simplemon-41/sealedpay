@@ -89,7 +89,7 @@ export default function App() {
   useEffect(() => {
     if (['api','profile','wallet','settings','connect','roadmap','guide','security'].includes(pathSeg)) setTimeout(() => document.getElementById('app')?.scrollIntoView(), 400)
     if (location.hash === '#api') { setRole('agents'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
-    if (['#profile','#wallet','#settings','#connect-x','#connect-telegram'].includes(location.hash)) { setRole(location.hash.slice(1)); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
+    if (['#profile','#wallet','#settings','#connect-x'].includes(location.hash)) { setRole(location.hash.slice(1)); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
     if (location.hash === '#whitepaper') { setRole('whitepaper'); setTimeout(() => document.getElementById('app')?.scrollIntoView(), 300) }
   }, [])
   const setF = (k) => (e) => setForms((f) => ({ ...f, [k]: e.target.value }))
