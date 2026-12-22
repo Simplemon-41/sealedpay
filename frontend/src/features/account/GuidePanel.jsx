@@ -26,7 +26,7 @@ const SECURITY = [
   'Privacy boundary, honestly: salary amounts and balances are encrypted; roster addresses, timing and claim events are public metadata.',
   'Unwrapping cPAY to PAY makes only that amount public; your remaining cPAY balance stays encrypted.',
   'Connect X verification is a signed code posted publicly — never post your seed phrase, keys, or wallet password as a "code".',
-  'Telegram/Discord: our bot never asks for keys or funds. Discord connect is SOON and not live yet.',
+  'Confidential is not anonymous: addresses, timing and claim events are public; salary amounts are encrypted and only the employee (own salary) or granted auditor (run total only) can decrypt.',
 ]
 const PRIVACY = [
   ['No analytics, no tracking, no SealedPay server', 'This is a static site on GitHub Pages. There is no SealedPay backend collecting visitor data, no analytics, no ads, no error reporting, and fonts/icons are self-hosted. We cannot see your salary, your decrypted balances, or what you type — decrypted values live only in your browser memory and are never stored or sent anywhere.'],
@@ -35,7 +35,6 @@ const PRIVACY = [
   ['Zama relayer / KMS (only when you encrypt or decrypt)', 'Encrypting a salary sends ciphertext + proof; decrypting sends the ciphertext handle and your EIP-712 permit signature. The relayer returns the value re-encrypted to a one-time key generated in your browser, so the plaintext salary is only ever reconstructed on your device.'],
   ['WalletConnect / Reown (only if you choose it)', 'If you connect via WalletConnect, its relay sees your IP and routes encrypted session messages between this page and your wallet app; your wallet address is shared with this page after you approve. The QR is rendered locally — no Reown modal loads and nothing is contacted before you pick WalletConnect. Prefer zero relay? Use a browser-extension or in-app wallet instead.'],
   ['X oEmbed (only when you verify Connect X)', 'Verifying sends the public post link you paste to X (publish.twitter.com) to read its author and text. Nothing is sent before you click Verify, and your wallet signature is never stored or uploaded.'],
-  ['Telegram bot (only if you open it)', 'Opening the bot link tells Telegram your Telegram account started our bot with a one-time code. The code contains no wallet or salary data.'],
   ['Stored on your device only', 'Settings, address book labels, transfer/claim history (amounts are never stored), and social-link status live in your browser localStorage — never uploaded. Delete them anytime in Settings → Delete my local data. Wallet session keys, if you use WalletConnect, are stored by your wallet connection on this device; disconnect to end the session.'],
   ['Public onchain metadata (by design)', 'Roster addresses, run timing, claim events and unwrapped swap amounts are public blockchain data anyone can read. Amounts that stay confidential never appear in plaintext onchain.'],
 ]

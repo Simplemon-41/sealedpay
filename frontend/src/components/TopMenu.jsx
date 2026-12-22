@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { menuUrl } from '../lib/sitePath.js'
 import {
   ArrowLeftRight, Atom, BookOpen, Bot, Building2, ChevronDown, Coins, FileText,
-  Fuel, Map, Menu, MessagesSquare, Send, Settings, ShieldAlert, ShieldCheck,
+  Fuel, Map, Menu, Send, Settings, ShieldAlert, ShieldCheck,
   User, Wallet,
 } from 'lucide-react'
 
@@ -25,11 +25,10 @@ const GROUPS = [
     ['transfer', Send, 'Transfer', 'Send cPAY / PAY to a wallet'],
   ]],
   ['Akun', [
-    ['profile', User, 'Profile', 'Wallet, X & Telegram status'],
+    ['profile', User, 'Profile', 'Wallet and X status'],
     ['wallet', Wallet, 'Wallet', 'tBNB · PAY · cPAY balances'],
     ['settings', Settings, 'Settings', 'RPC, language'],
-    ['connect', ShieldCheck, 'Connect X / Telegram', 'Verified by signed code post'],
-    ['connect-discord', MessagesSquare, 'Connect Discord', 'SOON — not live yet', true],
+    ['connect', ShieldCheck, 'Connect X', 'Verified by signed code post'],
   ]],
   ['Developer', [
     ['api', Bot, 'API', 'SealedPay ID, API key, Agent SDK & MCP'],

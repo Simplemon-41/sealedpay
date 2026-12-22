@@ -403,7 +403,7 @@ export default function App() {
   // separate from the main payroll UI. Same top-right menu navigates.
   const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper']
   if (SUBPAGES.includes(pathSeg)) {
-    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X / Telegram / Discord', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Anti-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper' }
+    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Anti-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper' }
     return (
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
         <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">

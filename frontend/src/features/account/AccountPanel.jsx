@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { formatEther } from 'viem'
 import {
-  BadgeCheck, Coins, Copy, ExternalLink, KeyRound, Loader2, MessagesSquare, Send,
+  BadgeCheck, Coins, Copy, ExternalLink, KeyRound, Loader2,
   Settings, ShieldCheck, User, Wallet,
 } from 'lucide-react'
 import { CHAIN, ERC20_ABI, PAYROLL_TOKENS, SWAP, isAllowedRpcUrl } from '../../config.js'
@@ -73,8 +73,6 @@ export default function AccountPanel({ ctx, section }) {
     if (!(v.handle && v.code && v.wallet) || !proof
       || proof.handle.toLowerCase() !== String(v.handle).toLowerCase()) return { status: 'none' }
     return { ...v, postUrl: proof.url } })
-  const [tg, setTg] = useState(() => ls.get('sealedpay-telegram', { status: 'none' }))
-  const [tgCheck, setTgCheck] = useState(null) // {state,msg} hasil klik Check confirmation, tampil di kartu
   const [handle, setHandle] = useState(x.handle ?? '')
   const [postUrl, setPostUrl] = useState('')
   const claims = ls.get('sealedpay-claims', [])
@@ -144,70 +142,6 @@ export default function AccountPanel({ ctx, section }) {
     setX(next); ls.set('sealedpay-x', next)
     say('ok', `Verified locally: @${x.handle} posted ${x.code}, and your wallet signed the link. This status is stored only in this browser — no SealedPay server attests it.`)
   })
-
-  const startTelegram = () => {
-    // Longer suffix than X codes: only its SHA-256 hash is published, and a
-    // 10-char suffix keeps that hash impractical to brute-force.
-    const code = 'SP' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')
-    const next = { status: 'pending', code, wallet: address ?? null }
-    setTg(next); ls.set('sealedpay-telegram', next)
-  }
-
-  // ---- Connect Telegram confirmation ----
-  // The bot publishes ONLY the SHA-256 hash of confirmed codes to a public
-  // file (branch `confirmations` of the sealedpay repo) — never the code,
-  // username, or chat id. This page hashes its own code and compares; a
-  // fake code's hash will not be in the file, so it can never verify.
-  const checkTelegram = async (silent = false) => {
-    if (!tg.code) {
-      if (!silent) setTgCheck({ state: 'error', msg: 'Belum ada kode. Tekan Generate Telegram code dulu.' })
-      return false
-    }
-    if (!silent) setTgCheck({ state: 'checking', msg: 'Memeriksa berkas konfirmasi publik…' })
-    try {
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tg.code))
-      const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-      const res = await fetch(
-        `https://raw.githubusercontent.com/Simplemon-41/sealedpay/confirmations/confirmed-codes.json?t=${Date.now()}`,
-        { cache: 'no-store' })
-      if (!res.ok) throw new Error(`confirmations ${res.status}`)
-      const data = await res.json()
-      if ((data.hashes ?? []).includes(hash)) {
-        if (tg.status !== 'verified') {
-          const next = { ...tg, status: 'verified', verifiedAt: new Date().toISOString() }
-          setTg(next); ls.set('sealedpay-telegram', next)
-          say('ok', 'Telegram verified locally: the bot confirmed your code (hash match). The status itself is stored only in this browser.')
-        }
-        if (!silent) setTgCheck({ state: 'verified', msg: `Terverifikasi ${new Date().toLocaleTimeString()} — hash kodemu cocok di berkas konfirmasi publik.` })
-        return true
-      }
-      if (tg.status === 'verified') { // forged local flag, hash not published
-        const next = { ...tg, status: 'pending' }
-        setTg(next); ls.set('sealedpay-telegram', next)
-      }
-      if (!silent) {
-        const msg = `Belum ditemukan (${new Date().toLocaleTimeString()}). Kirim kode ${tg.code} ke @SealedPay_bot, tunggu balasannya, lalu tekan Check confirmation lagi.`
-        setTgCheck({ state: 'notfound', msg })
-        say('info', 'Not confirmed yet. Send the code to @SealedPay_bot, wait for its reply, then check again.')
-      }
-      return false
-    } catch {
-      if (!silent) {
-        setTgCheck({ state: 'error', msg: `Gagal membaca berkas konfirmasi (${new Date().toLocaleTimeString()}). Periksa koneksi lalu tekan lagi — status tetap menunggu, tanpa centang palsu.` })
-        say('info', 'Could not read the confirmation file yet. Status stays waiting — no fake checkmark.')
-      }
-      return false
-    }
-  }
-
-  useEffect(() => {
-    if (section !== 'connect' || !tg.code) return
-    checkTelegram(true)
-    if (tg.status === 'verified') return
-    const t = setInterval(() => checkTelegram(true), 15000)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, tg.code, tg.status])
 
   const saveSettings = (patch) => {
     const next = { ...settings, ...patch }
@@ -279,45 +213,6 @@ export default function AccountPanel({ ctx, section }) {
           </>)}
         </div>
       </Card>
-      <Card title="Connect Telegram" icon={Send} right={<StatusPill status={tg.status} />}>
-        <div className="space-y-3 text-sm text-slate-300">
-          <p>Telegram's Login Widget needs a bot whose domain is registered with BotFather — a GitHub Pages site cannot register that domain, so no fake widget here. Instead: send your unique code to our bot.</p>
-          {tg.status === 'verified' ? (<>
-            <p className="text-emerald-300"><b>Telegram verified locally.</b> The bot confirmed code <span className="font-mono">{tg.code}</span>; the status is stored only in this browser, not attested by a SealedPay server.</p>
-            <p className="text-slate-400">How it was proven: the bot published only the SHA-256 hash of your code to a public confirmation file — never your code, username, or chat id — and this page matched its own hash against it.</p>
-            <button onClick={startTelegram} className={btnGhost}><Send className="h-4 w-4" /> Link a different Telegram</button>
-          </>) : tg.status === 'pending' ? (<>
-            <p>Your code: <b className="font-mono text-emerald-300">{tg.code}</b></p>
-            <div className="flex flex-wrap gap-2">
-              <a className={btnPrimary} target="_blank" rel="noreferrer" href={`https://t.me/SealedPay_bot?start=${tg.code}`}>
-                <Send className="h-4 w-4" /> Open @SealedPay_bot with code</a>
-              <button onClick={() => checkTelegram()} disabled={tgCheck?.state === 'checking'} className={btnGhost}>
-                {tgCheck?.state === 'checking'
-                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <BadgeCheck className="h-4 w-4" />}
-                {tgCheck?.state === 'checking' ? 'Checking…' : 'Check confirmation'}</button>
-            </div>
-            {tgCheck && (
-              <p role="status" className={`rounded-xl border p-3 ${tgCheck.state === 'verified'
-                ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200'
-                : tgCheck.state === 'checking'
-                  ? 'border-sky-800/70 bg-sky-950/50 text-sky-200'
-                  : 'border-amber-800/70 bg-amber-950/50 text-amber-200'}`}>{tgCheck.msg}</p>
-            )}
-            <p>Or send the code to the bot as a plain message. This page re-checks automatically every 15 seconds.</p>
-            <p className="text-slate-400">Privacy: the bot publishes only the SHA-256 hash of confirmed codes — never the code itself, your username, or chat id. This page hashes your code locally and compares. A fake code cannot match.</p>
-          </>) : (
-            <button onClick={startTelegram} className={btnPrimary}><Send className="h-4 w-4" /> Generate Telegram code</button>
-          )}
-        </div>
-      </Card>
-      <Card title="Connect Discord" icon={MessagesSquare} right={<span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-extrabold text-slate-950">SOON</span>}>
-        <div className="space-y-3 text-sm text-slate-300">
-          <p>Discord connection is <b className="text-white">coming soon</b> — it is not live yet, so there is no button to click and no fake connected state.</p>
-          <button disabled aria-disabled="true" className={`${btnGhost} cursor-not-allowed opacity-55`}>
-            <MessagesSquare className="h-4 w-4" /> Connect Discord — SOON</button>
-        </div>
-      </Card>
     </div>
   )
 
@@ -331,7 +226,6 @@ export default function AccountPanel({ ctx, section }) {
             <p>Network <b className="text-white">{CHAIN.name} · 97</b> ·{' '}
               <a className="underline" href={`${CHAIN.explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan <ExternalLink className="inline h-3.5 w-3.5" /></a></p>
             <p>X: <StatusPill status={x.status} /> {x.handle && <b className="text-white">@{x.handle}</b>}</p>
-            <p>Telegram: <StatusPill status={tg.status} /></p>
           </div>
         ) : <p className="text-sm text-slate-400">No wallet connected. Use the Connect Wallet button at the top-right — extension on laptop, wallet app on phone.</p>}
       </Card>

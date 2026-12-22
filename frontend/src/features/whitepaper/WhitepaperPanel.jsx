@@ -11,7 +11,7 @@ const SECTIONS = [
   ['7 · Anti-quantum authorization', 'Offchain payroll approvals can be signed with ML-DSA (FIPS 204) and verified in the browser. Honest boundary: BSC wallet keys and validators still use ECDSA; we protect confidentiality and authorization now and follow the chain migration path.'],
   ['8 · Threat model & audit', 'Adversarial Foundry tests cover ACL isolation, double claims, forged sum-check proofs, replayed meta-transactions and unwrap proofs, faucet exhaustion and swap slippage. Findings and fixes are recorded in SECURITY_AUDIT.md in the repository.'],
   ['9 · Agent integration', 'SealedPay ships an agent API: /api/agent.json and /llms.txt for discovery, a CLI in packages/agent-sdk (faucet-claim, deploy-vault, create-run, claim, auditor-total), and a read-only MCP server. Agents deploy their own vault and run sealed payrolls end to end; the KMS ACL still decides who may decrypt what.'],
-  ['10 · Roadmap', 'Testnet today: full lifecycle, gasless claims, swap and transfer. Next: external audit, mainnet deployment with real liquidity, hybrid post-quantum wallet signatures as BSC adopts them, and employer onboarding tooling.'],
+  ['10 · Roadmap', 'Testnet today: confidential payroll core, gasless claims, auditor-only totals. Next: external audit, then mainnet readiness (production relayer, real liquidity, HRIS, compliance reporting). Later: multi-chain payroll. No mainnet before the external audit passes.'],
 ]
 
 export default function WhitepaperPanel() {

@@ -192,26 +192,14 @@ const FAQS = [
 ]
 
 const ROADMAP = [
-  ['done', 'Selesai', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Live end-to-end.'],
-  ['done', 'Selesai', 'cPAY token + faucet', 'ERC-7984 confidential salary token, fixed supply 100,000,000 minted once, public faucet of 10 cPAY per address per day.'],
-  ['done', 'Selesai', 'Gasless employee claim', 'Employees sign offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB.'],
-  ['done', 'Selesai', 'Swap & transfer', 'Unwrap cPAY 1:1 to public PAY, swap to tBNB/USDT on the built-in pool, or transfer confidentially wallet-to-wallet.'],
-  ['done', 'Selesai', 'Agent API + MCP', 'agent.json manifest, llms.txt, agent SDK/CLI and a read-only MCP server so AI agents can discover and use SealedPay.'],
-  ['done', 'Selesai', 'Connect X / Telegram + menu pages', 'Wallet-signed social verification (X proven via public post, Telegram via bot code, no fake checkmarks) and every menu as its own page: API, cPAY, profile, wallet, settings, connect, roadmap, guide, security.'],
-  ['done', 'Selesai', 'Custom domain sealedpay.cmd.page', 'SealedPay now lives on its own domain with HTTPS; the old GitHub Pages URL redirects here.'],
-  ['done', 'Selesai', 'Dedicated Telegram bot @SealedPay_bot', 'Official bot for Connect Telegram: it asks for your code, confirms it, and only the SHA-256 hash of confirmed codes is published — the site verifies your code against that hash, no fake checkmarks, no usernames or chat IDs exposed.'],
-  ['done', 'Selesai', 'SealedPay ID + API key', 'Unique random SealedPay ID per person plus an API key for the Agent SDK/CLI. Wallet connect and signature required to generate; the key is shown once, never sent to a server, only its hash is stored.'],
-  ['done', 'Selesai', 'Grouped menu', 'Top-right menu organized by purpose: Produk, Token & Dana, Akun, Developer, Bantuan.'],
-  ['done', 'Selesai', 'WalletConnect allowlist for sealedpay.cmd.page', 'sealedpay.cmd.page is live and added to the Reown WalletConnect domain allowlist, so QR connect works on the custom domain.'],
-  ['now', 'Berjalan', 'Zama workshop follow-up', 'Applying judge and format input from the Zama workshop to the product and submission.'],
-  ['now', 'Berjalan', 'Product hardening & user feedback', 'Stress tests, security audit fixes and UX polish from real wallet testing on phone and laptop.'],
-  ['next', 'Berikutnya', 'Discord connect', 'Same honest wallet-signed verification for Discord accounts. Shown as SOON in the menu until it really works.'],
-  ['next', 'Berikutnya', 'COOP/COEP host', 'Move hosting so cross-origin isolation headers enable multi-threaded Zama WASM — faster encryption than GitHub Pages allows today.'],
-  ['next', 'Berikutnya', 'External audit', 'Independent third-party contract audit beyond the internal audit and adversarial test suite.'],
-  ['next', 'Berikutnya', 'Mainnet readiness', 'Mainnet deployment plan and employer onboarding. Mainnet only after the external audit passes — testnet until then.'],
+  ['done', 'Selesai', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Confidential, not anonymous: addresses and timing stay public, amounts do not.'],
+  ['done', 'Selesai', 'Gasless employee claim', 'Employees sign an EIP-712 permit offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB. Decryption shows a loading state while the relayer responds.'],
+  ['done', 'Selesai', 'Auditor-only disclosure', 'Run totals are decryptable by the granted auditor only. There is no public total proof and no employer total decryption; individual salaries are never publicly decryptable.'],
+  ['now', 'Berjalan', 'Product hardening', 'Internal self-audit fixes applied, adversarial tests green, UX polish from real wallet testing. AI-assisted output is verified, never trusted blindly.'],
+  ['next', 'Berikutnya', 'External audit', 'Independent third-party contract audit. No mainnet payroll with real salaries before it passes.'],
+  ['next', 'Berikutnya', 'Mainnet readiness', 'Production relayer API key or self-hosted relayer, real liquidity, employer onboarding, compliance reporting for auditors.'],
+  ['long', 'Jangka panjang', 'HRIS integrations', 'Import rosters and salary bands from HR systems so companies run sealed payroll without spreadsheets.'],
   ['long', 'Jangka panjang', 'Multi-chain payroll', 'Same sealed payroll on additional EVM chains where Zama FHE is available, one employer dashboard across chains.'],
-  ['long', 'Jangka panjang', 'Mobile app / PWA', 'Installable PWA first: claim pay, decrypt salary and approve runs from a phone home screen.'],
-  ['long', 'Jangka panjang', 'HRIS integrations', 'Import rosters and salary bands from HR systems (CSV today, direct integrations later) so companies run sealed payroll without spreadsheets.'],
 ]
 export function RoadmapSection() {
   return (

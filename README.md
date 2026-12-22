@@ -408,8 +408,7 @@ What the session confirmed for SealedPay's design:
 Two SealedPay questions were asked in the workshop chat (multi-role ACL
 best practices for employee-own-salary vs auditor-total-only, and
 documentation/testing expectations for mainnet readiness) but were not
-picked in the live Q&A; follow-up route is the Zama builder Telegram
-group, community forum, or support@zama.ai. The recording and demo repo
+picked in the live Q&A; follow-up route is the Zama community forum or support@zama.ai. The recording and demo repo
 were promised for later publication; no specific URLs were shared live.
 
 ## Status
