@@ -1,0 +1,44 @@
+# Confidential Payroll Compliance — plan and status
+
+Goal: let a company prove payroll rules were followed **without revealing any
+individual salary or the run total**.
+
+## Rules proven on ciphertexts
+
+1. Every salary is at or above the declared minimum wage.
+2. The run total does not exceed the declared budget cap.
+3. No salary (salary + bonus) exceeds the per-employee policy cap.
+4. All of the above (the AND).
+
+Only these four pass/fail booleans are publicly decryptable — the same
+mechanism as the sum-check boolean. Salaries stay decryptable by each employee
+only; the total stays auditor-only.
+
+## How it works
+
+- Employer declares the policy in plaintext: `setPolicy(minWage, budgetCap,
+  perEmployeeCap)`. The policy is public on purpose — anyone can judge
+  whether it is meaningful; a trivial policy proves little, and we say so.
+- `fundRun` snapshots the policy, so it is frozen while the run is
+  pending/active and cannot be loosened after funding.
+- Comparisons run homomorphically over the encrypted salaries and total at
+  funding time; a failed rule reveals only that rule's pass/fail — never who
+  or by how much.
+
+## Status (live on BSC testnet, 22 Dec 2026)
+
+- Vault `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e`, policy
+  2,000 / 10,000 / 4,000, run #1 (Alice 2,500 + Bob 3,500) Active.
+- All four booleans publicly decrypted **PASS** via the Zama relayer;
+  sum-check true; ACL verified live (auditor cannot decrypt a salary,
+  employer cannot decrypt a salary or the total, auditor can decrypt total).
+- Evidence: `compliance-state.json`, `frontend/scripts/e2e-compliance.mjs`,
+  https://sealedpay.cmd.page/compliance/ (verify the booleans live, no wallet).
+- Tests: 6 compliance cases in the 69/69 Foundry suite (pass/fail per rule).
+
+## Next steps
+
+- Per-jurisdiction policy templates (minimum wage by region/role).
+- Auditor-signed policy attestation so the declared policy itself is trusted.
+- Compliance history export for regulators (booleans + policy + tx links).
+- Independent external audit of the compliance path before any mainnet use.

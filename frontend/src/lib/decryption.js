@@ -27,14 +27,15 @@ const toHex = (bytes) =>
 
 /** Encrypt one euint64 amount bound to (vault, sender). Returns {handle, inputProof} hex. */
 export async function encryptAmount(amountRaw, senderAddress, contractAddress = PAYROLL_VAULT_ADDRESS) {
-  emitFhe('loading Zama SDK', 'WASM + relayer config for chain 97')
+  emitFhe('Preparing payroll', 'loading Zama SDK (WASM + relayer config, chain 97)', 1)
   try {
     const fhevm = await getFhevmInstance()
-    emitFhe('encrypting amount in your browser', 'building the ZK input proof — plaintext never leaves this page')
+    emitFhe('Encrypting salaries locally', 'plaintext never leaves this page', 2)
     const input = fhevm.createEncryptedInput(contractAddress, senderAddress)
     input.add64(amountRaw)
+    emitFhe('Creating input proof', 'ZK proof that the ciphertext is well-formed', 3)
     const { handles, inputProof } = await input.encrypt()
-    emitFhe(null)
+    emitFhe('Encrypted — ready to submit', 'ciphertext + input proof ready', 3)
     return { handle: toHex(handles[0]), inputProof: toHex(inputProof) }
   } catch (e) { emitFhe(null); throw e }
 }

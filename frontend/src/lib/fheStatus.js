@@ -7,8 +7,8 @@ let current = null
 let session = null
 try { session = JSON.parse(sessionStorage.getItem('sealedpay-decrypt-session') || 'null') } catch { session = null }
 
-export function emitFhe(stage, detail = '') {
-  current = stage ? { stage, detail, at: Date.now() } : null
+export function emitFhe(stage, detail = '', step = 0) {
+  current = stage ? { stage, detail, step, at: Date.now() } : null
   listeners.forEach((fn) => fn(current, session))
 }
 export function setDecryptSession(s) {

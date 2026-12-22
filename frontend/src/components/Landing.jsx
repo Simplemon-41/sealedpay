@@ -37,7 +37,7 @@ const FEATURES = [
   [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
   [Scale, 'Confidential compliance', 'Prove every salary meets minimum wage, the total fits budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Live on testnet.'],
-  [Atom, 'Post-quantum-family FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
+  [Atom, 'Built with lattice-based FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
 
@@ -69,6 +69,21 @@ export function LandingTop({ faucet }) {
         </div>
       </section>
 
+      <section aria-label="Demo video and pitch" className="mt-16">
+        <SectionHead eyebrow="Watch" title="Demo video & pitch"
+          sub="2:58 walkthrough of the live testnet app: employer seals a run, employee decrypts and claims gasless, auditor sees the total only." />
+        <Reveal className="mx-auto mt-8 max-w-3xl">
+          <video controls preload="none" poster="/og-image.png" className="w-full rounded-3xl border border-slate-800 bg-slate-950"
+            src="https://github.com/Simplemon-41/sealedpay/raw/main/SealedPay-demo.mp4" />
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <a href="https://github.com/Simplemon-41/sealedpay/blob/main/SealedPay-demo.mp4" target="_blank" rel="noreferrer"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Watch demo video (2:58)</a>
+            <a href="https://github.com/Simplemon-41/sealedpay/blob/main/PITCH.md" target="_blank" rel="noreferrer"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-emerald-400/40 px-5 font-extrabold text-emerald-300 hover:bg-emerald-400/10">Read the pitch deck</a>
+          </div>
+        </Reveal>
+      </section>
+
       <section aria-label="How it works" className="mt-16">
         <SectionHead eyebrow="How it works" title="Three roles, one encrypted truth"
           sub="The same run, seen three ways — and each view is enforced by cryptography, not by trusting a server." />
@@ -92,7 +107,7 @@ export function LandingTop({ faucet }) {
         </Reveal>
         <Reveal className="mt-8 text-center">
           <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
-            Open live payroll (BSC testnet) <ArrowDown className="h-5 w-5" />
+            Launch BSC Testnet <ArrowDown className="h-5 w-5" />
           </a>
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
         </Reveal>
@@ -257,7 +272,7 @@ export function LandingBottom({ onWhitepaper }) {
       </section>
 
       <section aria-label="Security" className="mt-16">
-        <SectionHead eyebrow="Security" title="Self-audited, adversarially tested"
+        <SectionHead eyebrow="Security" title="Internally tested. Independent audit pending."
           sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[

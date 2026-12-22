@@ -2,6 +2,14 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
+[![Contract tests](https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml/badge.svg)](https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml)
+
+**Private salaries. Verifiable payroll.** Built with lattice-based FHE (Zama TFHE).
+Internally tested. Independent audit pending — required before any mainnet use.
+Demo video (2:58): [SealedPay-demo.mp4](SealedPay-demo.mp4) · Pitch: [PITCH.md](PITCH.md) ·
+Contract checklist: [CONTRACT_CHECKLIST.md](CONTRACT_CHECKLIST.md) ·
+Compliance plan: [COMPLIANCE.md](COMPLIANCE.md)
+
 SealedPay is confidential payroll with selective disclosure on BSC testnet, built for the
 BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { Check, KeyRound, Loader2 } from 'lucide-react'
+
+const STEPS = ['Preparing payroll', 'Encrypting salaries locally', 'Creating input proof',
+  'Submitting transaction', 'Waiting for confirmation', 'Payroll sealed']
 import { subscribeFhe } from '../lib/fheStatus.js'
 import { short } from './ui.jsx'
 
@@ -22,9 +25,21 @@ export default function FheIndicator() {
   return (
     <div className="mt-4 space-y-2" aria-live="polite">
       {status && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-cyan-400/30 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          <span><b>FHE processing:</b> {status.stage}{status.detail ? ` — ${status.detail}` : ''}</span>
+        <div className="rounded-2xl border border-cyan-400/30 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100">
+          <div className="flex items-center gap-2.5">
+            {status.step >= 6 ? <Check className="h-4 w-4 shrink-0" /> : <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+            <span><b>FHE processing:</b> {status.stage}{status.detail ? ` — ${status.detail}` : ''}</span>
+          </div>
+          {status.step > 0 && (
+            <ol className="mt-2.5 grid gap-1 sm:grid-cols-2">
+              {STEPS.map((label, i) => (
+                <li key={label} className={`flex items-center gap-1.5 text-xs ${i + 1 < status.step ? 'text-emerald-300' : i + 1 === status.step ? 'font-bold text-white' : 'text-slate-500'}`}>
+                  {i + 1 < status.step || status.step >= 6 ? <Check className="h-3.5 w-3.5" /> : <span className="w-3.5 text-center">{i + 1}</span>}
+                  {label}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       )}
       {session && remaining > 0 && (
@@ -32,7 +47,7 @@ export default function FheIndicator() {
           <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             <b>Decryption session</b> for {short(session.address)} on vault {short(session.contract)} — viewing
-            your own salary cost <b>0 gas</b> (EIP-712 permit, no transaction). Permit valid for{' '}
+            your own salary cost <b>0 gas</b> (EIP-712 permit, no transaction). Access: <b>your own salary only</b>. Permit valid for{' '}
             {remaining >= 3600 ? `${Math.floor(remaining / 3600)}h ${Math.floor((remaining % 3600) / 60)}m` : `${Math.ceil(remaining / 60)}m`} more.
             Claiming is separate: it is an onchain transaction, gas paid by you or sponsored by your employer.
           </span>

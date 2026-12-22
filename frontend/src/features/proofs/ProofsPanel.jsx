@@ -29,14 +29,20 @@ export default function ProofsPanel() {
           <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed" mono={false} />
           <Row label="Employer" value={short(EXAMPLE_RUN.employer)} href={addrLink(EXAMPLE_RUN.employer)} />
           <Row label="Auditor (total only)" value={short(EXAMPLE_RUN.auditor)} href={addrLink(EXAMPLE_RUN.auditor)} />
-          <Row label="Foundry tests" value="69/69 passing (forge test)" mono={false} />
+          <Row label="Foundry tests (CI is the single source)" value="69/69 passing — GitHub Actions" href="https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml" mono={false} />
+          <Row label="Gasless claimFor tx (historical cPAY vault, employee 0 tBNB)" value="0x42cc6d8c…ab75" href={txLink('0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75')} />
+          <Row label="Source / deployment commit" value="main branch (this page deploys from it)" href="https://github.com/Simplemon-41/sealedpay/commits/main" mono={false} />
+          <Row label="Contract verification checklist" value="CONTRACT_CHECKLIST.md" href="https://github.com/Simplemon-41/sealedpay/blob/main/CONTRACT_CHECKLIST.md" mono={false} />
           <Row label="Audit status" value="Internal self-audit done; independent external audit still required before mainnet" mono={false} />
           <Row label="Compliance vault (policy proof run #1, Active)" value={short(COMPLIANCE.vault)} href={addrLink(COMPLIANCE.vault)} />
           <Row label="Compliance booleans (min wage / budget / cap / all)" value="PASS / PASS / PASS / PASS — publicly decryptable, no salary revealed" mono={false} />
           <Row label="Compliance fundRun tx" value={short(COMPLIANCE.fundTx)} href={txLink(COMPLIANCE.fundTx)} />
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token with a
+          Active vs historical, plainly: the example run and compliance run above are on the active
+          vaults; the gasless <span className="font-mono">claimFor</span> proof ran on the earlier cPAY vault
+          (superseded by the compliance vault) — same code path, labelled historical, not claimed as an
+          active-vault run. Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token with a
           demo faucet; <b className="text-slate-300">cUSDCMock</b> is Zama's official confidential wrapper used
           for the first live run above. Live mode lets the employer pick either; demo amounts are labelled cPAY.
           Gas is always tBNB.
