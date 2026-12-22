@@ -29,7 +29,7 @@ export default function ProofsPanel() {
           <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed" mono={false} />
           <Row label="Employer" value={short(EXAMPLE_RUN.employer)} href={addrLink(EXAMPLE_RUN.employer)} />
           <Row label="Auditor (total only)" value={short(EXAMPLE_RUN.auditor)} href={addrLink(EXAMPLE_RUN.auditor)} />
-          <Row label="Foundry tests (CI is the single source)" value="69/69 passing — GitHub Actions" href="https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml" mono={false} />
+          <Row label="Foundry tests" value="69/69 passing (forge test; CI workflow in docs/ci-tests.yml)" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
           <Row label="Gasless claimFor tx (historical cPAY vault, employee 0 tBNB)" value="0x42cc6d8c…ab75" href={txLink('0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75')} />
           <Row label="Source / deployment commit" value="main branch (this page deploys from it)" href="https://github.com/Simplemon-41/sealedpay/commits/main" mono={false} />
           <Row label="Contract verification checklist" value="CONTRACT_CHECKLIST.md" href="https://github.com/Simplemon-41/sealedpay/blob/main/CONTRACT_CHECKLIST.md" mono={false} />

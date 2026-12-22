@@ -45,7 +45,7 @@ Everything below is live on BSC testnet and checkable without trusting us
 - Confidential Payroll Compliance: minimum-wage, budget and per-employee-cap
   rules proven on ciphertexts — four public pass/fail booleans, no salary or
   total revealed.
-- 69/69 Foundry tests, with GitHub Actions CI as the single source.
+- 69/69 Foundry tests (CI workflow ready in docs/ci-tests.yml).
 - Internally tested. Independent audit pending — required before mainnet.
 
 ## 5. What companies get

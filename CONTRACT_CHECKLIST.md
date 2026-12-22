@@ -2,7 +2,7 @@
 
 Verified against `contracts/src/PayrollVault.sol` and
 `contracts/src/ConfidentialPayrollToken.sol`, and locked by the Foundry suite
-(69/69, CI: `.github/workflows/tests.yml`). Internal verification only —
+(69/69; CI workflow ready to enable in `docs/ci-tests.yml`). Internal verification only —
 an independent external audit is still required before mainnet.
 
 | # | Check | Status | Evidence |

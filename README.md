@@ -2,7 +2,10 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-[![Contract tests](https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml/badge.svg)](https://github.com/Simplemon-41/sealedpay/actions/workflows/tests.yml)
+Contract tests: 69/69 (`forge test` in `contracts/`). CI workflow ready to enable:
+copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
+(the automation token lacks GitHub's `workflow` scope, so this one file needs a
+manual add — after that, GitHub Actions is the single source for the count).
 
 **Private salaries. Verifiable payroll.** Built with lattice-based FHE (Zama TFHE).
 Internally tested. Independent audit pending — required before any mainnet use.
