@@ -55,6 +55,22 @@ import {IERC7984} from "./IERC7984.sol";
 ///   the transferred handle, also allowed to the employer who funded it.
 /// - escrow remaining after claims: this vault only.
 /// - sum-check boolean: publicly decryptable (reveals match/mismatch only).
+/// - compliance booleans: publicly decryptable (see below).
+///
+/// Confidential Payroll Compliance: the employer publishes a policy
+/// (minimum wage, total budget cap, per-employee compensation cap — the
+/// ceiling salary+bonus must stay under) in plaintext; policy thresholds
+/// are not secret. At fundRun the contract evaluates, on ciphertexts:
+/// every salary >= minWage, run total <= budgetCap, every salary <=
+/// perEmployeeCap, and their AND. Only those four booleans are made
+/// publicly decryptable — like the sum-check. No individual salary and
+/// no total is revealed to anyone by compliance: the auditor still gets
+/// the total only, employees only their own salary, the public only
+/// pass/fail per rule. The policy is snapshotted into the run at funding
+/// time, so later policy changes cannot rewrite a funded run's result.
+/// Honest limit: compliance proves the run against the employer's stated
+/// onchain policy; a trivial policy (min 0, huge caps) proves little,
+/// which is why the policy itself is public for anyone to judge.
 /// Every new ciphertext produced by an FHE operation gets its ACL re-applied.
 ///
 /// Before fundRun the employer must hold the confidential token (mint
@@ -96,11 +112,26 @@ contract PayrollVault is ZamaMultiChainConfig {
         euint64 encryptedEscrowRemaining; // vault-only
         uint256 claimedCount;
         uint256 claimDeadline; // set at finalization; 0 before Active
+        // Compliance snapshot at funding time (policy is public plaintext;
+        // results are publicly decryptable booleans only).
+        uint64 policyMinWage;
+        uint64 policyBudgetCap;
+        uint64 policyPerEmployeeCap;
+        ebool complianceMinWage; // every salary >= policyMinWage
+        ebool complianceBudget; // run total <= policyBudgetCap
+        ebool complianceCap; // every salary <= policyPerEmployeeCap
+        ebool complianceAll; // AND of the three
     }
 
     IERC7984 public immutable token;
     address public immutable employer;
     address public auditor;
+
+    /// @notice Public compliance policy (token base units). Zero = unset;
+    /// a run funded with no policy records complianceAll = false.
+    uint64 public policyMinWage;
+    uint64 public policyBudgetCap;
+    uint64 public policyPerEmployeeCap;
 
     address[] private _roster;
     mapping(address => bool) public isEmployee;
@@ -139,6 +170,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     event RunCompleted(uint256 indexed runId);
     event RunExpired(uint256 indexed runId);
     event AuditorGranted(address indexed auditor);
+    event PolicySet(uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap);
 
     error NotEmployer();
     error NotEmployee();
@@ -224,6 +256,17 @@ contract PayrollVault is ZamaMultiChainConfig {
     {
         bytes32 structHash = keccak256(abi.encode(CLAIM_TYPEHASH, runId, employee, nonce, deadline));
         return keccak256(abi.encodePacked("\x19\x01", domainSeparator(), structHash));
+    }
+
+    /// @notice Publish the compliance policy. Thresholds are public by
+    /// design (anyone can judge whether they are meaningful); salaries
+    /// stay encrypted. Frozen while a run is pending/active, and each
+    /// run snapshots the policy at funding time.
+    function setPolicy(uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap) external onlyEmployer notFrozen {
+        policyMinWage = minWage;
+        policyBudgetCap = budgetCap;
+        policyPerEmployeeCap = perEmployeeCap;
+        emit PolicySet(minWage, budgetCap, perEmployeeCap);
     }
 
     // ---- roster -----------------------------------------------------------
@@ -340,6 +383,33 @@ contract PayrollVault is ZamaMultiChainConfig {
         run.encryptedMatches = matches;
         FHE.allowThis(matches);
         FHE.makePubliclyDecryptable(matches);
+
+        // Confidential Payroll Compliance, evaluated on ciphertexts.
+        // Only the resulting booleans become publicly decryptable.
+        run.policyMinWage = policyMinWage;
+        run.policyBudgetCap = policyBudgetCap;
+        run.policyPerEmployeeCap = policyPerEmployeeCap;
+        bool policySet = policyMinWage != 0 || policyBudgetCap != 0 || policyPerEmployeeCap != 0;
+        ebool allMinWage = FHE.asEbool(policySet);
+        ebool allUnderCap = FHE.asEbool(policySet);
+        for (uint256 i = 0; i < _roster.length; i++) {
+            euint64 salary = _encryptedRunSalary[runId][_roster[i]];
+            allMinWage = FHE.and(allMinWage, FHE.ge(salary, policyMinWage));
+            allUnderCap = FHE.and(allUnderCap, FHE.le(salary, policyPerEmployeeCap));
+        }
+        ebool withinBudget = FHE.and(FHE.asEbool(policySet), FHE.le(total, FHE.asEuint128(policyBudgetCap)));
+        run.complianceMinWage = allMinWage;
+        run.complianceBudget = withinBudget;
+        run.complianceCap = allUnderCap;
+        run.complianceAll = FHE.and(FHE.and(allMinWage, withinBudget), allUnderCap);
+        FHE.allowThis(run.complianceMinWage);
+        FHE.allowThis(run.complianceBudget);
+        FHE.allowThis(run.complianceCap);
+        FHE.allowThis(run.complianceAll);
+        FHE.makePubliclyDecryptable(run.complianceMinWage);
+        FHE.makePubliclyDecryptable(run.complianceBudget);
+        FHE.makePubliclyDecryptable(run.complianceCap);
+        FHE.makePubliclyDecryptable(run.complianceAll);
 
         run.state = RunState.PendingVerification;
         emit RunFunded(runId, _roster.length);
@@ -603,6 +673,28 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// (cleartext, proof) to finalizeRun.
     function runMatches(uint256 runId) external view returns (ebool) {
         return _runs[runId].encryptedMatches;
+    }
+
+    /// @notice Compliance policy snapshotted into a run at funding time.
+    function runPolicy(uint256 runId)
+        external
+        view
+        returns (uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap)
+    {
+        Run storage run = _runs[runId];
+        return (run.policyMinWage, run.policyBudgetCap, run.policyPerEmployeeCap);
+    }
+
+    /// @notice Publicly decryptable compliance booleans for a run:
+    /// (all salaries >= min wage, total <= budget, all salaries <= cap,
+    /// all three). Booleans only — no salary or total is revealed.
+    function runCompliance(uint256 runId)
+        external
+        view
+        returns (ebool minWageOk, ebool budgetOk, ebool capOk, ebool allOk)
+    {
+        Run storage run = _runs[runId];
+        return (run.complianceMinWage, run.complianceBudget, run.complianceCap, run.complianceAll);
     }
 
     /// @notice Encrypted token balance held by the vault (backs unclaimed

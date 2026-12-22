@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown, ArrowRight, ArrowLeftRight, Atom, BadgeCheck, BookOpen, Building2,
   ChevronDown, Coins, ExternalLink, Eye, Fuel, Code2, KeyRound, Loader2, Lock, Radio,
-  SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
+  Scale, SearchCheck, Send, ShieldAlert, ShieldCheck, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { menuUrl } from '../lib/sitePath.js'
@@ -36,7 +36,7 @@ const FEATURES = [
   [Lock, 'Encrypted salaries, end to end', 'Every salary is a Zama FHE ciphertext. The contract sums and verifies payroll it cannot read — no plaintext amount ever touches the chain.'],
   [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
-  [ArrowLeftRight, 'Swap & transfer', 'Unwrap cPAY to public PAY and swap to BNB or USDT, or transfer confidentially wallet-to-wallet with the amount hidden.'],
+  [Scale, 'Confidential compliance', 'Prove every salary meets minimum wage, the total fits budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Live on testnet.'],
   [Atom, 'Post-quantum-family FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
@@ -261,7 +261,7 @@ export function LandingBottom({ onWhitepaper }) {
           sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
-            [ShieldCheck, '63/63 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters.'],
+            [ShieldCheck, '69/69 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters, compliance pass/fail per rule.'],
             [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
             [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
           ].map(([Icon, title, desc], i) => (

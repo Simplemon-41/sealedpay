@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
 import {PayrollVault} from "../src/PayrollVault.sol";
 import {MockConfidentialToken} from "./mocks/MockConfidentialToken.sol";
-import {euint64, euint128, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
+import {ebool, euint64, euint128, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
 
 /// Demo scenario (also the hackathon demo script): Alice 2,500 + Bob 3,500
 /// = total 6,000 (token base units in tests; on testnet multiply by 1e6).
@@ -83,6 +83,11 @@ contract PayrollVaultTest is TestFhevm {
 
     function _tokenBalance(address who, uint256 key) internal returns (uint64) {
         return decrypt(token.confidentialBalanceOf(who), address(token), key);
+    }
+
+
+    function _compliance(uint256 runId) internal view returns (ebool, ebool, ebool, ebool) {
+        return vault.runCompliance(runId);
     }
 
     // ---- ACL / selective disclosure ------------------------------------------
@@ -450,5 +455,81 @@ contract PayrollVaultTest is TestFhevm {
             )
         );
         vault.sweepExpiredRun(runId);
+    }
+
+    // ---- Confidential Payroll Compliance -----------------------------------
+
+    function _setPolicy(uint64 minWage, uint64 budgetCap, uint64 cap) internal {
+        vm.prank(employer.addr);
+        vault.setPolicy(minWage, budgetCap, cap);
+    }
+
+    function test_compliancePassesAndRevealsOnlyBooleans() public {
+        _setupSalaries(); // Alice 2,500 Bob 3,500 total 6,000
+        _setPolicy(2_000, 10_000, 4_000);
+        uint256 runId = _fundRun(TOTAL);
+        (uint64 minWage, uint64 budgetCap, uint64 cap) = vault.runPolicy(runId);
+        assertEq(minWage, 2_000);
+        assertEq(budgetCap, 10_000);
+        assertEq(cap, 4_000);
+        (ebool minOk, ebool budgetOk, ebool capOk, ebool allOk) = _compliance(runId);
+        assertTrue(decryptPublic(minOk));
+        assertTrue(decryptPublic(budgetOk));
+        assertTrue(decryptPublic(capOk));
+        assertTrue(decryptPublic(allOk));
+        // Compliance grants nobody a salary or the total.
+        assertFalse(vault.canDecryptSalary(alice.addr, auditor.addr));
+        assertFalse(vault.canDecryptSalary(bob.addr, employer.addr));
+        assertFalse(vault.canDecryptTotal(employer.addr));
+    }
+
+    function test_complianceMinWageFailure() public {
+        _setupSalaries();
+        _setPolicy(3_000, 10_000, 4_000); // Alice 2,500 < 3,000
+        uint256 runId = _fundRun(TOTAL);
+        (ebool minOk, ebool budgetOk, ebool capOk, ebool allOk) = _compliance(runId);
+        assertFalse(decryptPublic(minOk));
+        assertTrue(decryptPublic(budgetOk));
+        assertTrue(decryptPublic(capOk));
+        assertFalse(decryptPublic(allOk));
+    }
+
+    function test_complianceBudgetFailure() public {
+        _setupSalaries();
+        _setPolicy(2_000, 5_000, 4_000); // total 6,000 > 5,000
+        uint256 runId = _fundRun(TOTAL);
+        (ebool minOk, ebool budgetOk,, ebool allOk) = _compliance(runId);
+        assertTrue(decryptPublic(minOk));
+        assertFalse(decryptPublic(budgetOk));
+        assertFalse(decryptPublic(allOk));
+    }
+
+    function test_complianceCapFailure() public {
+        _setupSalaries();
+        _setPolicy(2_000, 10_000, 3_000); // Bob 3,500 > 3,000
+        uint256 runId = _fundRun(TOTAL);
+        (,, ebool capOk, ebool allOk) = _compliance(runId);
+        assertFalse(decryptPublic(capOk));
+        assertFalse(decryptPublic(allOk));
+    }
+
+    function test_complianceNoPolicyIsFalse() public {
+        _setupSalaries();
+        uint256 runId = _fundRun(TOTAL);
+        (,,, ebool allOk) = _compliance(runId);
+        assertFalse(decryptPublic(allOk));
+    }
+
+    function test_compliancePolicySnapshottedAtFunding() public {
+        _setupSalaries();
+        _setPolicy(2_000, 10_000, 4_000);
+        uint256 runId = _fundRun(TOTAL);
+        assertTrue(_finalize(runId));
+        // Policy cannot change while the run is active.
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.setPolicy(1, 1_000_000, 1_000_000);
+        (uint64 minWage,,) = vault.runPolicy(runId);
+        assertEq(minWage, 2_000);
     }
 }

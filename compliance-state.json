@@ -1,0 +1,84 @@
+{
+  "steps": {
+    "deployVault": {
+      "txHash": "0xb0f9d8136a23f2899ed437525801c68862ecc9918a0c706afa37021f1ae9dee8",
+      "block": 149960054,
+      "gasUsed": "3465144",
+      "contractAddress": "0x33892fa5e4e38fbe0b64ef6332326cac8c522e6e"
+    },
+    "addEmployees": {
+      "txHash": "0x3f01041d06665e418a1c956376c74f8c3fafecfe196657e5939f0e4294406369",
+      "block": 149960095,
+      "gasUsed": "139116"
+    },
+    "setPolicy": {
+      "txHash": "0x55384cef84019d3756b737f3922c15e156c800fbd03200054b9b759433fc7726",
+      "block": 149960105,
+      "gasUsed": "70203"
+    },
+    "setSalaryAlice": {
+      "txHash": "0xe7154ac8be63c0d025b64722fa78fde2724e491c24c543c710b176afaa833c25",
+      "block": 149960199,
+      "gasUsed": "423368"
+    },
+    "setSalaryBob": {
+      "txHash": "0xc12b35b83e57afe722866dbd5611b3dab44aad34353e539a0bd2c99611e84293",
+      "block": 149960257,
+      "gasUsed": "397963"
+    },
+    "grantAuditor": {
+      "txHash": "0xff8f4a5ec4139456ec8c8267c48933e4b2220f9cde5836f1234acfacf98a3cbb",
+      "block": 149960268,
+      "gasUsed": "84754"
+    },
+    "setOperator": {
+      "txHash": "0xf46b7f3252c9e5b2c3365b5666342095aae24eabc103753685266928756a8eb1",
+      "block": 149960280,
+      "gasUsed": "46178"
+    },
+    "createRun": {
+      "txHash": "0x8d4c5e24e603c95fe77f8d1c9621c6f0b0e0423ad41936e9b2df198b2a8be78f",
+      "block": 149960291,
+      "gasUsed": "74098"
+    },
+    "fundRun": {
+      "txHash": "0xf7493b32f259a7e855d156bdd22ee37cc8ef6feb5797ae0383843ae1254c1959",
+      "block": 149960348,
+      "gasUsed": "1609079"
+    },
+    "finalizeRun": {
+      "txHash": "0xad153647cd60be3148bea464c68c442467cf966b30212e3fe7c97862533036a4",
+      "block": 149960381,
+      "gasUsed": "500727"
+    }
+  },
+  "policy": {
+    "minWage": "2000",
+    "budgetCap": "10000",
+    "perEmployeeCap": "4000",
+    "token": "cPAY"
+  },
+  "addresses": {
+    "token": "0x03f858dAa54d72f3448051B221030757460F721f",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "alice": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+    "bob": "0xc92Fc184546a0129694BFcC0c4416A3bd16260ea",
+    "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+    "vault": "0x33892fa5e4e38fbe0b64ef6332326cac8c522e6e"
+  },
+  "spentWei": "681063000000000",
+  "compliance": {
+    "minWageOk": true,
+    "budgetOk": true,
+    "capOk": true,
+    "allOk": true,
+    "sumCheckMatches": true
+  },
+  "finalRunState": 3,
+  "acl": {
+    "auditorCanDecryptAliceSalary": false,
+    "employerCanDecryptBobSalary": false,
+    "auditorCanDecryptTotal": true,
+    "employerCanDecryptTotal": false
+  }
+}

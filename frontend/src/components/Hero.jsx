@@ -71,7 +71,7 @@ export default function Hero({ controls }) {
 
           <motion.dl {...fade(reduce, 0.24)} className="mt-6 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
             {[
-              [<Counter key="a" to={63} suffix="/63" />, 'tests passing'],
+              [<Counter key="a" to={69} suffix="/69" />, 'tests passing'],
               [<Counter key="b" to={100} suffix="M" />, 'cPAY fixed supply'],
               [<Counter key="c" to={0} />, 'tBNB needed to claim'],
             ].map(([num, label]) => (

@@ -78,6 +78,12 @@ export const PAYROLL_VAULT_ABI = parseAbi([
   'function runState(uint256 runId) view returns (uint8)',
   'function canDecryptSalary(address employee, address who) view returns (bool)',
   'function canDecryptTotal(address who) view returns (bool)',
+  'function setPolicy(uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap)',
+  'function policyMinWage() view returns (uint64)',
+  'function policyBudgetCap() view returns (uint64)',
+  'function policyPerEmployeeCap() view returns (uint64)',
+  'function runPolicy(uint256 runId) view returns (uint64, uint64, uint64)',
+  'function runCompliance(uint256 runId) view returns (bytes32, bytes32, bytes32, bytes32)',
 ])
 
 export const TOKEN_ABI = parseAbi([
@@ -182,3 +188,15 @@ export const PROOF_TXS = [
   ['grantAuditor(auditor) — total only', '0x7f43b1bcf8cdee1e26a1c7f222bd90c41e2756bb932656d724cca0fc89ff67a4'],
   ['Bob claim(1) — run Completed', '0x71b3dfb46a3dd77e2f71bd94388dccf6dd907122088ae13f9812c9957a1de53b'],
 ]
+
+// Confidential Payroll Compliance live proof (22 Dec 2026): vault deployed
+// with setPolicy, one real cPAY run funded/finalized, compliance booleans
+// publicly decrypted true. Evidence: compliance-state.json in the repo.
+export const COMPLIANCE = {
+  vault: '0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e',
+  deployTx: '0xb0f9d8136a23f2899ed437525801c68862ecc9918a0c706afa37021f1ae9dee8',
+  setPolicyTx: '0x55384cef84019d3756b737f3922c15e156c800fbd03200054b9b759433fc7726',
+  fundTx: '0xf7493b32f259a7e855d156bdd22ee37cc8ef6feb5797ae0383843ae1254c1959',
+  finalizeTx: '0xad153647cd60be3148bea464c68c442467cf966b30212e3fe7c97862533036a4',
+  recorded: { minWageOk: true, budgetOk: true, capOk: true, allOk: true },
+}

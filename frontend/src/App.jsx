@@ -29,6 +29,7 @@ import EmployeePanel from './features/employee/EmployeePanel.jsx'
 import AuditorPanel from './features/auditor/AuditorPanel.jsx'
 import PlaygroundPanel from './features/playground/PlaygroundPanel.jsx'
 import ProofsPanel from './features/proofs/ProofsPanel.jsx'
+import CompliancePanel from './features/compliance/CompliancePanel.jsx'
 import FheIndicator from './components/FheIndicator.jsx'
 
 // ---------- helpers ----------
@@ -404,9 +405,9 @@ export default function App() {
 
   // Standalone pages: each menu is its own page/UI at /sealedpay/<menu>/,
   // separate from the main payroll UI. Same top-right menu navigates.
-  const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs']
+  const SUBPAGES = ['api','profile','wallet','settings','connect','roadmap','guide','security','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs','compliance']
   if (SUBPAGES.includes(pathSeg)) {
-    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Post-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper', playground: 'Privacy Playground', proofs: 'Proofs' }
+    const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Post-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper', playground: 'Privacy Playground', proofs: 'Proofs', compliance: 'Confidential Payroll Compliance' }
     return (
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
         <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
@@ -443,6 +444,7 @@ export default function App() {
             {pathSeg === 'whitepaper' && <WhitepaperPanel />}
             {pathSeg === 'playground' && <PlaygroundPanel />}
             {pathSeg === 'proofs' && <ProofsPanel />}
+            {pathSeg === 'compliance' && <CompliancePanel />}
             {pathSeg === 'api' && <AgentsPanel ctx={ctx} />}
             {['profile','wallet'].includes(pathSeg) && <AccountPanel ctx={ctx} section="profile" />}
             {pathSeg === 'settings' && <AccountPanel ctx={ctx} section="settings" />}
@@ -503,7 +505,7 @@ export default function App() {
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
           <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">What do you want to do?</h2>
           <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide'],[menuUrl('playground'),'Privacy Playground','Same run, five views'],[menuUrl('proofs'),'Proofs','Contracts, txs, test results'],[`${menuUrl('employer')}?mode=live`,'View live payroll','BSC testnet, real contracts']].map(([href,t,d]) => (
+            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide'],[menuUrl('playground'),'Privacy Playground','Same run, five views'],[menuUrl('proofs'),'Proofs','Contracts, txs, test results'],[menuUrl('compliance'),'Compliance','Policy proof, salaries sealed'],[`${menuUrl('employer')}?mode=live`,'View live payroll','BSC testnet, real contracts']].map(([href,t,d]) => (
               <a key={href} href={href} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
                 <span className="font-extrabold text-white">{t}</span>
                 <span className="mt-1 block text-sm text-slate-400">{d}</span>

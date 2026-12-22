@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { menuUrl } from '../lib/sitePath.js'
 import {
   ArrowLeftRight, Atom, BookOpen, Bot, Building2, ChevronDown, Coins, FileText,
-  Eye, FileCheck2, Fuel, Map, Menu, Send, Settings, ShieldAlert, ShieldCheck,
+  Eye, FileCheck2, Fuel, Map, Menu, Scale, Send, Settings, ShieldAlert, ShieldCheck,
   User, Wallet,
 } from 'lucide-react'
 
@@ -40,6 +40,7 @@ const GROUPS = [
     ['whitepaper', FileText, 'Whitepaper', 'Design, FHE, honest limits'],
     ['playground', Eye, 'Privacy Playground', 'One run, five views'],
     ['proofs', FileCheck2, 'Proofs', 'Contracts, txs, tests'],
+    ['compliance', Scale, 'Compliance', 'Policy proof, salaries sealed'],
     ['quantum', Atom, 'Post-Quantum', 'FHE + ML-DSA approval'],
   ]],
 ]

@@ -57,11 +57,44 @@ decrypted the run total only (6,000), and the auditor decrypting Alice's
 salary was **denied by ACL**. Reproduce with `frontend/scripts/e2e-live.mjs`
 (needs your own testnet employer wallet + tBNB; see script header).
 
+## Confidential Payroll Compliance (22 Dec 2026)
+
+Prove payroll policy on encrypted salaries without revealing any salary or
+the total. The employer publishes a policy onchain (thresholds are public
+plaintext): minimum wage, total budget cap, and per-employee compensation
+cap (the ceiling salary + bonus must stay under). At `fundRun` the contract
+evaluates on ciphertexts — every salary >= minWage, run total <= budgetCap,
+every salary <= perEmployeeCap, and their AND — and makes only those four
+booleans publicly decryptable, exactly like the sum-check. The policy is
+snapshotted into the run at funding time and frozen while a run is pending
+or active. Honest limit: compliance proves the run against the employer's
+stated policy; a trivial policy proves little, which is why the policy
+itself is public for anyone to judge. A failed rule reveals pass/fail only,
+never whose salary failed or by how much.
+
+Live proof on BSC testnet (cPAY vault
+`0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e`, deploy tx
+`0xb0f9d8136a23f2899ed437525801c68862ecc9918a0c706afa37021f1ae9dee8`):
+policy 2,000 / 10,000 / 4,000 cPAY (`setPolicy` tx
+`0x55384cef84019d3756b737f3922c15e156c800fbd03200054b9b759433fc7726`),
+Alice 2,500 + Bob 3,500 encrypted salaries, `fundRun` tx
+`0xf7493b32f259a7e855d156bdd22ee37cc8ef6feb5797ae0383843ae1254c1959`,
+compliance booleans publicly decrypted **PASS / PASS / PASS / PASS** with
+sum-check true, `finalizeRun` tx
+`0xad153647cd60be3148bea464c68c442467cf966b30212e3fe7c97862533036a4`,
+run Active. ACL verified live: auditor cannot decrypt Alice's salary,
+employer cannot decrypt Bob's salary or the total, auditor can decrypt the
+total only. Evidence: `compliance-state.json`, reproduce with
+`frontend/scripts/e2e-compliance.mjs`, verify in the browser at
+https://sealedpay.cmd.page/compliance/ (no wallet needed). Six compliance
+tests (pass, min-wage fail, budget fail, cap fail, no-policy false, policy
+snapshot/freeze) bring the suite to 69/69.
+
 ## cPAY, gasless claims, and swap (16 Dec 2026)
 
 A second salary token and three capabilities were added after the first
 live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
-63/63 Foundry tests) and then deployed to BSC testnet:
+69/69 Foundry tests) and then deployed to BSC testnet:
 
 - **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
   encrypted balances/total supply, time-bounded operators, transfers cap
@@ -300,7 +333,7 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 63/63 Foundry tests incl. adversarial cases
+- **Mainnet readiness**: 69/69 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext salary
   amount path (only unwrap/faucet amounts are public by design), official
@@ -326,7 +359,7 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 63/63 PASS
+cd contracts && forge test   # 69/69 PASS
 ```
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
@@ -420,7 +453,7 @@ were promised for later publication; no specific URLs were shared live.
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 63/63 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Contracts + 69/69 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes

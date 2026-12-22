@@ -157,6 +157,25 @@ accumulate in `euint128` so many `euint64` salaries cannot overflow.
 Every new ciphertext produced by an FHE operation gets its ACL
 re-applied. Individual salaries are never made publicly decryptable.
 
+## 6b. Confidential Payroll Compliance
+
+Selective disclosure answers "who may see what". Compliance answers a
+different question: "can we prove the payroll obeyed policy without seeing
+it?" The employer publishes a policy onchain — minimum wage, total budget
+cap, per-employee compensation cap (salary + bonus ceiling); thresholds are
+public plaintext. At funding time the contract compares ciphertexts
+(`FHE.ge`/`FHE.le`/`FHE.and`) and makes only four booleans publicly
+decryptable: all salaries >= minimum wage, total <= budget, all salaries
+<= cap, and their AND. No salary and no total is revealed to anyone by
+compliance; the auditor still decrypts the total only, employees only
+their own salary. The policy is snapshotted into the run and frozen while
+pending/active. Honest limit: the proof is relative to the stated policy,
+which is public precisely so anyone can judge whether it is meaningful.
+Live on BSC testnet 22 Dec 2026: vault
+`0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e`, policy 2,000/10,000/4,000
+cPAY, run #1 compliance PASS on all rules, run Active; verify at
+sealedpay.cmd.page/compliance.
+
 ## 7. Gasless sponsored claims
 
 A new employee often holds no native token for gas. With `claimFor`, the
@@ -250,7 +269,7 @@ Full report: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Headlines:
   faucet exhaustion, operator window, single-admin roles, cancel/refund
   paths, salary-update consistency, payout-vs-escrow cap.
 
-Test suite: **63/63 Foundry tests pass**, including adversarial cases
+Test suite: **69/69 Foundry tests pass**, including adversarial cases
 (double claim, forged finalize, replay, underfunding refund, ACL
 violations, wrong-signer/expired/replayed claim signatures). This is an
 internal review, not an external audit.
