@@ -57,6 +57,6 @@ Decrypt: EIP-712 UserDecryptRequestVerification permit; KMS enforces ACL.
 ## Honest limits
 
 Testnet only; cPAY has no market price and no promised return. Roster
-addresses, timing and claim events are public; amounts never appear in
+addresses, timing and claim events are public; salary amounts never appear in
 plaintext onchain. Gas is always tBNB. Faucet caps agent payrolls at
 10 cPAY/day/address. Never send mainnet funds to these contracts.
