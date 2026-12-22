@@ -1,0 +1,86 @@
+[Script Info]
+Title: SealedPay demo — auditor-only total
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Plus Jakarta Sans,40,&H00FFFFFF,&H000000FF,&H00000000,&H59000000,-1,0,0,0,100,100,0,0,3,2,0,2,80,80,30,1
+Style: Title,Plus Jakarta Sans,38,&H00FFFFFF,&H000000FF,&H00000000,&H59000000,-1,0,0,0,100,100,0,0,3,2,0,7,32,32,26,1
+Style: EndCard,Plus Jakarta Sans,36,&H0000E676,&H000000FF,&H00000000,&H59000000,-1,0,0,0,100,100,0,0,3,2,0,2,40,40,104,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.12,0:00:19.15,Title,,0,0,0,,SealedPay — payroll nobody can read
+Dialogue: 0,0:00:00.30,0:00:03.15,Sub,,0,0,0,,Payroll cannot run in public. Put salaries
+Dialogue: 0,0:00:03.15,0:00:06.35,Sub,,0,0,0,,on chain today, and coworkers, competitors, and
+Dialogue: 0,0:00:06.35,0:00:09.74,Sub,,0,0,0,,strangers can read them. SealedPay is confidential
+Dialogue: 0,0:00:09.74,0:00:12.33,Sub,,0,0,0,,payroll on BNB Chain, sealed with Zama
+Dialogue: 0,0:00:12.33,0:00:16.27,Sub,,0,0,0,,fully homomorphic encryption. Amounts stay encrypted while
+Dialogue: 0,0:00:16.27,0:00:19.12,Sub,,0,0,0,,the contract still verifies and pays them.
+Dialogue: 0,0:00:19.39,0:00:37.96,Title,,0,0,0,,Demo mode — no wallet, clearly simulated
+Dialogue: 0,0:00:19.57,0:00:22.32,Sub,,0,0,0,,This walkthrough uses demo mode, so no
+Dialogue: 0,0:00:22.32,0:00:25.06,Sub,,0,0,0,,wallet or real funds are involved, and
+Dialogue: 0,0:00:25.06,0:00:28.61,Sub,,0,0,0,,simulated handles are labelled as simulated. Live
+Dialogue: 0,0:00:28.61,0:00:30.77,Sub,,0,0,0,,mode runs the same flow on BSC
+Dialogue: 0,0:00:30.77,0:00:34.32,Sub,,0,0,0,,testnet. The interface offers browser wallets and
+Dialogue: 0,0:00:34.32,0:00:37.06,Sub,,0,0,0,,WalletConnect, and it never asks for a
+Dialogue: 0,0:00:37.06,0:00:37.93,Sub,,0,0,0,,seed phrase.
+Dialogue: 0,0:00:38.20,0:01:00.01,Title,,0,0,0,,Employer — encrypted salaries, sum-checked funding
+Dialogue: 0,0:00:38.38,0:00:40.86,Sub,,0,0,0,,As the employer, Alice and Bob are
+Dialogue: 0,0:00:40.86,0:00:43.63,Sub,,0,0,0,,on a public roster, but their salaries
+Dialogue: 0,0:00:43.63,0:00:46.70,Sub,,0,0,0,,are ciphertext handles. In live mode, each
+Dialogue: 0,0:00:46.70,0:00:49.55,Sub,,0,0,0,,salary is encrypted in the browser with
+Dialogue: 0,0:00:49.55,0:00:52.39,Sub,,0,0,0,,the Zama SDK. Funding is encrypted too.
+Dialogue: 0,0:00:52.39,0:00:55.38,Sub,,0,0,0,,The contract compares the salary sum with
+Dialogue: 0,0:00:55.38,0:00:59.11,Sub,,0,0,0,,the funded total on ciphertexts, without decrypting
+Dialogue: 0,0:00:59.11,0:00:59.98,Sub,,0,0,0,,either side.
+Dialogue: 0,0:01:00.25,0:01:19.94,Title,,0,0,0,,Public sum-check — auditor-only total
+Dialogue: 0,0:01:00.43,0:01:03.63,Sub,,0,0,0,,Only the sum-check boolean is public. Anyone
+Dialogue: 0,0:01:03.63,0:01:06.17,Sub,,0,0,0,,can relay its KMS proof to finalize
+Dialogue: 0,0:01:06.17,0:01:09.01,Sub,,0,0,0,,the run, and the contract verifies that
+Dialogue: 0,0:01:09.01,0:01:11.63,Sub,,0,0,0,,proof on chain. The run total itself
+Dialogue: 0,0:01:11.63,0:01:14.61,Sub,,0,0,0,,is auditor-only. There is no public total
+Dialogue: 0,0:01:14.61,0:01:18.02,Sub,,0,0,0,,proof option, and individual salaries are never
+Dialogue: 0,0:01:18.02,0:01:19.91,Sub,,0,0,0,,made publicly decryptable.
+Dialogue: 0,0:01:20.18,0:01:39.79,Title,,0,0,0,,Employee — decrypt only your own salary
+Dialogue: 0,0:01:20.36,0:01:22.96,Sub,,0,0,0,,Alice can reveal only her own entry:
+Dialogue: 0,0:01:22.96,0:01:25.84,Sub,,0,0,0,,two thousand five hundred. In live mode,
+Dialogue: 0,0:01:25.84,0:01:28.51,Sub,,0,0,0,,an EIP seven twelve permit is checked
+Dialogue: 0,0:01:28.51,0:01:31.54,Sub,,0,0,0,,against the FHE access control list before
+Dialogue: 0,0:01:31.54,0:01:35.72,Sub,,0,0,0,,decryption. She then claims confidential tokens, including
+Dialogue: 0,0:01:35.72,0:01:38.90,Sub,,0,0,0,,a gasless sponsored claim while holding zero
+Dialogue: 0,0:01:38.90,0:01:39.76,Sub,,0,0,0,,testnet BNB.
+Dialogue: 0,0:01:40.03,0:01:55.35,Title,,0,0,0,,Failure case — a coworker's salary stays sealed
+Dialogue: 0,0:01:40.21,0:01:42.80,Sub,,0,0,0,,Now the failure case. Alice tries to
+Dialogue: 0,0:01:42.80,0:01:45.97,Sub,,0,0,0,,decrypt Bob's salary, and the access control
+Dialogue: 0,0:01:45.97,0:01:49.42,Sub,,0,0,0,,list denies it. Selective disclosure is enforced
+Dialogue: 0,0:01:49.42,0:01:52.52,Sub,,0,0,0,,by cryptography, not by a trusted operator,
+Dialogue: 0,0:01:52.52,0:01:55.32,Sub,,0,0,0,,a hidden database, or a privacy policy.
+Dialogue: 0,0:01:55.59,0:02:14.20,Title,,0,0,0,,Auditor — total only, never individual pay
+Dialogue: 0,0:01:55.77,0:01:58.68,Sub,,0,0,0,,The auditor decrypts only the run total,
+Dialogue: 0,0:01:58.68,0:02:01.95,Sub,,0,0,0,,six thousand, and confirms the books balance.
+Dialogue: 0,0:02:01.95,0:02:04.79,Sub,,0,0,0,,Salary handles are never granted to the
+Dialogue: 0,0:02:04.79,0:02:08.64,Sub,,0,0,0,,auditor. Addresses and timing remain public metadata,
+Dialogue: 0,0:02:08.64,0:02:12.21,Sub,,0,0,0,,so SealedPay is confidential, not anonymous. That
+Dialogue: 0,0:02:12.21,0:02:14.17,Sub,,0,0,0,,boundary is stated plainly.
+Dialogue: 0,0:02:14.44,0:02:36.33,Title,,0,0,0,,Try it — faucet, cPAY, and honest unwrap
+Dialogue: 0,0:02:14.62,0:02:17.43,Sub,,0,0,0,,Anyone can try the testnet flow. Claim
+Dialogue: 0,0:02:17.43,0:02:19.95,Sub,,0,0,0,,testnet BNB for gas, then ten cPAY
+Dialogue: 0,0:02:19.95,0:02:22.31,Sub,,0,0,0,,from the demo faucet. cPAY has a
+Dialogue: 0,0:02:22.31,0:02:25.20,Sub,,0,0,0,,fixed supply of one hundred million and
+Dialogue: 0,0:02:25.20,0:02:27.86,Sub,,0,0,0,,no later mint. To spend, an employee
+Dialogue: 0,0:02:27.86,0:02:30.68,Sub,,0,0,0,,unwraps only a chosen amount to public
+Dialogue: 0,0:02:30.68,0:02:33.78,Sub,,0,0,0,,PAY; that amount becomes public, while the
+Dialogue: 0,0:02:33.78,0:02:36.30,Sub,,0,0,0,,remaining balance stays encrypted.
+Dialogue: 0,0:02:36.57,0:02:57.47,Title,,0,0,0,,SealedPay — verifies without revealing
+Dialogue: 0,0:02:36.75,0:02:38.97,Sub,,0,0,0,,This flow already ran end to end
+Dialogue: 0,0:02:38.97,0:02:42.38,Sub,,0,0,0,,on BSC testnet, with sixty-three passing contract
+Dialogue: 0,0:02:42.38,0:02:45.09,Sub,,0,0,0,,tests, a public whitepaper, and a dated
+Dialogue: 0,0:02:45.09,0:02:48.35,Sub,,0,0,0,,self-audit. An external audit is still required
+Dialogue: 0,0:02:48.35,0:02:52.25,Sub,,0,0,0,,before mainnet. SealedPay: payroll that verifies without
+Dialogue: 0,0:02:52.25,0:02:54.89,Sub,,0,0,0,,revealing, built for the Zama track of
+Dialogue: 0,0:02:54.89,0:02:56.69,Sub,,0,0,0,,the BNB Privacy Hackathon.
+Dialogue: 0,0:02:51.59,0:02:57.59,EndCard,,0,0,0,,sealedpay.cmd.page  ·  github.com/Simplemon-41/sealedpay

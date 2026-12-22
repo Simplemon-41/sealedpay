@@ -423,7 +423,7 @@ were promised for later publication; no specific URLs were shared live.
 - [x] Contract sources pushed
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [x] Workshop Zama 22 Dec 2026 17:00 WIB — attended live (see notes below)
-- [x] X thread, 3-min video, HackQuest submission on the Zama track
+- [x] X thread, HackQuest submission on the Zama track; 3-min demo video re-recorded 22 Dec 2026 for the auditor-only total (`SealedPay-demo.mp4`, script in `VIDEO_SCRIPT.md`)
   (submitted 16 Dec 2026, editable until 15 Jan 2027 23:59 UTC)
 
 
