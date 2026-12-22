@@ -9,7 +9,7 @@ Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
 Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md)
 
 - **Demo**: https://sealedpay.cmd.page/
-- **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`); `sealedpay.js.org` also requested via [js-org/js.org#13197](https://github.com/js-org/js.org/pull/13197), pending merge.
+- **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`). (`sealedpay.js.org` was requested and rejected/closed; it is not a SealedPay address.)
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
   The demo origin is allowlisted in Reown; allowlist propagation can take
@@ -247,6 +247,11 @@ auditor-only (no opt-in public total proof — stricter than the first design).
 
 Encrypted: salary amounts, claimable/paid/token balances, run total.
 Public: roster addresses, run timing/state, claim events, sum-check boolean.
+Confidential is not anonymous (a point the Zama team stressed at the
+22 Dec 2026 BNB workshop): addresses, timing, and called functions stay
+public; only values are hidden. That is what makes the design
+compliance-friendly — an auditor can be granted decryption of the run
+total handle alone, never of individual salary handles.
 Demo mode in the frontend simulates ciphertext handles locally and labels
 them as simulated; live mode talks to the real contracts. The browser-wallet
 live path uses the same SDK config proven by the Node E2E run, but has not
@@ -267,10 +272,21 @@ therefore slower/untested, not blocked by design.
   ([E2E_LIVE.md](E2E_LIVE.md)), including a denied cross-decryption.
 - **UX**: three role panels; employee sees one number — theirs; amounts
   masked by default, explicit reveal only, decrypted values in memory only.
+  Decryption uses a one-time EIP-712 permit signature (not a transaction,
+  no gas); the SDK keeps the permit in the browser so repeat decryption of
+  the same contract does not re-prompt. Client-side encryption + input
+  proof takes a few seconds in the browser, so encrypt/decrypt actions
+  show a busy state instead of appearing stuck.
 - **Mainnet readiness**: 57/57 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext amount
   path, official confidential token instead of a self-deployed mock.
+  The Zama testnet relayer needs no API key (confirmed at the 22 Dec 2026
+  workshop); on mainnet a relayer API key is normally required, with
+  self-hosting the relayer as the alternative. Failed-condition paths use
+  `FHE.select` with an encrypted zero instead of reverting, so a failed
+  claim does not leak why it failed. An external audit is still required
+  before any mainnet payroll holds real salaries.
 
 ## Clone → test → run locally (no manual configuration)
 
@@ -349,6 +365,35 @@ read-only tools `sealedpay_info`, `sealedpay_faucet_status` and
 Only a vault's employer can create runs on it, so agents deploy their own
 vault; the reference vault above belongs to the SealedPay wallet.
 
+## Zama workshop notes (22 Dec 2026)
+
+Attended the official "Zama Developer Workshop: Build Confidential Apps on
+BNB Chain" live (17:00–18:00 WIB, via the confirmed Luma registration).
+What the session confirmed for SealedPay's design:
+
+- Payroll was named explicitly as a confidentiality use case; the pattern
+  taught is exactly ours: `FHE.allowThis(handle)` for handles the contract
+  reuses, `FHE.allow(handle, party)` only for the party entitled to decrypt
+  (the speaker's own example was an auditor).
+- Never branch/revert on an encrypted condition — it leaks the value. Use
+  `FHE.select` with an encrypted zero, as our claim payout already does.
+- Confidential ≠ anonymous; selective disclosure is the compliance story
+  (see "Honest privacy boundary" above).
+- Decryption UX: EIP-712 permit, no gas, stored by the SDK in the browser;
+  browser-side encryption/proof takes a few seconds, so show progress.
+- Testnet relayer needs no API key; mainnet normally does, or self-host.
+- Judging: demo, contracts, video, and presentation all matter — fix the
+  weakest part rather than polishing only one.
+- Building with AI was demoed (docs "build with AI" page, llms.txt, MCP),
+  with an explicit warning to verify AI output and audit before mainnet.
+
+Two SealedPay questions were asked in the workshop chat (multi-role ACL
+best practices for employee-own-salary vs auditor-total-only, and
+documentation/testing expectations for mainnet readiness) but were not
+picked in the live Q&A; follow-up route is the Zama builder Telegram
+group, community forum, or support@zama.ai. The recording and demo repo
+were promised for later publication; no specific URLs were shared live.
+
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
@@ -360,8 +405,9 @@ vault; the reference vault above belongs to the SealedPay wallet.
 - [x] Public repo: https://github.com/Simplemon-41/sealedpay
 - [x] Contract sources pushed
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
-- [ ] Workshop Zama 22 Dec 2026 17:00 WIB
-- [ ] X thread, 3-min video, HackQuest submission (select Zama track)
+- [x] Workshop Zama 22 Dec 2026 17:00 WIB — attended live (see notes below)
+- [x] X thread, 3-min video, HackQuest submission on the Zama track
+  (submitted 16 Dec 2026, editable until 15 Jan 2027 23:59 UTC)
 
 
 ## Getting tBNB (gas)
