@@ -1,4 +1,4 @@
-import { BadgeCheck, Coins, Fingerprint, Fuel, Globe2, Loader2, Lock, Play, Plus, Scale, Users } from 'lucide-react'
+import { BadgeCheck, Coins, Fingerprint, Fuel, Loader2, Lock, Play, Plus, Scale, Users } from 'lucide-react'
 import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, short } from '../../components/ui.jsx'
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
@@ -69,19 +69,7 @@ export default function EmployerPanel({ ctx }) {
           {busy === 'auditor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Grant auditor (total only)
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/60 px-3 py-3">
-        <div className="text-sm">
-          <div className="font-bold text-slate-100">Public total proof</div>
-          <div className="text-slate-400">
-            {mode === 'demo'
-              ? demo.publicProof ? <>Total publicly decryptable: <span className="font-mono font-bold text-emerald-300">{fmt(demoTotal)} {symbol}</span> · salaries still encrypted</> : 'Off — total decryptable by employer/auditor only.'
-              : 'Makes the run total publicly decryptable (one-way onchain). Salaries stay encrypted.'}
-          </div>
-        </div>
-        <button onClick={actions.publishProof} disabled={!!busy} className={mode === 'demo' && demo.publicProof ? btnPrimary : btnGhost}>
-          <Globe2 className="h-4 w-4" /> {mode === 'demo' && demo.publicProof ? 'Published' : 'Publish proof'}
-        </button>
-      </div>
+      <p className="mt-3 text-xs text-slate-500">Run total is auditor-only — there is no public total proof option. The sum-check boolean is the public proof.</p>
     </Card>
     {mode === 'live' && tokenOpt.faucet && (
       <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>

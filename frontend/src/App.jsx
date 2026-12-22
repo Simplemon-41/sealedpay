@@ -55,7 +55,6 @@ const DEMO_SEED = () => ({
   paid: {}, claimed: {},
   currentRun: 1, fundedTotal: 6000, runMatches: true, runStatus: 'Active', pendingMatches: null,
   auditor: '0xAud170r0000000000000000000000000000000D04'.replace('Aud170r', 'A0D1700'),
-  publicProof: false,
 })
 
 export default function App() {
@@ -203,16 +202,6 @@ export default function App() {
         const w = requireWallet()
         const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [forms.auditorAddr.trim()], vaultAddr)
         say('ok', 'Auditor granted totals-only decryption onchain.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
-      }
-    }),
-    publishProof: () => run('proof', async () => {
-      if (mode === 'demo') {
-        setDemo((d) => ({ ...d, publicProof: !d.publicProof }))
-        say('ok', demo.publicProof
-          ? 'Demo: public proof hidden again (note: onchain, makePubliclyDecryptable is one-way).'
-          : 'Demo: run total is now publicly decryptable. Individual salaries stay encrypted.')
-      } else {
-        throw new Error('Final contract: the sum-check boolean is publicly decryptable by design (that is the public proof); the total itself stays auditor/employer-only. No separate publish step.')
       }
     }),
     finalizeRun: () => run('finalize', async () => {

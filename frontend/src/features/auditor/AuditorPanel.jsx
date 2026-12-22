@@ -41,7 +41,7 @@ export default function AuditorPanel({ ctx }) {
       <li>Employer encrypts each salary; contract keeps an encrypted running total (<span className="font-mono">FHE.add/sub</span>).</li>
       <li>Funding is encrypted; <span className="font-mono">FHE.eq(total, funded)</span> decides credits — under-funding pays encrypted zero, silently.</li>
       <li>Claims check <span className="font-mono">FHE.ge(claimable, salary)</span> on ciphertexts, once per employee per run.</li>
-      <li>Auditor decrypts totals to confirm the books balance; employees decrypt only themselves; public proof is opt-in.</li>
+      <li>Auditor decrypts totals to confirm the books balance; employees decrypt only themselves; the run total stays auditor-only; only the sum-check boolean is public.</li>
     </ol>
   </Card>
 </>
