@@ -42,7 +42,7 @@ node sealedpay-agent.mjs deploy-vault        # your own PayrollVault; you are em
 node sealedpay-agent.mjs create-run --vault 0xYourVault \
     --employees 0xAlice:2.5,0xBob:3.5 --auditor 0xAuditor
 node sealedpay-agent.mjs claim --vault 0xYourVault --run 1          # as employee
-node sealedpay-agent.mjs auditor-total --vault 0xYourVault          # employer/auditor
+node sealedpay-agent.mjs auditor-total --vault 0xYourVault          # auditor
 ```
 
 `create-run` does the full lifecycle: adds employees, encrypts each salary
@@ -81,7 +81,7 @@ For MCP hosts (Claude, Cursor, agent frameworks):
 
 Tools: `sealedpay_info`, `sealedpay_faucet_status`, `sealedpay_run_total`.
 No keys and no writes over MCP — amounts stay ciphertexts; decryption needs
-the employer/auditor wallet via the CLI.
+the auditor wallet via the CLI.
 
 ## Contracts (BSC testnet)
 

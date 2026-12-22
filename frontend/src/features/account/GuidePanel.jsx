@@ -21,7 +21,7 @@ const GUIDE = [
 const SECURITY = [
   'Never share your seed phrase or private key with anyone or any website — SealedPay only asks your wallet to sign.',
   'Check the network before signing: BNB Smart Chain Testnet, chain 97. Testnet tokens have no monetary value; never send real funds to demo addresses.',
-  'Verify contract addresses against the cPAY page / agent.json before approving: cPAY 0x8D07…ae69, PAY 0xa550…5214, PayrollVault 0xF85b…d819.',
+  'Verify contract addresses against the cPAY page / agent.json before approving: cPAY 0x03f8…721f, PAY 0x420c…c672, PayrollVault 0x893b…e0f.',
   'Read every wallet prompt: what you sign is what happens. Reject prompts you did not start.',
   'Privacy boundary, honestly: salary amounts and balances are encrypted; roster addresses, timing and claim events are public metadata.',
   'Unwrapping cPAY to PAY makes only that amount public; your remaining cPAY balance stays encrypted.',

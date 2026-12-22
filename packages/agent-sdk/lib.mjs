@@ -21,7 +21,7 @@ export const CONTRACTS = {
   cusdcToken: '0xbD875FBC6048461f703691793049Da082CeF9e78',
 }
 export const DECIMALS = 6
-export const RUN_STATES = ['None', 'Draft', 'PendingVerification', 'Active', 'Rejected', 'Completed', 'Cancelled']
+export const RUN_STATES = ['None', 'Draft', 'PendingVerification', 'Active', 'Rejected', 'Completed', 'Cancelled','Expired']
 
 export const VAULT_ABI = parseAbi([
   'function employer() view returns (address)',
@@ -217,7 +217,7 @@ export async function runTotal(vault, runId) {
     runState: RUN_STATES[Number(state)],
     encryptedTotalHandle: totalHandle,
     encryptedSumCheckHandle: matchesHandle,
-    note: 'Amounts are ciphertexts. Decrypt the total with auditor-total (employer/auditor wallet only); the sum-check boolean is publicly decryptable via the Zama relayer.',
+    note: 'Amounts are ciphertexts. Decrypt the total with auditor-total (auditor wallet only); the sum-check boolean is publicly decryptable via the Zama relayer.',
   }
 }
 

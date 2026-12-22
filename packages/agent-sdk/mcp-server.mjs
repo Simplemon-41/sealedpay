@@ -29,7 +29,7 @@ const TOOLS = [
   },
   {
     name: 'sealedpay_run_total',
-    description: 'Encrypted snapshot of a SealedPay payroll run: state (Draft/PendingVerification/Active/Rejected/Completed), ciphertext handles for the total and the FHE sum-check. Amounts are never plaintext; only the employer/auditor wallet can decrypt the total.',
+    description: 'Encrypted snapshot of a SealedPay payroll run: state (Draft/PendingVerification/Active/Rejected/Completed), ciphertext handles for the total and the FHE sum-check. Amounts are never plaintext; only the auditor wallet can decrypt the total.',
     inputSchema: {
       type: 'object',
       properties: {

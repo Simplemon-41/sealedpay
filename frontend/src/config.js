@@ -39,7 +39,7 @@ export const AMOUNT_DECIMALS = 6
 export const AMOUNT_SYMBOL = 'cUSDCMock'
 export const TOKEN_ADDRESS = '0xbD875FBC6048461f703691793049Da082CeF9e78' // Zama cUSDCMock (ERC-7984)
 export const UNDERLYING_ADDRESS = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC' // USDCMock, 6 decimals
-export const RUN_STATES = ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled']
+export const RUN_STATES = ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled','Expired']
 
 // ABI of contracts/src/PayrollVault.sol (current deployment).
 // externalEuint64 is bytes32 on the wire.

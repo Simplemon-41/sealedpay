@@ -56,7 +56,7 @@ salary was **denied by ACL**. Reproduce with `frontend/scripts/e2e-live.mjs`
 
 A second salary token and three capabilities were added after the first
 live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
-57/57 Foundry tests) and then deployed to BSC testnet:
+63/63 Foundry tests) and then deployed to BSC testnet:
 
 - **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
   encrypted balances/total supply, time-bounded operators, transfers cap
@@ -164,7 +164,8 @@ Anyone ─── public-decrypt sum-check, relay finalizeRun(cleartext, KMS proo
   `frontend/src/config.js` carries a custom chain-97 config cross-checked
   against `@fhevm/solidity` `ZamaConfig.sol` and the `@zama-fhe/sdk`
   `bscTestnet` preset — now proven live by the E2E run above.
-- `frontend-abi.json` — addresses, ABIs, exact call flow (source of truth).
+- `frontend-abi.json` — early vault addresses/ABI (historical; current stack
+  addresses are in the table above and `frontend/src/config.js`).
 
 ## Run lifecycle
 
@@ -173,7 +174,12 @@ Draft ──fundRun──▶ PendingVerification ──finalizeRun(proof)──�
                         │                                          │
                         └── mismatch ──▶ Rejected (refund)         └── cancel (0 claims) ──▶ Cancelled (refund)
 Draft/PendingVerification ──cancelRun──▶ Cancelled (refund)
+Active ──30-day claim deadline, sweepExpiredRun──▶ Expired (unclaimed escrow refunded)
 ```
+
+Claims close 30 days after a run activates (`CLAIM_WINDOW`, a contract
+constant the employer cannot shorten); after that anyone may
+`sweepExpiredRun` to return the unclaimed escrow to the employer.
 
 1. Employer: `addEmployees([...])`, `setSalary(emp, enc, proof)` per employee.
 2. Employer holds cUSDCMock and calls `token.setOperator(vault, until)`
@@ -205,18 +211,30 @@ ciphertext from an FHE operation gets its ACL re-applied.
 | --- | --- | --- | --- | --- | --- |
 | Individual salary / claimable / paid | ✔ | ✔ | ✘ | ✘ | ✘ |
 | Employee token balance | ✘ | ✔ | ✘ | ✘ | ✘ |
-| Run total / funded total | ✔ | ✘ | ✘ | ✔ | ✘ |
-| Escrow remaining | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Run total (euint128) | ✔ | ✘ | ✘ | ✔ | ✘ |
+| Funded total / initial escrow handle | ✔ | ✘ | ✔* | ✔ | ✘ |
+| Escrow remaining after first claim | ✔ | ✘ | ✘ | ✘ | ✘ |
+
+\* The funded handle is the ERC-7984 transferred handle, which the token
+ACL grants to sender (employer) and recipient (vault); the employer set
+that total themselves. The euint128 run total is auditor-only.
 | Sum-check boolean | ✔ | — | — | — | ✔ |
 | Roster addresses, claim timing | — | — | — | — | ✔ (public metadata) |
 
-Individual salaries are never made publicly decryptable; the total is
+Individual salaries are never made publicly decryptable; the run total is
 auditor-only (no opt-in public total proof — stricter than the first design).
+Auditor ACL grants cannot be revoked for handles already granted: rotating
+the auditor withholds future handles only, a previous auditor keeps the
+historical totals they were granted. Role separation is policy, not code —
+`grantAuditor` does not reject the employer or an employee as auditor.
 
 ## Threat model
 
 - **Curious coworker / competitor**: sees roster + timing, no amounts. ✔
-- **Malicious employer**: cannot underpay silently — the sum-check binds
+- **Malicious employer**: cannot underpay silently once a run is Active and
+  the first claim has landed — but before that first claim the employer can
+  still `cancelRun` an Active run (including front-running the first claim)
+  and recover the full escrow (known limit M-2). The sum-check binds
   funded total to the encrypted salary entries, and each employee decrypts
   their own entry to verify it matches their offer. Employer cannot decrypt
   employee token balances or the run total.
@@ -277,7 +295,7 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 57/57 Foundry tests incl. adversarial cases
+- **Mainnet readiness**: 63/63 Foundry tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext amount
   path, official confidential token instead of a self-deployed mock.
@@ -302,7 +320,7 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 57/57 PASS
+cd contracts && forge test   # 63/63 PASS
 ```
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
@@ -397,7 +415,7 @@ were promised for later publication; no specific URLs were shared live.
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 57/57 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Contracts + 63/63 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes

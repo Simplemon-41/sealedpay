@@ -269,7 +269,7 @@ export function LandingBottom({ onWhitepaper }) {
           sub="We hunted our own product for the smallest hole before shipping it — every finding proven with a failing test first, then fixed and locked with regression tests." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
-            [ShieldCheck, '57/57 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters.'],
+            [ShieldCheck, '63/63 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, underfunding refunds, frozen rosters.'],
             [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
             [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
           ].map(([Icon, title, desc], i) => (

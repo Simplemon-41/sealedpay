@@ -4,7 +4,7 @@
 
 **Version 1.0 · 16 December 2026 · BSC testnet (chain 97)**
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain
-Finance). Demo: https://simplemon-41.github.io/sealedpay/ ·
+Finance). Demo: https://sealedpay.cmd.page/ ·
 Code: https://github.com/Simplemon-41/sealedpay
 
 This document describes a working testnet system, not a token sale. No
@@ -43,7 +43,7 @@ not Solidity `private`, is the actual confidentiality mechanism:
   salaries;
 - the employer cannot decrypt employee balances or the run total from
   chain;
-- the single publicly decryptable value is a boolean: whether the funded
+- the only publicly decryptable payroll value is a boolean (unwrap and faucet-funding amounts are also public by design; salary amounts never are): whether the funded
   total matches the sum of salaries.
 
 Zama's TFHE scheme is lattice-based, a member of the post-quantum
@@ -250,7 +250,7 @@ Full report: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Headlines:
   faucet exhaustion, operator window, single-admin roles, cancel/refund
   paths, salary-update consistency, payout-vs-escrow cap.
 
-Test suite: **57/57 Foundry tests pass**, including adversarial cases
+Test suite: **63/63 Foundry tests pass**, including adversarial cases
 (double claim, forged finalize, replay, underfunding refund, ACL
 violations, wrong-signer/expired/replayed claim signatures). This is an
 internal review, not an external audit.
@@ -279,7 +279,7 @@ internal review, not an external audit.
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` |
 | cUSDCMock (Zama official wrapper) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | UsdtMock (USDT) | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
-| SimpleSwap | `0x99f7e102489465c99dbcc069E2E2C1F2261aD91F` |
+| SimpleSwap | `0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5` |
 | Treasury / employer | `0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF` |
 
 Live end-to-end proofs (real testnet transactions, decrypted values,
@@ -302,7 +302,7 @@ stdio MCP server (`sealedpay_info`, `sealedpay_faucet_status`,
 `sealedpay_run_total`) exposes discovery and encrypted run state to MCP
 hosts without keys or writes, so an orchestrating agent can monitor payrolls
 it cannot read. The privacy boundary is unchanged for agents: roster and
-timing are public, amounts never appear in plaintext, and the KMS ACL — not
+timing are public, salary amounts never appear in plaintext, and the KMS ACL — not
 the client — decides who may decrypt what.
 
 ## 14. Roadmap: testnet to mainnet

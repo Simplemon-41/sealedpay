@@ -114,7 +114,7 @@ export default function ApiKeyPanel({ ctx }) {
     <Card title="SealedPay ID & API key" icon={Fingerprint}>
       <p className="max-w-3xl text-sm leading-relaxed text-slate-400">
         Your own <b className="text-slate-200">SealedPay ID</b> — unique and random for every person —
-        plus an <b className="text-slate-200">API key</b> for accessing SealedPay from the Agent SDK/CLI.
+        plus an <b className="text-slate-200">API key</b> for the Agent SDK/CLI (preview: the SDK does not consume it yet; only its hash is stored locally).
         Both are generated in your browser with cryptographic randomness. The key is shown
         once, never sent to any server, and never stored in plaintext — only its SHA-256 hash
         stays in this browser so you can verify it locally.

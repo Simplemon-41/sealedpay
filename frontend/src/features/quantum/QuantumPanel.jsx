@@ -114,7 +114,7 @@ export default function QuantumPanel({ ctx }) {
           {verifyResult !== null && (
             <p className={`flex items-center gap-2 text-sm font-bold ${verifyResult ? 'text-emerald-300' : 'text-red-300'}`}>
               {verifyResult
-                ? <><CheckCircle2 className="h-4 w-4" /> Valid ML-DSA signature — approval is authentic and quantum-resistant.</>
+                ? <><CheckCircle2 className="h-4 w-4" /> Valid ML-DSA signature for the embedded public key — this proves self-consistency only, not who signed (no identity binding).</>
                 : <><XCircle className="h-4 w-4" /> Invalid signature or payload.</>}
             </p>
           )}

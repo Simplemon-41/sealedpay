@@ -155,7 +155,7 @@ async function main() {
       const vault = flag('vault') || CONTRACTS.referenceVault
       if (!isAddress(vault)) throw new Error('--vault must be a 0x address')
       if (!(await readVault(vault, 'canDecryptTotal', [account.address])))
-        throw new Error(`${account.address} cannot decrypt totals of ${vault} (employer/auditor only, enforced by the Zama KMS ACL)`)
+        throw new Error(`${account.address} cannot decrypt totals of ${vault} (auditor only, enforced by the Zama KMS ACL)`)
       const handle = await readVault(vault, 'totalPayroll')
       if (/^0x0+$/.test(handle)) throw new Error('No encrypted total yet (no salaries set)')
       const value = await userDecrypt(handle, account, vault)
@@ -176,7 +176,7 @@ Commands:
                                          vault token-operator grant defaults to 1 hour;
                                          plaintext total is redacted from output
   claim --vault 0x.. [--run N]           claim your salary as an employee
-  auditor-total --vault 0x..             decrypt payroll total (employer/auditor only)
+  auditor-total --vault 0x..             decrypt payroll total (auditor only)
 Manifest: https://sealedpay.cmd.page/api/agent.json`)
       process.exit(cmd ? 1 : 0)
   }

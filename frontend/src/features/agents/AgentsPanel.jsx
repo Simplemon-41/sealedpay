@@ -18,7 +18,7 @@ const COMMANDS = [
   ['deploy-vault', 'Deploy your own PayrollVault — the agent becomes employer'],
   ['create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5', 'Encrypt salaries, fund exact total, finalize with KMS sum-check proof'],
   ['claim --vault 0x.. --run N', 'Claim salary as an employee'],
-  ['auditor-total --vault 0x..', 'Decrypt the payroll total (employer/auditor only)'],
+  ['auditor-total --vault 0x..', 'Decrypt the payroll total (auditor only)'],
 ]
 
 export default function AgentsPanel({ ctx }) {
@@ -82,7 +82,7 @@ node sealedpay-agent.mjs create-run --vault 0xYourVault \\
           <code className="font-mono text-xs text-emerald-300">sealedpay_faucet_status</code>,{' '}
           <code className="font-mono text-xs text-emerald-300">sealedpay_run_total</code>.
           No keys and no writes over MCP — amounts stay ciphertexts, and decrypting a total
-          still needs the employer/auditor wallet through the CLI.
+          still needs the auditor wallet through the CLI.
         </p>
         <pre className="mt-4 max-w-full overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/80 p-4 font-mono text-xs leading-relaxed text-slate-200">{`{ "mcpServers": { "sealedpay": {
     "command": "node",

@@ -22,7 +22,7 @@ import AccountPanel from './features/account/AccountPanel.jsx'
 import TopMenu from './components/TopMenu.jsx'
 import { siteRoot, menuUrl } from './lib/sitePath.js'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken } from './lib/chain.js'
-import { encryptAmount, userDecryptHandle, publicDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
+import { encryptAmount, userDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
 import EmployerPanel from './features/employer/EmployerPanel.jsx'
 import EmployeePanel from './features/employee/EmployeePanel.jsx'
@@ -115,6 +115,7 @@ export default function App() {
   }, [vaultAddr])
 
   useEffect(() => { if (mode === 'live') refreshLive() }, [mode, vaultAddr, refreshLive])
+  useEffect(() => { setRevealed({}) }, [connectedAddress])
 
   async function run(label, fn) {
     setBusy(label); setNotice(null)
@@ -174,10 +175,21 @@ export default function App() {
       } else {
         const w = requireWallet()
         // 1) Employer must authorize the vault as operator on cUSDCMock before funding.
+        // Verify the vault before granting it operator rights over the
+        // employer's confidential balance: it must be bound to the selected
+        // token and owned by the connected employer. Grant is 1 hour.
+        const [vaultToken, vaultEmployer] = await Promise.all([
+          readVault('token', [], vaultAddr), readVault('employer', [], vaultAddr)])
+        if (vaultToken.toLowerCase() !== tokenOpt.token.toLowerCase())
+          throw new Error(`Vault ${vaultAddr} is bound to token ${vaultToken}, not ${tokenOpt.symbol}. Refusing operator grant.`)
+        if (vaultEmployer.toLowerCase() !== w.address.toLowerCase())
+          throw new Error(`Vault ${vaultAddr} employer is ${vaultEmployer}, not your wallet. Refusing operator grant.`)
         const isOp = await readToken('isOperator', [w.address, vaultAddr], tokenOpt.token)
         if (!isOp) {
-          say('info', `Authorizing PayrollVault as operator on ${tokenOpt.symbol} (setOperator, 30 days)…`)
-          await writeToken(w.walletClient, w.address, 'setOperator', [vaultAddr, Math.floor(Date.now() / 1000) + 30 * 86400], tokenOpt.token)
+          if (!window.confirm(`Authorize vault ${vaultAddr} as operator on ${tokenOpt.symbol} for 1 hour? It can pull the encrypted run total you fund.`))
+            throw new Error('Operator grant cancelled.')
+          say('info', `Authorizing PayrollVault ${vaultAddr} as operator on ${tokenOpt.symbol} (setOperator, 1 hour)…`)
+          await writeToken(w.walletClient, w.address, 'setOperator', [vaultAddr, Math.floor(Date.now() / 1000) + 3600], tokenOpt.token)
         }
         // 2) Draft run (create if none open), 3) fund encrypted total.
         let runId = live?.openRunId
@@ -277,16 +289,17 @@ export default function App() {
         const w = requireWallet()
         const handle = await readVault('totalPayroll', [], vaultAddr)
         if (/^0x0+$/.test(handle)) throw new Error('No encrypted total yet (no salaries set).')
+        // Auditor-only by design: no public-decrypt fallback for the total.
+        // The only publicly decryptable value is the sum-check boolean.
+        let value
         try {
-          const value = await userDecryptHandle(handle, w.address, (args) =>
+          value = await userDecryptHandle(handle, w.address, (args) =>
             w.walletClient.signTypedData({ account: w.address, ...args }), vaultAddr)
-          setRevealed((r) => ({ ...r, total: rawToAmount(value) }))
-          say('ok', 'Decrypted the payroll total with your auditor/employer permit.')
         } catch {
-          const value = await publicDecryptHandle(handle)
-          setRevealed((r) => ({ ...r, total: rawToAmount(value) }))
-          say('ok', 'Decrypted via public proof (employer published the total).')
+          throw new Error('Run total is auditor-only. Connect the auditor wallet granted on this vault to decrypt it; there is no public total proof.')
         }
+        setRevealed((r) => ({ ...r, total: rawToAmount(value) }))
+        say('ok', 'Decrypted the payroll total with your auditor permit.')
       }
     }),
     importCsv: (rows) => run('import', async () => {

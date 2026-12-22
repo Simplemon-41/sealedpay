@@ -16,7 +16,7 @@ Both vaults support gasless sponsored claims.
    faucet (`claimDemo`, once per 24h) or receive a confidential transfer.
    cUSDCMock: mint USDCMock, approve the wrapper, `wrap`.
 2. **Register the roster** — `addEmployees([...])`. Addresses are public;
-   amounts never are.
+   salary amounts never are (unwrap/faucet-funding amounts are public by design).
 3. **Set encrypted salaries** — `setSalary(employee, encAmount, proof)`
    per employee. Only that employee (and the vault) can decrypt their
    salary; you cannot decrypt it back from chain, so keep your own
