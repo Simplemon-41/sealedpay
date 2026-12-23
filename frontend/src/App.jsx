@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ShieldCheck, Lock, Eye, EyeOff, Wallet, Users, UserCheck, SearchCheck,
   Plus, Play, BadgeCheck, Globe2, KeyRound, Coins, AlertTriangle,
@@ -10,15 +9,6 @@ import { useConnection, useWalletClient } from 'wagmi'
 import { PAYROLL_TOKENS, VAULT_REGISTRY, vaultRegistryEntry, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
 import WalletButton, { WrongChainBanner } from './components/WalletButton.jsx'
 import Hero from './components/Hero.jsx'
-import { LandingTop, LandingBottom, FaucetGuide, RoadmapSection, SiteFooter } from './components/Landing.jsx'
-import GuidePanel from './features/account/GuidePanel.jsx'
-import SwapPanel from './features/swap/SwapPanel.jsx'
-import TransferPanel from './features/transfer/TransferPanel.jsx'
-import QuantumPanel from './features/quantum/QuantumPanel.jsx'
-import CompanyPanel from './features/company/CompanyPanel.jsx'
-import WhitepaperPanel from './features/whitepaper/WhitepaperPanel.jsx'
-import AgentsPanel from './features/agents/AgentsPanel.jsx'
-import AccountPanel from './features/account/AccountPanel.jsx'
 import TopMenu from './components/TopMenu.jsx'
 import { siteRoot, menuUrl } from './lib/sitePath.js'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken, validateLiveVault } from './lib/chain.js'
@@ -26,15 +16,65 @@ import { classifyVault, vaultContextKey } from './lib/vaultValidation.js'
 import { resolveInitialVaultSelection } from './lib/vaultSelection.js'
 import { encryptAmount, userDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
-import EmployerPanel from './features/employer/EmployerPanel.jsx'
-import EmployeePanel from './features/employee/EmployeePanel.jsx'
-import AuditorPanel from './features/auditor/AuditorPanel.jsx'
-import PlaygroundPanel from './features/playground/PlaygroundPanel.jsx'
-import ProofsPanel from './features/proofs/ProofsPanel.jsx'
-import CompliancePanel from './features/compliance/CompliancePanel.jsx'
 import FheIndicator from './components/FheIndicator.jsx'
 import VaultIdentityBanner from './components/VaultIdentityBanner.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+
+// Route-level code splitting: only the shell, hero, wallet button and the
+// current route panel are parsed on first load. Landing sections below the
+// fold are additionally deferred until they approach the viewport.
+const lazyNamed = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })))
+const LandingTop = lazyNamed(() => import('./components/Landing.jsx'), 'LandingTop')
+const LandingBottom = lazyNamed(() => import('./components/Landing.jsx'), 'LandingBottom')
+const FaucetGuide = lazyNamed(() => import('./components/Landing.jsx'), 'FaucetGuide')
+const RoadmapSection = lazyNamed(() => import('./components/Landing.jsx'), 'RoadmapSection')
+const SiteFooter = lazyNamed(() => import('./components/Landing.jsx'), 'SiteFooter')
+const GuidePanel = lazy(() => import('./features/account/GuidePanel.jsx'))
+const SwapPanel = lazy(() => import('./features/swap/SwapPanel.jsx'))
+const TransferPanel = lazy(() => import('./features/transfer/TransferPanel.jsx'))
+const QuantumPanel = lazy(() => import('./features/quantum/QuantumPanel.jsx'))
+const CompanyPanel = lazy(() => import('./features/company/CompanyPanel.jsx'))
+const WhitepaperPanel = lazy(() => import('./features/whitepaper/WhitepaperPanel.jsx'))
+const AgentsPanel = lazy(() => import('./features/agents/AgentsPanel.jsx'))
+const AccountPanel = lazy(() => import('./features/account/AccountPanel.jsx'))
+const EmployerPanel = lazy(() => import('./features/employer/EmployerPanel.jsx'))
+const EmployeePanel = lazy(() => import('./features/employee/EmployeePanel.jsx'))
+const AuditorPanel = lazy(() => import('./features/auditor/AuditorPanel.jsx'))
+const PlaygroundPanel = lazy(() => import('./features/playground/PlaygroundPanel.jsx'))
+const ProofsPanel = lazy(() => import('./features/proofs/ProofsPanel.jsx'))
+const CompliancePanel = lazy(() => import('./features/compliance/CompliancePanel.jsx'))
+
+function PanelFallback({ label = 'Loading panel…' }) {
+  return (
+    <div role="status" aria-live="polite" className="grid min-h-[240px] place-items-center rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-sm font-bold text-slate-300">
+      {label}
+    </div>
+  )
+}
+
+function DeferredSection({ children, minHeight = 720, label }) {
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const node = ref.current
+    if (!node || typeof IntersectionObserver === 'undefined') { setVisible(true); return undefined }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '700px 0px' })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={ref} style={visible ? undefined : { minHeight }}>
+      {visible
+        ? <Suspense fallback={<PanelFallback label={label} />}>{children}</Suspense>
+        : <div aria-hidden="true" />}
+    </div>
+  )
+}
 
 // ---------- helpers ----------
 const rawToAmount = (raw) => Number(raw) / 10 ** AMOUNT_DECIMALS
@@ -600,6 +640,7 @@ export default function App() {
           <FheIndicator />
           {notice && <div className={`mt-4 rounded-2xl border p-4 text-sm ${notice.kind === 'error' ? 'border-red-800/70 bg-red-950/50 text-red-200' : notice.kind === 'ok' ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200' : 'border-sky-800/70 bg-sky-950/50 text-sky-200'}`}>{notice.text} {notice.href && <a className="font-bold underline" href={notice.href} target="_blank" rel="noreferrer">View tx</a>}</div>}
           <ErrorBoundary key={pathSeg} label={`${titles[pathSeg] || pathSeg} panel`}>
+          <Suspense fallback={<PanelFallback label={`Loading ${titles[pathSeg] || pathSeg}…`} />}>
           <div className="mt-6 grid gap-4">
             {pathSeg === 'employer' && <EmployerPanel ctx={ctx} />}
             {pathSeg === 'employee' && <EmployeePanel ctx={ctx} />}
@@ -620,6 +661,7 @@ export default function App() {
             {pathSeg === 'roadmap' && <RoadmapSection />}
             {['guide','security'].includes(pathSeg) && <GuidePanel section={pathSeg} />}
           </div>
+          </Suspense>
           </ErrorBoundary>
           <p className="mt-10 text-sm text-slate-500"><a className="underline" href={siteRoot()}>← Back to SealedPay app</a> · Testnet only, no real funds.</p>
         </main>
@@ -684,7 +726,7 @@ export default function App() {
         </>} />
         </ErrorBoundary>
         <ErrorBoundary label="Homepage content">
-        <LandingTop />
+        <DeferredSection minHeight={1500} label="Loading SealedPay features…"><LandingTop /></DeferredSection>
 
         <section aria-label="Start" className="mt-16">
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
@@ -699,9 +741,9 @@ export default function App() {
           </div>
         </section>
 
-        <LandingBottom />
+        <DeferredSection minHeight={1700} label="Loading roadmap and FAQ…"><LandingBottom /></DeferredSection>
         </ErrorBoundary>
-        <SiteFooter vaultAddress={PAYROLL_TOKENS[0].vault} explorer={CHAIN.explorer} />
+        <DeferredSection minHeight={320} label="Loading footer…"><SiteFooter vaultAddress={PAYROLL_TOKENS[0].vault} explorer={CHAIN.explorer} /></DeferredSection>
       </main>
       {/* Sticky thumb-reach connect bar on phones */}
       {/* Keep mounted while connected: unmounting the sticky WalletButton
