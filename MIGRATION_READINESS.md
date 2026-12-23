@@ -1,8 +1,15 @@
-# SealedPay Phase 2.5 migration readiness — no broadcast
+# SealedPay migration readiness — Phase 3 candidate deployed, E2E stopped at tx10 gate
 
-Date: 24 Dec 2026. Status: **candidate local-only**. This document does not
-authorize contract deployment, wallet signing, spending, HackQuest edits, or
-X posts. Those require explicit owner approval.
+Date: 24 Dec 2026. Status: **one cPAY candidate deployed on BSC Testnet
+(chain 97) at `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`, configured
+through tx9 of the approved 15-transaction Phase 3 sequence, then stopped
+before tx10 `grantAuditor` because the fresh estimate (112,423 gas)
+exceeded the approved per-transaction maximum (110,152). Tx10 was not
+broadcast; spent 0.0006314252 of the 0.0016 tBNB cap. The candidate is
+NOT the active frontend vault; no cutover has happened.** Full evidence:
+`PHASE3_CPAY_REPORT.md` and `phase3-cpay-state.json`. Resuming tx10–tx15,
+frontend cutover, cUSDCMock migration, HackQuest edits, and X posts each
+require explicit owner approval; this document authorizes none of them.
 
 ## Candidate change
 
@@ -29,7 +36,11 @@ Evidence source: `frontend/src/verification.json`.
   `eth_getCode` 24 Dec 2026: cPAY `f818576` (13,444 runtime bytes,
   pre-compliance/analytics), cUSDCMock `6da84d9` (13,018 bytes,
   pre-audit-fix/compliance/analytics). Compliance vault is `de346f0`.
-- Candidate version: **93/93 VERIFIED LOCAL**, local-only, not deployed proof.
+- Candidate version: **93/93 VERIFIED LOCAL**; candidate bytecode now also
+  **VERIFIED ON-CHAIN** at `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`
+  (immutable-masked runtime match, roster/policy/salaries/threshold set,
+  salary ACL employee-only). E2E run/funding/claim/analytics on this
+  candidate: **PENDING** revised approval to resume tx10–tx15.
 - Compliance PASS values: **RECORDED**.
 - Analytics values: **RECORDED**.
 - Analytics/compliance run state, policy, handles, ACL views:
@@ -37,11 +48,11 @@ Evidence source: `frontend/src/verification.json`.
 - Analytics suppression below five: **VERIFIED LOCAL**.
 - WalletConnect real device: **PENDING owner verification**.
 
-## Address mapping (candidate addresses do not exist yet)
+## Address mapping (cPAY candidate deployed, not cut over)
 
 | Role | Current deployed | Candidate after approved migration |
 | --- | --- | --- |
-| Active Live cPAY vault | `0x893b79b266988Dd05931738809e741Db13751E0f` | TBD, bound to existing cPAY `0x03f858dAa54d72f3448051B221030757460F721f` |
+| Active Live cPAY vault | `0x893b79b266988Dd05931738809e741Db13751E0f` | `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`, bound to existing cPAY `0x03f858dAa54d72f3448051B221030757460F721f`; deployed/configured through Phase 3 tx9, E2E incomplete, frontend still points at the legacy vault |
 | Active Live cUSDCMock vault | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | TBD, bound to existing cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | Older-code example vault | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | Legacy proof only; do not relabel as candidate |
 | Dedicated compliance vault | `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e` | Legacy proof only unless owner separately orders replacement |
