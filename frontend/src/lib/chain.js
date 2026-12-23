@@ -34,7 +34,20 @@ const rpcUrl = isAllowedRpcUrl(savedRpc) ? savedRpc.replace(/\/$/, '') : CHAIN.r
 if (savedRpc && rpcUrl !== savedRpc) {
   try { localStorage.removeItem('sealedpay-rpc') } catch { /* private mode */ }
 }
-export const publicClient = createPublicClient({ chain: bscTestnet, transport: http(rpcUrl) })
+// Batch same-tick JSON-RPC reads into one HTTP request (the six
+// Verification Center reads become one batch), cap retries at one, and
+// time out clearly. Worst case is ~2 x 6s + retry delay, inside the 15s
+// recovery budget; a failure is surfaced as unavailable, never as zeroes.
+export const RPC_TRANSPORT_OPTIONS = {
+  batch: { batchSize: 20, wait: 16 },
+  retryCount: 1,
+  retryDelay: 250,
+  timeout: 6000,
+}
+export const publicClient = createPublicClient({
+  chain: bscTestnet,
+  transport: http(rpcUrl, RPC_TRANSPORT_OPTIONS),
+})
 
 export const hasInjectedWallet = () =>
   typeof window !== 'undefined' && Boolean(window.ethereum)

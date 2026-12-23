@@ -10,7 +10,7 @@
 import { createConfig, http } from 'wagmi'
 import { injected } from 'wagmi/connectors/injected'
 import { walletConnect } from 'wagmi/connectors/walletConnect'
-import { bscTestnet } from './chain.js'
+import { bscTestnet, RPC_TRANSPORT_OPTIONS } from './chain.js'
 
 export const WALLETCONNECT_PROJECT_ID =
   import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '4c75b726818c695d44860adafd5c8347'
@@ -41,5 +41,5 @@ export const wagmiConfig = createConfig({
   chains: [bscTestnet],
   connectors,
   multiInjectedProviderDiscovery: true, // EIP-6963: every installed extension
-  transports: { [bscTestnet.id]: http() },
+  transports: { [bscTestnet.id]: http(undefined, RPC_TRANSPORT_OPTIONS) },
 })

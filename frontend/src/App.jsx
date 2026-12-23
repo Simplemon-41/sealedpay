@@ -34,6 +34,7 @@ import ProofsPanel from './features/proofs/ProofsPanel.jsx'
 import CompliancePanel from './features/compliance/CompliancePanel.jsx'
 import FheIndicator from './components/FheIndicator.jsx'
 import VaultIdentityBanner from './components/VaultIdentityBanner.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 
 // ---------- helpers ----------
 const rawToAmount = (raw) => Number(raw) / 10 ** AMOUNT_DECIMALS
@@ -598,6 +599,7 @@ export default function App() {
           )}
           <FheIndicator />
           {notice && <div className={`mt-4 rounded-2xl border p-4 text-sm ${notice.kind === 'error' ? 'border-red-800/70 bg-red-950/50 text-red-200' : notice.kind === 'ok' ? 'border-emerald-800/70 bg-emerald-950/50 text-emerald-200' : 'border-sky-800/70 bg-sky-950/50 text-sky-200'}`}>{notice.text} {notice.href && <a className="font-bold underline" href={notice.href} target="_blank" rel="noreferrer">View tx</a>}</div>}
+          <ErrorBoundary key={pathSeg} label={`${titles[pathSeg] || pathSeg} panel`}>
           <div className="mt-6 grid gap-4">
             {pathSeg === 'employer' && <EmployerPanel ctx={ctx} />}
             {pathSeg === 'employee' && <EmployeePanel ctx={ctx} />}
@@ -618,6 +620,7 @@ export default function App() {
             {pathSeg === 'roadmap' && <RoadmapSection />}
             {['guide','security'].includes(pathSeg) && <GuidePanel section={pathSeg} />}
           </div>
+          </ErrorBoundary>
           <p className="mt-10 text-sm text-slate-500"><a className="underline" href={siteRoot()}>← Back to SealedPay app</a> · Testnet only, no real funds.</p>
         </main>
       </div>
@@ -666,6 +669,7 @@ export default function App() {
           </span>
         </nav>
         <WrongChainBanner />
+        <ErrorBoundary label="Homepage hero">
         <Hero controls={<>
             <a href={menuUrl('playground')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-emerald-700 px-4 sm:px-6 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-800">
               <FlaskConical className="h-5 w-5" /> Try Interactive Demo
@@ -678,6 +682,8 @@ export default function App() {
             </a>
             <span className="text-xs text-slate-400">Demo needs no wallet. Testnet app uses the Official Current cPAY vault by default; legacy records stay reachable by explicit deep link.</span>
         </>} />
+        </ErrorBoundary>
+        <ErrorBoundary label="Homepage content">
         <LandingTop />
 
         <section aria-label="Start" className="mt-16">
@@ -694,6 +700,7 @@ export default function App() {
         </section>
 
         <LandingBottom />
+        </ErrorBoundary>
         <SiteFooter vaultAddress={PAYROLL_TOKENS[0].vault} explorer={CHAIN.explorer} />
       </main>
       {/* Sticky thumb-reach connect bar on phones */}

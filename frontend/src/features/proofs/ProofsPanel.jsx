@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BadgeCheck, ExternalLink, FileCheck2 } from 'lucide-react'
 import { Card, short } from '../../components/ui.jsx'
 import {
@@ -39,32 +39,55 @@ function LinkButton({ label, href, external = true }) {
 // authorized-decryption amounts are never presented as public BscScan data.
 export default function ProofsPanel() {
   const [liveStatus, setLiveStatus] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const requestRef = useRef(0)
   const historical = phase3HistoricalEvidence(Math.floor(Date.now() / 1000), PHASE3_PROOF)
 
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const [state, openRunId, nextRunId, roster, auditor, aliceClaimed] = await Promise.all([
-          readVault('runState', [BigInt(PHASE3_PROOF.runId)], PHASE3_PROOF.vault),
-          readVault('openRunId', [], PHASE3_PROOF.vault),
-          readVault('nextRunId', [], PHASE3_PROOF.vault),
-          readVault('roster', [], PHASE3_PROOF.vault),
-          readVault('auditor', [], PHASE3_PROOF.vault),
-          readVault('claimedInRun', [BigInt(PHASE3_PROOF.runId), PHASE3_PROOF.alice], PHASE3_PROOF.vault),
-        ])
-        if (!cancelled) {
-          setLiveStatus({
-            rpcOk: true, stateIndex: Number(state),
-            detail: `openRunId ${openRunId} · nextRunId ${nextRunId} · roster ${roster.length} · auditor ${short(auditor)} · Alice claimed ${String(aliceClaimed)}`,
-          })
-        }
-      } catch {
-        if (!cancelled) setLiveStatus({ rpcOk: false })
-      }
-    })()
-    return () => { cancelled = true }
+  // Six reads, one batched JSON-RPC request (see RPC_TRANSPORT_OPTIONS:
+  // retryCount 1, 6s timeout). No polling: one check on mount, then only
+  // the manual Retry button. Hidden tabs defer until visible; a stale
+  // response can never overwrite a newer check.
+  const checkLive = useCallback(async () => {
+    const requestId = ++requestRef.current
+    setChecking(true)
+    try {
+      const [state, openRunId, nextRunId, roster, auditor, aliceClaimed] = await Promise.all([
+        readVault('runState', [BigInt(PHASE3_PROOF.runId)], PHASE3_PROOF.vault),
+        readVault('openRunId', [], PHASE3_PROOF.vault),
+        readVault('nextRunId', [], PHASE3_PROOF.vault),
+        readVault('roster', [], PHASE3_PROOF.vault),
+        readVault('auditor', [], PHASE3_PROOF.vault),
+        readVault('claimedInRun', [BigInt(PHASE3_PROOF.runId), PHASE3_PROOF.alice], PHASE3_PROOF.vault),
+      ])
+      if (requestRef.current !== requestId) return
+      setLiveStatus({
+        rpcOk: true, stateIndex: Number(state),
+        detail: `openRunId ${openRunId} · nextRunId ${nextRunId} · roster ${roster.length} · auditor ${short(auditor)} · Alice claimed ${String(aliceClaimed)}`,
+      })
+    } catch {
+      if (requestRef.current === requestId) setLiveStatus({ rpcOk: false })
+    } finally {
+      if (requestRef.current === requestId) setChecking(false)
+    }
   }, [])
+
+  useEffect(() => {
+    if (document.visibilityState === 'visible') {
+      checkLive()
+      return undefined
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        document.removeEventListener('visibilitychange', onVisible)
+        checkLive()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      requestRef.current += 1 // invalidate any in-flight response on unmount
+    }
+  }, [checkLive])
 
   const auth = PHASE3_PROOF.authorizedDecryption
   return (
@@ -82,8 +105,19 @@ export default function ProofsPanel() {
         <ul className="mt-3 space-y-2">
           <Row label="Network" value="BSC Testnet · chain 97 · Zama FHE" mono={false} />
           <Row label="Run" value={`#${PHASE3_PROOF.runId} · ${PHASE3_PROOF.employees} employees · historical status at Phase 3 verification: Active`} mono={false} />
-          <Row label="Current network status" value={liveStatus ? liveRunStatusLabel(liveStatus) : 'Reading current run status from BSC Testnet RPC…'} mono={false} />
+          <Row label="Current network status" value={checking && !liveStatus ? 'Reading current run status from BSC Testnet RPC…' : liveStatus ? liveRunStatusLabel(liveStatus) : 'Live check pending — it runs when this tab is visible.'} mono={false} />
           {liveStatus?.detail && <Row label="Live read detail" value={liveStatus.detail} mono={false} />}
+          {liveStatus && !liveStatus.rpcOk && (
+            <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-950/30 px-3.5 py-3">
+              <span className="text-sm text-amber-100" role="status">
+                Live network verification is temporarily unavailable. Previously recorded evidence remains available.
+              </span>
+              <button type="button" onClick={checkLive} disabled={checking}
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 font-extrabold text-white hover:bg-amber-800 disabled:opacity-60">
+                {checking ? 'Retrying…' : 'Retry live verification'}
+              </button>
+            </li>
+          )}
           <Row label="Confidential funding" value="Verified — VERIFIED ON-CHAIN receipt + funded handle bound by sum-check" mono={false} />
           <Row label="Sum-check" value="PASS — PUBLICLY VERIFIED boolean" mono={false} />
           <Row label="Compliance (min wage / budget / cap / all)" value="4/4 PASS — PUBLICLY VERIFIED booleans" mono={false} />
