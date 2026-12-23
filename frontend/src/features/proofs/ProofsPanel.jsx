@@ -16,7 +16,7 @@ const addrLink = (addr) => `${CHAIN.explorer}/address/${addr}`
 
 function Row({ label, value, href, mono = true }) {
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-950/60 px-3.5 py-2.5">
+    <li className="flex min-h-[44px] flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-950/60 px-3.5 py-2.5">
       <span className="text-sm text-slate-300">{label}</span>
       {href
         ? <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 text-sm font-bold text-emerald-300 hover:text-emerald-200 ${mono ? 'font-mono' : ''}`}>{value} <ExternalLink className="h-3.5 w-3.5" /></a>
@@ -106,18 +106,33 @@ export default function ProofsPanel() {
           <Row label="Network" value="BSC Testnet · chain 97 · Zama FHE" mono={false} />
           <Row label="Run" value={`#${PHASE3_PROOF.runId} · ${PHASE3_PROOF.employees} employees · historical status at Phase 3 verification: Active`} mono={false} />
           <Row label="Current network status" value={checking && !liveStatus ? 'Reading current run status from BSC Testnet RPC…' : liveStatus ? liveRunStatusLabel(liveStatus) : 'Live check pending — it runs when this tab is visible.'} mono={false} />
-          {liveStatus?.detail && <Row label="Live read detail" value={liveStatus.detail} mono={false} />}
-          {liveStatus && !liveStatus.rpcOk && (
-            <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-950/30 px-3.5 py-3">
-              <span className="text-sm text-amber-100" role="status">
-                Live network verification is temporarily unavailable. Previously recorded evidence remains available.
+          {/* Reserved-height live-status slot: skeleton / detail / unavailable
+              swap inside the same box so RPC resolution never shifts the
+              rows below (proofs desktop CLS was 0.1528 from this insertion). */}
+          <li aria-live="polite" className={`flex min-h-[136px] flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-3 sm:min-h-[76px] ${liveStatus && !liveStatus.rpcOk ? 'border border-amber-400/30 bg-amber-950/30' : 'bg-slate-950/60'}`}>
+            {liveStatus?.rpcOk ? (
+              <>
+                <span className="text-sm text-slate-300">Live read detail</span>
+                <span className="text-sm font-bold text-slate-100">{liveStatus.detail}</span>
+              </>
+            ) : liveStatus && !liveStatus.rpcOk ? (
+              <>
+                <span className="text-sm text-amber-100" role="status">
+                  Live network verification is temporarily unavailable. Previously recorded evidence remains available.
+                </span>
+                <button type="button" onClick={checkLive} disabled={checking}
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 font-extrabold text-white hover:bg-amber-800 disabled:opacity-60">
+                  {checking ? 'Retrying…' : 'Retry live verification'}
+                </button>
+              </>
+            ) : (
+              <span className="flex w-full flex-col gap-2" aria-hidden="true">
+                <span className="h-3.5 w-2/5 animate-pulse rounded bg-slate-800" />
+                <span className="h-3.5 w-3/5 animate-pulse rounded bg-slate-800" />
+                <span className="sr-only">Reading live verification status…</span>
               </span>
-              <button type="button" onClick={checkLive} disabled={checking}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 font-extrabold text-white hover:bg-amber-800 disabled:opacity-60">
-                {checking ? 'Retrying…' : 'Retry live verification'}
-              </button>
-            </li>
-          )}
+            )}
+          </li>
           <Row label="Confidential funding" value="Verified — VERIFIED ON-CHAIN receipt + funded handle bound by sum-check" mono={false} />
           <Row label="Sum-check" value="PASS — PUBLICLY VERIFIED boolean" mono={false} />
           <Row label="Compliance (min wage / budget / cap / all)" value="4/4 PASS — PUBLICLY VERIFIED booleans" mono={false} />
