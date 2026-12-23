@@ -76,7 +76,7 @@ export function LandingTop() {
         <SectionHead eyebrow="Watch" title="Demo video & pitch"
           sub="40-second animated UI mock (music only, no narration): demo amounts Alice 2,000 / Bob 4,000 cPAY, auditor sees the 6,000 total only, then compliance and testnet proofs. It is an illustration, not a screen recording of a live run — the real runs are on the proofs page." />
         <Reveal className="mx-auto mt-8 max-w-3xl">
-          <video controls preload="none" poster={`${siteRoot()}og-image.png`} className="w-full rounded-3xl border border-slate-800 bg-slate-950"
+          <video controls preload="none" poster={`${siteRoot()}demo-poster.webp`} width="1280" height="640" className="aspect-[2/1] w-full rounded-3xl border border-slate-800 bg-slate-950 object-cover"
             src={`${siteRoot()}SealedPay-demo.mp4`} />
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <a href={`${siteRoot()}SealedPay-demo.mp4`}
