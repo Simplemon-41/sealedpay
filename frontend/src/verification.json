@@ -6,9 +6,9 @@
     "status": "LOCAL-ONLY \u2014 not deployed",
     "testedAt": "2026-12-24",
     "tests": {
-      "label": "85/85",
-      "passed": 85,
-      "total": 85
+      "label": "87/87",
+      "passed": 87,
+      "total": 87
     }
   },
   "chainId": 97,
@@ -27,7 +27,7 @@
     "analyticsAndComplianceState": "VERIFIED ON-CHAIN for run state, policy, handles, and ACL views",
     "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
     "analyticsValues": "RECORDED",
-    "candidateContractTests": "85/85 VERIFIED LOCAL (local-only candidate, not deployed proof)",
+    "candidateContractTests": "87/87 VERIFIED LOCAL (local-only candidate, not deployed proof)",
     "compliancePassValues": "RECORDED",
     "deployedContractTests": "73/73 VERIFIED LOCAL",
     "frontendLoads": "30 loads passed on exact Phase 2 production bundle (10 routes x desktop/390/320) on 2026-12-24; live route and bundle identity checked after redeploy",

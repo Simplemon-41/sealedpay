@@ -613,7 +613,7 @@ contract PayrollVaultTest is TestFhevm {
         vault.setAnalyticsThreshold(1_000);
     }
 
-    // ---- Phase 2 role separation regression (R01-R12) ----------------------
+    // ---- Phase 2 role separation regression (R01-R14) ----------------------
     // Auditor scope is vault-global and FHE ACL grants are irrevocable, so
     // employee/auditor separation is permanent for an address in this vault.
 
@@ -778,5 +778,44 @@ contract PayrollVaultTest is TestFhevm {
         assertEq(decrypt(average, vaultAddress, auditor.key), 3_000);
         assertEq(decrypt(above, vaultAddress, auditor.key), 2);
         assertEq(decrypt(remaining, vaultAddress, auditor.key), 5_000);
+    }
+
+    function test_R13_replacementAuditorDuringDraftGetsNoCancelledRunAcl() public {
+        _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 cancelledRunId = _fundRun(15_000);
+        vm.prank(employer.addr);
+        vault.cancelRun(cancelledRunId);
+
+        // A later Draft has no funded total/analytics scope yet, so it must
+        // not become a route to grant the cancelled run's exact total handle.
+        vm.prank(employer.addr);
+        uint256 draftRunId = vault.createRun();
+        Account memory replacement = makeAccount("draft-replacement-auditor");
+        vm.prank(employer.addr);
+        vault.grantAuditor(replacement.addr);
+
+        assertEq(uint256(vault.runState(draftRunId)), uint256(PayrollVault.RunState.Draft));
+        assertFalse(vault.canDecryptTotal(replacement.addr));
+        assertFalse(vault.canDecryptAnalytics(cancelledRunId, replacement.addr));
+    }
+
+    function test_R14_replacementAuditorAfterRejectedRunGetsNoRejectedRunAcl() public {
+        _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 rejectedRunId = _fundRun(14_999);
+        assertFalse(_finalize(rejectedRunId));
+        assertEq(uint256(vault.runState(rejectedRunId)), uint256(PayrollVault.RunState.Rejected));
+
+        Account memory replacement = makeAccount("rejected-replacement-auditor");
+        vm.prank(employer.addr);
+        vault.grantAuditor(replacement.addr);
+
+        assertFalse(vault.canDecryptTotal(replacement.addr));
+        assertFalse(vault.canDecryptAnalytics(rejectedRunId, replacement.addr));
+        // Historical ACL for the auditor present at funding remains.
+        assertTrue(vault.canDecryptAnalytics(rejectedRunId, auditor.addr));
     }
 }

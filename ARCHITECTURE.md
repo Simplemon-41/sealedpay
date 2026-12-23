@@ -65,7 +65,7 @@ aggregates. Average is integer division in token base units.
 
 ## Deployment guide (BSC testnet)
 
-1. Contracts: `cd contracts && forge test` (85/85 local-only candidate;
+1. Contracts: `cd contracts && forge test` (87/87 local-only candidate;
    deployed version was 73/73), then `forge build`. See
    `frontend/src/verification.json` for the single deployed/candidate
    evidence source and `MIGRATION_READINESS.md` before any redeploy.

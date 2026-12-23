@@ -55,7 +55,7 @@ Everything below is live on BSC testnet and checkable without trusting us
   only, suppressed for groups under 5 employees.
 - Privacy Transparency Panel: one page showing exactly what each role can
   and cannot decrypt, with live onchain checks.
-- 73/73 Foundry tests for the deployed version and 85/85 for the local-only Phase 2 auditor/employee role-separation candidate, run locally (candidate is not deployed proof; CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
+- 73/73 Foundry tests for the deployed version and 87/87 for the local-only Phase 2 auditor/employee role-separation candidate, run locally (candidate is not deployed proof; CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
 - Internally tested. Independent audit pending — required before mainnet.
 
 ## 5. What companies get

@@ -14,6 +14,11 @@ import {
 } from '../lib/walletConnectState.js'
 import { btn, btnGhost, btnPrimary, short } from './ui.jsx'
 
+// Header and sticky mobile bar render separate WalletButton instances for
+// the same wagmi connectors. One module-level pending attempt prevents two
+// WalletConnect pairings/listeners racing on the shared provider.
+let activeWalletConnectPending = null
+
 const isMobile = () =>
   typeof navigator !== 'undefined' && /android|iphone|ipad|ipod/i.test(navigator.userAgent)
 
@@ -59,6 +64,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
     if (pending.cancelled) return
     pending.cancelled = true
     if (wcPendingRef.current === pending) wcPendingRef.current = null
+    if (activeWalletConnectPending === pending) activeWalletConnectPending = null
     try { pending.provider?.removeListener?.('display_uri', pending.onUri) } catch { /* noop */ }
     try { await pending.provider?.disconnect?.() } catch { /* no session yet */ }
     try { await pending.connector?.disconnect?.() } catch { /* already gone */ }
@@ -121,12 +127,13 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
     // this way the relay is only contacted after the user picks WC here.
     let pending = null
     if (c.type === 'walletConnect') {
-      if (wcPendingRef.current && !wcPendingRef.current.cancelled) return
+      if (activeWalletConnectPending && !activeWalletConnectPending.cancelled) return
       pending = {
         connector: c, provider: null, onUri: null, cancelled: false,
         uriReceived: false, timedOut: false, timers: [],
       }
       wcPendingRef.current = pending
+      activeWalletConnectPending = pending
       setWcQr(null)
       setWcStatus({ phase: 'creating', message: 'Creating secure WalletConnect session…' })
       pending.timers.push(setTimeout(() => {
@@ -187,6 +194,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
       }
       clearWcTimers(pending)
       if (wcPendingRef.current === pending) wcPendingRef.current = null
+      if (activeWalletConnectPending === pending) activeWalletConnectPending = null
       setOpen(false); setWcQr(null); setWcStatus(null)
       if (res.chainId === CHAIN.id) {
         onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
@@ -202,6 +210,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
         try { pending.provider.removeListener?.('display_uri', pending.onUri) } catch { /* noop */ }
       }
       if (wcPendingRef.current === pending) wcPendingRef.current = null
+      if (activeWalletConnectPending === pending) activeWalletConnectPending = null
       setWcQr(null)
       // Timeout and modal-close cancellation already have their own state /
       // notice; the disconnect rejection must not overwrite them.

@@ -10,8 +10,9 @@ PayrollVault permanently separates employer, employee, and auditor addresses:
 
 - `grantAuditor` rejects zero address, employer, and any employee.
 - `addEmployee` / `addEmployees` reject the current or any former auditor.
-- A replacement auditor appointed after a funded run is cancelled does not
-  receive that cancelled run's exact total handle or analytics.
+- A replacement auditor appointed after a funded run is cancelled or
+  rejected, including while a later Draft exists, does not receive that
+  run's exact total handle or analytics.
 - Historical FHE ACL remains irrevocable: an auditor granted before
   cancellation can still decrypt handles already granted after cancellation.
   Rotation withholds future handles only.
@@ -24,7 +25,7 @@ Evidence source: `frontend/src/verification.json`.
 
 - Deployed version: **73/73 VERIFIED LOCAL**, commit
   `61a795b6da2044e6dff646b29172e44bc8a9bddf`.
-- Candidate version: **85/85 VERIFIED LOCAL**, local-only, not deployed proof.
+- Candidate version: **87/87 VERIFIED LOCAL**, local-only, not deployed proof.
 - Compliance PASS values: **RECORDED**.
 - Analytics values: **RECORDED**.
 - Analytics/compliance run state, policy, handles, ACL views:
@@ -144,7 +145,7 @@ These are estimates, not spending authorization.
    analytics ACL, employee own-salary decrypt, auditor salary denial,
    employee total/analytics denial, and one claim/gasless claim.
 10. Test cancellation scope on a disposable run if owner approves the gas:
-    replacement auditor must not decrypt cancelled total/analytics, while
+    replacement auditor must not decrypt cancelled/rejected total/analytics, while
     the prior auditor's historical ACL remains documented as irrevocable.
 11. Update frontend config addresses and ABI additions in a separate commit;
     build and QA desktop/390/320 before Pages deploy.

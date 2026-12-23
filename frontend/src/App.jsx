@@ -540,11 +540,12 @@ export default function App() {
         <SiteFooter vaultAddress={PAYROLL_VAULT_ADDRESS} explorer={CHAIN.explorer} />
       </main>
       {/* Sticky thumb-reach connect bar on phones */}
-      {!isConnected && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/90 p-3 backdrop-blur sm:hidden">
-          <WalletButton roleBadge={roleBadge} onNotice={say} />
-        </div>
-      )}
+      {/* Keep mounted while connected: unmounting the sticky WalletButton
+          in the same commit that reports a WalletConnect success could run
+          its pairing cleanup against the just-connected session. */}
+      <div className={`${isConnected ? 'hidden' : ''} fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/90 p-3 backdrop-blur sm:hidden`}>
+        <WalletButton roleBadge={roleBadge} onNotice={say} />
+      </div>
     </div>
   )
 }

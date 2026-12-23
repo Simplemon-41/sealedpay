@@ -2,7 +2,7 @@
 
 Verified against `contracts/src/PayrollVault.sol` and
 `contracts/src/ConfidentialPayrollToken.sol`, and locked by the Foundry suite
-(73/73 deployed version and 85/85 local-only role-separation candidate,
+(73/73 deployed version and 87/87 local-only role-separation candidate,
 run locally; single source `frontend/src/verification.json`. CI workflow
 file ready in `docs/ci-tests.yml` but not yet enabled — automation token
 lacks GitHub `workflow` scope, so CI is not claimed active). Internal
@@ -15,7 +15,7 @@ an independent external audit is still required before mainnet.
 | 2 | Branching on encrypted conditions uses `FHE.select` | ✅ | Four product sites: PayrollVault analytics remaining-budget floor, PayrollVault claim payout, ConfidentialPayrollToken transfer cap, and token unwrap escrow cap; no revert/branch on ciphertext values |
 | 3 | Contract keeps access to handles it reuses (`FHE.allowThis`) | ✅ | 25 textual `allowThis` sites in PayrollVault, 8 in the token — every stored handle re-granted to the contract (analytics branches are mutually exclusive) |
 | 4 | Employee can decrypt only their own amount | ✅ | `FHE.allow(salary, employee)` per handle; live ACL check: auditor decrypting Alice's salary denied (E2E_LIVE.md) |
-| 5 | Independent auditor can decrypt total/analytics only | ✅ candidate / deployed caveat | Salary handles are never granted to auditor; total/analytics are auditor-only under normal separation. Deployed `grantAuditor` does not reject employer/employee; Phase 2 candidate does, permanently separates current/former auditors from employees, and withholds cancelled-run total/analytics from a replacement auditor. Candidate is local-only until migration |
+| 5 | Independent auditor can decrypt total/analytics only | ✅ candidate / deployed caveat | Salary handles are never granted to auditor; total/analytics are auditor-only under normal separation. Deployed `grantAuditor` does not reject employer/employee; Phase 2 candidate does, permanently separates current/former auditors from employees, and withholds cancelled/rejected-run total/analytics from a replacement auditor, including during a later Draft. Candidate is local-only until migration |
 | 6 | Claim only once per period | ✅ | `claimedInRun` shared by `claim` and gasless `claimFor`; double-claim regression test in suite |
 | 7 | Mismatched funding has a clear refund path | ✅ | Sum-check false → run rejected/cancelled with employer refund; underfunding-refund tests in suite; 30-day claim deadline → `Expired` |
 | 8 | No plaintext salary in events or logs | ✅ | Events carry ids/addresses/booleans only (`SalarySet(employee)`, `RunFunded(runId, rosterSize)`, compliance booleans); amounts never emitted |
@@ -43,7 +43,7 @@ amount becomes public; the remaining balance stays encrypted). Nothing else.
   does not reject the employer or an employee. The Phase 2 candidate
   rejects employer/employee auditors, rejects current/former auditors as
   employees (single and batch), and does not grant a replacement auditor a
-  cancelled funded run's exact total handle or analytics. It is 85/85
+  cancelled/rejected funded run's exact total handle or analytics, including during a later Draft. It is 87/87
   VERIFIED LOCAL and **not deployed**. Grants already made remain
   irrevocable, including historical ACL after cancellation; rotation only
   withholds future handles.

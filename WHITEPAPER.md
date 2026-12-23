@@ -297,7 +297,7 @@ Full report: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Headlines:
   paths, salary-update consistency, payout-vs-escrow cap.
 
 Test suite: **73/73 Foundry tests for the deployed version** and
-**85/85 for the local-only Phase 2 role-separation candidate**, including
+**87/87 for the local-only Phase 2 role-separation candidate**, including
 adversarial cases (double claim, forged finalize, replay, underfunding
 refund, ACL violations, wrong-signer/expired/replayed claim signatures,
 employer/employee/auditor role conflicts, cancellation scope, and historical

@@ -171,11 +171,12 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// salary handle in this vault, even after auditor rotation.
     mapping(address => bool) public hasBeenAuditor;
 
-    /// @dev Exact total handle of the most recently cancelled funded run.
-    /// A replacement auditor appointed while no run is open must not be
-    /// granted this historical handle merely because it is still the
-    /// current payroll-total handle.
-    bytes32 private _lastCancelledRunTotalHandle;
+    /// @dev Exact total handle of the most recently cancelled or rejected
+    /// funded run. A replacement auditor appointed before a later funded
+    /// run must not be granted this historical handle merely because it is
+    /// still the current payroll-total handle (including while a later
+    /// Draft run exists but has not been funded).
+    bytes32 private _lastWithheldRunTotalHandle;
     mapping(address => euint64) private _encryptedSalary;
     mapping(address => euint128) private _encryptedPaidTotal;
 
@@ -530,6 +531,9 @@ contract PayrollVault is ZamaMultiChainConfig {
         } else {
             run.state = RunState.Rejected;
             openRunId = 0;
+            if (FHE.isInitialized(run.encryptedTotal)) {
+                _lastWithheldRunTotalHandle = euint128.unwrap(run.encryptedTotal);
+            }
             _refundEscrow(run);
         }
         emit RunFinalized(runId, matchesCleartext);
@@ -554,7 +558,7 @@ contract PayrollVault is ZamaMultiChainConfig {
             || (state == RunState.Active && run.claimedCount == 0);
         if (!cancellable) revert InvalidRunState(runId, state);
         if (state != RunState.Draft && FHE.isInitialized(run.encryptedTotal)) {
-            _lastCancelledRunTotalHandle = euint128.unwrap(run.encryptedTotal);
+            _lastWithheldRunTotalHandle = euint128.unwrap(run.encryptedTotal);
         }
         run.state = RunState.Cancelled;
         openRunId = 0;
@@ -698,22 +702,23 @@ contract PayrollVault is ZamaMultiChainConfig {
     /// who receives FUTURE handles, but a previous auditor keeps decrypting
     /// every total/funded/analytics handle already granted to them,
     /// forever, including after cancellation. There is no un-grant.
-    /// If a funded run was cancelled and no new run is open, a replacement
-    /// auditor is appointed for future runs without being granted the
-    /// cancelled run's exact total handle or its analytics. If a later run
-    /// is already open, granting that run is the new scope; if its total
-    /// handle/value is unchanged from the cancelled run, equality inference
-    /// about the cancelled amount cannot be cryptographically prevented.
+    /// If a funded run was cancelled or rejected, a replacement auditor
+    /// appointed before a later funded run (including while a later Draft
+    /// exists) is appointed for future runs without being granted that
+    /// run's exact total handle or its analytics. If a later run is already
+    /// funded, granting that run is the new scope; if its total handle/value
+    /// is unchanged from the cancelled/rejected run, equality inference
+    /// about the earlier amount cannot be cryptographically prevented.
     function grantAuditor(address newAuditor) external onlyEmployer {
         if (newAuditor == address(0)) revert ZeroAddress();
         if (newAuditor == employer) revert AuditorCannotBeEmployer();
         if (isEmployee[newAuditor]) revert AuditorCannotBeEmployee();
         auditor = newAuditor;
         hasBeenAuditor[newAuditor] = true;
-        bool cancelledTotalIsCurrent = openRunId == 0 && _lastCancelledRunTotalHandle != bytes32(0)
+        bool withheldTotalIsCurrent = _lastWithheldRunTotalHandle != bytes32(0)
             && FHE.isInitialized(_encryptedTotalPayroll)
-            && euint128.unwrap(_encryptedTotalPayroll) == _lastCancelledRunTotalHandle;
-        if (FHE.isInitialized(_encryptedTotalPayroll) && !cancelledTotalIsCurrent) {
+            && euint128.unwrap(_encryptedTotalPayroll) == _lastWithheldRunTotalHandle;
+        if (FHE.isInitialized(_encryptedTotalPayroll) && !withheldTotalIsCurrent) {
             FHE.allow(_encryptedTotalPayroll, newAuditor);
         }
         if (openRunId != 0) {
