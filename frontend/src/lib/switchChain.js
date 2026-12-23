@@ -38,17 +38,77 @@ export const MANUAL_ADD_BSC_TESTNET_DETAILS = [
   `Block explorer: ${BSC_TESTNET_EXPLORER_URL}`,
 ].join('\n')
 
+// Alias kept for the SW regression suite / older callers; hotfix copy wins.
+export const MANUAL_SWITCH_MESSAGE = MANUAL_ADD_BSC_TESTNET_MESSAGE
+
+// Stale WalletConnect session: wallet may already be on BSC Testnet while
+// the session namespace still only authorizes eip155:1. Recovery is
+// disconnect + reconnect, never repeated add-network calls. Success is
+// only claimed from the active provider/session reporting chain 97 —
+// never from a public RPC read.
+export const STALE_SESSION_MESSAGE =
+  'Your wallet connection needs refreshing. BSC Testnet may already be ' +
+  'enabled in your wallet. Disconnect and reconnect to refresh the network ' +
+  'permission for this session. ' +
+  'Kalau wallet kamu sudah di BSC Testnet tapi situs ini tetap membaca chain 1, ' +
+  'sesi WalletConnect lama kemungkinan masih terikat eip155:1. ' +
+  'Jangan ulangi add network berkali-kali. Putuskan sesi sealedpay.cmd.page ' +
+  'di aplikasi wallet dan di situs ini, pastikan jaringan aktif wallet = ' +
+  'BNB Smart Chain Testnet (chain 97), lalu reconnect WalletConnect dan ' +
+  'setujui hanya bila permintaan connect menampilkan chain 97.'
+
+/** Chains bound into the WalletConnect session namespace (eip155). */
+export function walletConnectSessionChains(provider) {
+  const ns = provider?.session?.namespaces?.eip155 ??
+    provider?.signer?.session?.namespaces?.eip155
+  if (!ns) return []
+  const chains = new Set()
+  for (const chain of ns.chains ?? []) {
+    const id = Number(String(chain).split(':')[1])
+    if (Number.isInteger(id)) chains.add(id)
+  }
+  for (const account of ns.accounts ?? []) {
+    const id = Number(String(account).split(':')[1])
+    if (Number.isInteger(id)) chains.add(id)
+  }
+  return [...chains].sort((a, b) => a - b)
+}
+
+export function isStaleWalletConnectSession(provider, targetChainId = 97) {
+  const chains = walletConnectSessionChains(provider)
+  return chains.length > 0 && !chains.includes(targetChainId)
+}
+
+/** Safe deep link reopening the connected wallet app, when known. */
+export function walletRedirectUrl(provider, connectorName = '') {
+  const redirect =
+    provider?.session?.peer?.metadata?.redirect ??
+    provider?.signer?.session?.peer?.metadata?.redirect
+  const native = redirect?.native
+  if (typeof native === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(native) &&
+      !/^javascript:/i.test(native)) return native
+  const peerName = `${provider?.session?.peer?.metadata?.name ?? ''} ${connectorName}`
+  if (/rabby/i.test(peerName)) return 'rabby://'
+  if (/metamask/i.test(peerName)) return 'metamask://'
+  if (/okx/i.test(peerName)) return 'okx://'
+  const universal = redirect?.universal
+  if (typeof universal === 'string' && /^https:\/\//i.test(universal)) return universal
+  return null
+}
+
 export class SwitchChainError extends Error {
   constructor(kind, message, cause) {
     super(message)
     this.name = 'SwitchChainError'
     this.kind = kind // MANUAL_ADD_REQUIRED | USER_REJECTED | PROVIDER_UNAVAILABLE | PROVIDER_TIMEOUT
+    this.manual = kind === 'MANUAL_ADD_REQUIRED'
     this.cause = cause
   }
 }
 
-const isUnsupportedMethod = (e) =>
+export const isUnsupportedMethod = (e) =>
   errorCode(e) === -32601 ||
+  errorCode(e) === 4200 ||
   /wallet_(add|switch)EthereumChain|missing or invalid.*request|method.*(not found|not supported|unsupported|does not exist)|unsupported method/i.test(
     `${e?.message ?? ''} ${e?.shortMessage ?? ''}`,
   )
@@ -68,9 +128,12 @@ export const isUserRejection = (e) =>
  * Switch an EIP-1193 provider to BSC testnet, adding the chain first when
  * the wallet does not know it yet. Throws a friendly Error on rejection.
  */
-export async function ensureBscTestnet(provider, { timeoutMs = 60000 } = {}) {
+export async function ensureBscTestnet(provider, { timeoutMs = 60000, onPending } = {}) {
   if (!provider?.request) throw new SwitchChainError('PROVIDER_UNAVAILABLE', 'Wallet provider unavailable — reconnect your wallet.')
-  const request = async (args) => {
+  const request = async (args, phase) => {
+    // Fires before the wallet request so the UI can reopen the wallet app
+    // (deep link) while approval is pending on mobile WalletConnect.
+    try { onPending?.({ method: args.method, phase }) } catch { /* UI only */ }
     let timer
     try {
       return await Promise.race([
@@ -87,13 +150,14 @@ export async function ensureBscTestnet(provider, { timeoutMs = 60000 } = {}) {
       clearTimeout(timer)
     }
   }
-  const switchTo = () =>
+  const switchTo = (phase = 'switch') =>
     request({
       method: 'wallet_switchEthereumChain',
       params: [{ chainId: BSC_TESTNET_HEX }],
-    })
+    }, phase)
   try {
     await switchTo()
+    return { ok: true, addedChain: false }
   } catch (e) {
     if (e?.kind === 'PROVIDER_TIMEOUT') throw e
     if (isUserRejection(e)) {
@@ -109,14 +173,16 @@ export async function ensureBscTestnet(provider, { timeoutMs = 60000 } = {}) {
       if (isUnsupportedMethod(e)) {
         throw new SwitchChainError('MANUAL_ADD_REQUIRED', MANUAL_ADD_BSC_TESTNET_MESSAGE, e)
       }
-      throw e
+      // Never surface a raw provider error; unknown failures land in the
+      // same typed manual recovery.
+      throw new SwitchChainError('MANUAL_ADD_REQUIRED', MANUAL_ADD_BSC_TESTNET_MESSAGE, e)
     }
     // Chain not known to this wallet yet (4902): add it, then switch again.
     try {
       await request({
         method: 'wallet_addEthereumChain',
         params: [BSC_TESTNET_PARAMS],
-      })
+      }, 'add')
     } catch (addError) {
       if (addError?.kind === 'PROVIDER_TIMEOUT') throw addError
       if (isUserRejection(addError)) {
@@ -129,7 +195,8 @@ export async function ensureBscTestnet(provider, { timeoutMs = 60000 } = {}) {
       throw new SwitchChainError('MANUAL_ADD_REQUIRED', MANUAL_ADD_BSC_TESTNET_MESSAGE, addError)
     }
     try {
-      await switchTo()
+      await switchTo('switch-after-add')
+      return { ok: true, addedChain: true }
     } catch (switchError) {
       if (switchError?.kind === 'PROVIDER_TIMEOUT') throw switchError
       if (isUserRejection(switchError)) {
@@ -139,10 +206,7 @@ export async function ensureBscTestnet(provider, { timeoutMs = 60000 } = {}) {
           switchError,
         )
       }
-      if (isUnsupportedMethod(switchError) || isUnknownChain(switchError)) {
-        throw new SwitchChainError('MANUAL_ADD_REQUIRED', MANUAL_ADD_BSC_TESTNET_MESSAGE, switchError)
-      }
-      throw switchError
+      throw new SwitchChainError('MANUAL_ADD_REQUIRED', MANUAL_ADD_BSC_TESTNET_MESSAGE, switchError)
     }
   }
 }

@@ -90,12 +90,24 @@ export default function VaultIdentityBanner({ tokenOpt, vaultAddr, classificatio
             {status === 'verified' && legacy && tokenOpt.symbol !== 'cPAY' && 'Verified configuration for the Official Legacy cUSDCMock vault. Legacy cUSDCMock deployment. Some features are available only in the current cPAY vault.'}
             {status === 'verified' && historical && 'Configuration reads passed for a recognised Historical Proof / Example Only vault. It is kept for inspection and is not the default payroll vault; do not treat it as the current deployment.'}
             {status === 'verified' && !official && !historical && 'Configuration reads passed, but this is NOT an official SealedPay vault. A readable interface does not prove the contract is safe, unmodified, or operated by who you expect. Verify the address out-of-band before signing anything.'}
-            {status === 'blocked' && (
-              <>Validation blocked: {validation.error?.message}{' '}
+            {status === 'blocked' && !wrongChain && (
+              <>Validation blocked{validation.error?.code ? ` (${validation.error.code})` : ''}: {validation.error?.message}{' '}
                 {validation.error?.recovery}</>
             )}
-            {status === 'idle' && 'Vault validation has not run yet. Transactions stay blocked until configuration verification passes.'}
-            {wrongChain && <> Wallet is on chain {connectedChainId}, not BSC Testnet (97) — switch network before signing.</>}
+            {status === 'idle' && !wrongChain && 'Vault validation has not run yet. Transactions stay blocked until configuration verification passes.'}
+            {wrongChain && (
+              <>Wallet is on chain {connectedChainId}, not BSC Testnet (97) — this is a
+              wrong-network state, not a vault failure. Use "Pindah ke BSC Testnet",
+              approve in your wallet app (it should reopen automatically), or switch
+              manually in the wallet to BNB Smart Chain Testnet (chain 97), then return
+              here: validation re-runs automatically. Transactions stay disabled until
+              chain 97 is confirmed.</>
+            )}
+            {status === 'blocked' && wrongChain && (
+              <> Vault reads are also currently unavailable
+              {validation.error?.code ? ` (${validation.error.code})` : ''}; after switching
+              to chain 97, press Retry validation if this persists.</>
+            )}
           </p>
         </div>
         {(status === 'blocked' || status === 'idle') && (

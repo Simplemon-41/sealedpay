@@ -46,7 +46,7 @@ const CompliancePanel = lazy(() => import('./features/compliance/CompliancePanel
 
 function PanelFallback({ label = 'Loading panel…' }) {
   return (
-    <div role="status" aria-live="polite" className="grid min-h-[240px] place-items-center rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-sm font-bold text-slate-300">
+    <div role="status" aria-live="polite" className="grid min-h-[100dvh] place-items-center rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-sm font-bold text-slate-300">
       {label}
     </div>
   )
@@ -68,7 +68,7 @@ function DeferredSection({ children, minHeight = 720, label }) {
     return () => observer.disconnect()
   }, [])
   return (
-    <div ref={ref} style={visible ? undefined : { minHeight }}>
+    <div ref={ref} style={{ minHeight }}>
       {visible
         ? <Suspense fallback={<PanelFallback label={label} />}>{children}</Suspense>
         : <div aria-hidden="true" />}

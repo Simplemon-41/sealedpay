@@ -9,8 +9,9 @@ import { AlertTriangle, CheckCircle2, Loader2, LogOut, QrCode, Smartphone, Walle
 import { CHAIN } from '../config.js'
 import { hasWalletConnect } from '../lib/wagmi.js'
 import {
-  MANUAL_ADD_BSC_TESTNET_DETAILS, MANUAL_ADD_BSC_TESTNET_MESSAGE,
-  autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, resetAutoSwitch,
+  MANUAL_ADD_BSC_TESTNET_DETAILS, MANUAL_ADD_BSC_TESTNET_MESSAGE, STALE_SESSION_MESSAGE,
+  autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, isStaleWalletConnectSession,
+  resetAutoSwitch, walletRedirectUrl,
 } from '../lib/switchChain.js'
 import {
   WC_NETWORK_MESSAGE, WC_SLOW_MS, WC_TIMEOUT_MS, classifyWalletConnectError,
@@ -71,14 +72,14 @@ function useSwitchToBsc(onNotice) {
   }, [])
   const setSwitchError = (value) => publishSwitchError(value)
 
-  async function switchToBsc(conn = connector) {
+  async function switchToBsc(conn = connector, onPending) {
     if (switchingRef.current) return false
     switchingRef.current = true
     setSwitching(true)
     setSwitchError(null)
     try {
       const provider = await conn?.getProvider()
-      await ensureBscTestnet(provider)
+      await ensureBscTestnet(provider, { onPending })
       onNotice?.('ok', 'Sudah pindah ke BSC testnet (chain 97). Testnet saja — tanpa dana nyata.')
       return true
     } catch (e) {
@@ -106,12 +107,15 @@ function useSwitchToBsc(onNotice) {
  */
 export function WrongChainBanner({ onNotice }) {
   const { address, chainId, isConnected, connector } = useConnection()
+  const { disconnect } = useDisconnect()
   const { switching, switchError, setSwitchError, switchToBsc } = useSwitchToBsc(onNotice)
   const [detectedChainId, setDetectedChainId] = useState(null)
   const [detecting, setDetecting] = useState(false)
   const [staleSession, setStaleSession] = useState(false)
   const [copied, setCopied] = useState(false)
   const [walletAppName, setWalletAppName] = useState('')
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [redirectHref, setRedirectHref] = useState(null)
   const detectingRef = useRef(false)
   const wrongChain = isConnected && chainId !== CHAIN.id
 
@@ -123,13 +127,16 @@ export function WrongChainBanner({ onNotice }) {
       const provider = await connector.getProvider()
       const peerName = provider?.session?.peer?.metadata?.name
       if (peerName) setWalletAppName(peerName)
+      setRedirectHref(walletRedirectUrl(provider, connector?.name))
       if (!provider?.request) throw new Error('provider unavailable')
       const parsed = parseChainId(await provider.request({ method: 'eth_chainId' }))
       if (Number.isFinite(parsed)) {
         setDetectedChainId(parsed)
-        // Provider already on 97 but wagmi session still reports the old
-        // chain: the WalletConnect session is stale, reconnect is required.
-        setStaleSession(parsed === CHAIN.id)
+        // Stale session: provider already on 97 while wagmi still reports
+        // the old chain, OR the WC namespace does not authorize chain 97
+        // at all (eip155:1 only). Recovery is disconnect + reconnect;
+        // success is only claimed when provider/session report 97.
+        setStaleSession(parsed === CHAIN.id || isStaleWalletConnectSession(provider, CHAIN.id))
         return parsed
       }
       return null
@@ -164,6 +171,12 @@ export function WrongChainBanner({ onNotice }) {
       }
     }
     const onAccountsChanged = () => { detectChain() }
+    // Deep-link return / background network change / WC session update:
+    // re-read the provider chain instead of trusting stale UI state.
+    const onVisible = () => { if (document.visibilityState === 'visible') detectChain() }
+    const onFocus = () => { detectChain() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onFocus)
     connector.getProvider?.().then((p) => {
       if (cancelled || !p?.on) return
       provider = p
@@ -171,6 +184,8 @@ export function WrongChainBanner({ onNotice }) {
       if (peerName) setWalletAppName(peerName)
       p.on('chainChanged', onChainChanged)
       p.on('accountsChanged', onAccountsChanged)
+      p.on?.('session_update', onAccountsChanged)
+      p.on?.('session_event', onAccountsChanged)
     }).catch(() => {})
     // Bounded poll only while wrong-chain and tab visible; stops at 97,
     // disconnect, or unmount via cleanup. No retry storm: 5s, single-flight.
@@ -180,19 +195,30 @@ export function WrongChainBanner({ onNotice }) {
     return () => {
       cancelled = true
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onFocus)
       try { provider?.removeListener?.('chainChanged', onChainChanged) } catch { /* noop */ }
       try { provider?.removeListener?.('accountsChanged', onAccountsChanged) } catch { /* noop */ }
+      try { provider?.removeListener?.('session_update', onAccountsChanged) } catch { /* noop */ }
+      try { provider?.removeListener?.('session_event', onAccountsChanged) } catch { /* noop */ }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrongChain, connector?.uid])
 
   if (!wrongChain) return null
 
-  const reopen = isMobile() ? walletReopenLink(walletAppName || connector?.name || '') : null
+  const namedReopen = isMobile() ? walletReopenLink(walletAppName || connector?.name || '') : null
+  const reopen = isMobile() && redirectHref
+    ? { label: namedReopen?.label ?? 'Buka aplikasi wallet', href: redirectHref }
+    : namedReopen
 
   async function handleSwitch() {
     setStaleSession(false)
-    await switchToBsc()
+    // onPending fires before each wallet request; the reopen link below
+    // stays visible while approval is pending so mobile users can jump
+    // back into the wallet app (deep-link return rechecks via focus/
+    // visibility listeners above).
+    await switchToBsc(connector, () => {})
     // Re-detect after the attempt: success normally updates wagmi chainId
     // and unmounts this banner; a provider on 97 with wagmi still stale
     // surfaces the disconnect/reconnect instruction instead.
@@ -229,11 +255,18 @@ export function WrongChainBanner({ onNotice }) {
             dari respon wallet saat switch/add.
           </p>
           {staleSession && (
-            <p className="mt-2 rounded-xl border border-amber-400/30 bg-black/25 px-3 py-2 text-amber-50">
-              Wallet sudah di BSC Testnet (97), tetapi sesi WalletConnect masih terbaca
-              chain {chainId}. Disconnect wallet di header, lalu connect ulang supaya
-              sesi memakai chain 97.
-            </p>
+            <div className="mt-2 rounded-xl border border-amber-400/30 bg-black/25 px-3 py-2 text-amber-50">
+              <p className="font-extrabold">Your wallet connection needs refreshing.</p>
+              <p className="mt-1">{STALE_SESSION_MESSAGE}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" data-testid="wrong-chain-reconnect" onClick={() => disconnect()} className={`${btnPrimary} min-h-[44px] px-4`}>
+                  Reconnect Wallet
+                </button>
+                <button type="button" onClick={() => setDetailsOpen(true)} className={`${btnGhost} min-h-[44px] px-4`}>
+                  View Network Settings
+                </button>
+              </div>
+            </div>
           )}
           {switchError && !staleSession && (
             <p className="mt-2 rounded-xl border border-amber-400/30 bg-black/25 px-3 py-2 text-amber-50">
@@ -280,8 +313,8 @@ export function WrongChainBanner({ onNotice }) {
         )}
       </div>
         <details
-          key={switchError || staleSession ? 'manual-open' : 'manual-closed'}
-          open={Boolean(switchError || staleSession)}
+          open={detailsOpen || Boolean(switchError || staleSession)}
+          onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
           className="rounded-xl border border-amber-400/25 bg-black/20 px-3 py-2"
         >
           <summary className="cursor-pointer font-bold text-amber-50">

@@ -138,7 +138,7 @@ export default function AddToWallet() {
     } catch (e) {
       show(setNetStatus, netStatusRef, 'err', isUserRejection(e)
         ? 'You rejected the wallet prompt. Tap again and approve, or copy the fields above into your wallet settings manually.'
-        : `Could not add/switch network (${e?.shortMessage || e?.message || 'unknown error'}). Copy the fields above and add it manually in your wallet.`)
+        : 'Wallet could not add/switch network automatically (some WalletConnect sessions do not allow it). Copy the fields above, add BNB Smart Chain Testnet manually in your wallet, select it, then tap again.')
     } finally { setBusy(null) }
   }
 

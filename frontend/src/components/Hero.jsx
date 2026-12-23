@@ -35,7 +35,7 @@ export default function Hero({ controls }) {
             <span className="hidden text-sm text-slate-300 sm:inline">Powered by Zama FHE on BNB Smart Chain Testnet</span>
           </motion.div>
           <motion.div {...fade(reduce, 0.04)} className="flex flex-wrap gap-2">
-            <span className="hero-badge"><ShieldCheck className="h-3.5 w-3.5" /> Powered by Zama FHE on BNB Smart Chain Testnet</span>
+            <span className="hero-badge hero-badge-sentence"><ShieldCheck className="h-3.5 w-3.5" /> Powered by Zama FHE on BNB Smart Chain Testnet</span>
             <span className="hero-badge hero-badge-cyan hidden sm:inline-flex"><Atom className="h-3.5 w-3.5" /> Built with lattice-based FHE</span>
             <span className="hero-badge hero-badge-amber hidden min-[430px]:inline-flex"><Radio className="h-3.5 w-3.5" /> BSC testnet · chain 97</span>
           </motion.div>
