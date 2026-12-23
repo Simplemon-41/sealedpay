@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useConnection, useWalletClient } from 'wagmi'
 import { PAYROLL_TOKENS, VAULT_REGISTRY, vaultRegistryEntry, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
-import WalletButton from './components/WalletButton.jsx'
+import WalletButton, { WrongChainBanner } from './components/WalletButton.jsx'
 import Hero from './components/Hero.jsx'
 import { LandingTop, LandingBottom, FaucetGuide, RoadmapSection, SiteFooter } from './components/Landing.jsx'
 import GuidePanel from './features/account/GuidePanel.jsx'
@@ -164,7 +164,7 @@ export default function App() {
       if (!cancelled) setVaultValidation({ status: 'blocked', result: null, error })
     })
     return () => { cancelled = true }
-  }, [mode, vaultAddr, tokenOpt.token, connectedAddress, validationNonce])
+  }, [mode, vaultAddr, tokenOpt.token, connectedAddress, connectedChainId, isConnected, validationNonce])
 
   const setCustomVault = (value) => {
     const next = value.trim()
@@ -508,14 +508,15 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
         <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
-          <nav aria-label="Main" className="sticky top-3 z-50 mb-8 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
+          <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex flex-wrap items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
             <a href={siteRoot()} className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></a>
-            <span className="ms-auto flex items-center gap-1 sm:gap-2">
+            <span className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
               <a href={menuUrl('api')} className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4"><Bot className="h-4 w-4" /> API</a>
               <WalletButton roleBadge={roleBadge} onNotice={say} compact />
               <TopMenu onGo={() => {}} />
             </span>
           </nav>
+          <WrongChainBanner />
           <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">SealedPay · /{pathSeg}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{titles[pathSeg]}</h1>
           {['employer','employee','auditor','company','swap','transfer','quantum','faucet'].includes(pathSeg) && (
@@ -576,9 +577,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
       <main className="mx-auto max-w-6xl px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-8">
-        <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
+        <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex flex-wrap items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
           <span className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></span>
-          <span className="ms-auto flex items-center gap-1 sm:gap-2">
+          <span className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
             <a href={menuUrl('employer')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">App</a>
             <a href={menuUrl('faucet')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">Faucet</a>
             <a href={menuUrl('api')}
@@ -589,6 +590,7 @@ export default function App() {
             <TopMenu onGo={() => {}} />
           </span>
         </nav>
+        <WrongChainBanner />
         <Hero controls={<>
             <a href={menuUrl('playground')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-emerald-500 px-6 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400">
               <FlaskConical className="h-5 w-5" /> Try Interactive Demo

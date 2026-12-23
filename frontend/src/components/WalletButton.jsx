@@ -8,7 +8,10 @@ import { formatEther } from 'viem'
 import { AlertTriangle, CheckCircle2, Loader2, LogOut, QrCode, Smartphone, Wallet, X } from 'lucide-react'
 import { CHAIN } from '../config.js'
 import { hasWalletConnect } from '../lib/wagmi.js'
-import { autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, resetAutoSwitch } from '../lib/switchChain.js'
+import {
+  MANUAL_ADD_BSC_TESTNET_DETAILS, MANUAL_ADD_BSC_TESTNET_MESSAGE,
+  autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, resetAutoSwitch,
+} from '../lib/switchChain.js'
 import {
   WC_NETWORK_MESSAGE, WC_SLOW_MS, WC_TIMEOUT_MS, classifyWalletConnectError,
 } from '../lib/walletConnectState.js'
@@ -21,6 +24,281 @@ let activeWalletConnectPending = null
 
 const isMobile = () =>
   typeof navigator !== 'undefined' && /android|iphone|ipad|ipod/i.test(navigator.userAgent)
+
+const MANUAL_SWITCH_MESSAGE = MANUAL_ADD_BSC_TESTNET_MESSAGE
+
+const parseChainId = (value) => {
+  if (typeof value === 'number') return value
+  if (typeof value === 'string') return value.startsWith('0x') ? Number.parseInt(value, 16) : Number(value)
+  return null
+}
+
+const walletReopenLink = (name = '') => {
+  const n = name.toLowerCase()
+  if (n.includes('rabby')) return { label: 'Buka Rabby', href: 'rabby://' }
+  if (n.includes('metamask')) return { label: 'Buka MetaMask', href: 'https://metamask.app.link/' }
+  if (n.includes('trust')) return { label: 'Buka Trust Wallet', href: 'https://link.trustwallet.com/' }
+  if (n.includes('binance')) return { label: 'Buka Binance Wallet', href: 'https://app.binance.com/cedefi/' }
+  if (n.includes('okx')) return { label: 'Buka OKX Wallet', href: 'okx://' }
+  if (n.includes('coinbase')) return { label: 'Buka Coinbase Wallet', href: 'https://go.cb-w.com/' }
+  return null
+}
+
+export function friendlySwitchError(error) {
+  const raw = `${error?.shortMessage ?? ''} ${error?.message ?? error ?? ''}`
+  if (/wallet_(add|switch)EthereumChain|missing or invalid.*request|method.*(not supported|unsupported)|unsupported method/i.test(raw)) {
+    return MANUAL_SWITCH_MESSAGE
+  }
+  return error?.shortMessage || error?.message || 'Gagal pindah jaringan.'
+}
+
+let sharedSwitchError = null
+const switchErrorListeners = new Set()
+function publishSwitchError(value) {
+  sharedSwitchError = value
+  switchErrorListeners.forEach((fn) => fn(value))
+}
+
+function useSwitchToBsc(onNotice) {
+  const { connector } = useConnection()
+  const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchErrorState] = useState(sharedSwitchError)
+  const switchingRef = useRef(false)
+  useEffect(() => {
+    const fn = (value) => setSwitchErrorState(value)
+    switchErrorListeners.add(fn)
+    return () => switchErrorListeners.delete(fn)
+  }, [])
+  const setSwitchError = (value) => publishSwitchError(value)
+
+  async function switchToBsc(conn = connector) {
+    if (switchingRef.current) return false
+    switchingRef.current = true
+    setSwitching(true)
+    setSwitchError(null)
+    try {
+      const provider = await conn?.getProvider()
+      await ensureBscTestnet(provider)
+      onNotice?.('ok', 'Sudah pindah ke BSC testnet (chain 97). Testnet saja — tanpa dana nyata.')
+      return true
+    } catch (e) {
+      const message = friendlySwitchError(e)
+      setSwitchError({ kind: e?.kind ?? 'SWITCH_FAILED', message })
+      onNotice?.('error', message)
+      return false
+    } finally {
+      switchingRef.current = false
+      setSwitching(false)
+    }
+  }
+
+  return { switching, switchError, setSwitchError, switchToBsc }
+}
+
+/**
+ * Wrong-chain warning rendered IN FLOW below the sticky header.
+ *
+ * It must never be `fixed` inside the header: the header's backdrop-blur
+ * creates a containing block for fixed descendants, which made the old
+ * bottom banner render over the wallet address/menu on phones (owner
+ * device QA, 24 Dec 2026). In-flow layout reserves real space, so the
+ * address, MENU and Disconnect stay visible and clickable at 390/320px.
+ */
+export function WrongChainBanner({ onNotice }) {
+  const { address, chainId, isConnected, connector } = useConnection()
+  const { switching, switchError, setSwitchError, switchToBsc } = useSwitchToBsc(onNotice)
+  const [detectedChainId, setDetectedChainId] = useState(null)
+  const [detecting, setDetecting] = useState(false)
+  const [staleSession, setStaleSession] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [walletAppName, setWalletAppName] = useState('')
+  const detectingRef = useRef(false)
+  const wrongChain = isConnected && chainId !== CHAIN.id
+
+  async function detectChain() {
+    if (!wrongChain || !connector || detectingRef.current) return null
+    detectingRef.current = true
+    setDetecting(true)
+    try {
+      const provider = await connector.getProvider()
+      const peerName = provider?.session?.peer?.metadata?.name
+      if (peerName) setWalletAppName(peerName)
+      if (!provider?.request) throw new Error('provider unavailable')
+      const parsed = parseChainId(await provider.request({ method: 'eth_chainId' }))
+      if (Number.isFinite(parsed)) {
+        setDetectedChainId(parsed)
+        // Provider already on 97 but wagmi session still reports the old
+        // chain: the WalletConnect session is stale, reconnect is required.
+        setStaleSession(parsed === CHAIN.id)
+        return parsed
+      }
+      return null
+    } catch {
+      setSwitchError({ kind: 'MANUAL_ADD_REQUIRED', message: MANUAL_ADD_BSC_TESTNET_MESSAGE })
+      return null
+    } finally {
+      detectingRef.current = false
+      setDetecting(false)
+    }
+  }
+
+  // Auto-detect on connect / account or chain change / reconnect. Wagmi
+  // updates chainId on chainChanged (banner unmounts at 97 and App reruns
+  // vault validation); this provider read additionally catches stale
+  // WalletConnect sessions where the wallet moved but the session did not.
+  useEffect(() => {
+    if (!wrongChain) return
+    detectChain()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wrongChain, address, chainId, connector?.uid])
+
+  useEffect(() => {
+    if (!wrongChain || !connector) return
+    let provider = null
+    let cancelled = false
+    const onChainChanged = (value) => {
+      const parsed = parseChainId(value)
+      if (Number.isFinite(parsed)) {
+        setDetectedChainId(parsed)
+        setStaleSession(parsed === CHAIN.id)
+      }
+    }
+    const onAccountsChanged = () => { detectChain() }
+    connector.getProvider?.().then((p) => {
+      if (cancelled || !p?.on) return
+      provider = p
+      const peerName = p?.session?.peer?.metadata?.name
+      if (peerName) setWalletAppName(peerName)
+      p.on('chainChanged', onChainChanged)
+      p.on('accountsChanged', onAccountsChanged)
+    }).catch(() => {})
+    // Bounded poll only while wrong-chain and tab visible; stops at 97,
+    // disconnect, or unmount via cleanup. No retry storm: 5s, single-flight.
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') detectChain()
+    }, 5000)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      try { provider?.removeListener?.('chainChanged', onChainChanged) } catch { /* noop */ }
+      try { provider?.removeListener?.('accountsChanged', onAccountsChanged) } catch { /* noop */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wrongChain, connector?.uid])
+
+  if (!wrongChain) return null
+
+  const reopen = isMobile() ? walletReopenLink(walletAppName || connector?.name || '') : null
+
+  async function handleSwitch() {
+    setStaleSession(false)
+    await switchToBsc()
+    // Re-detect after the attempt: success normally updates wagmi chainId
+    // and unmounts this banner; a provider on 97 with wagmi still stale
+    // surfaces the disconnect/reconnect instruction instead.
+    await detectChain()
+  }
+
+  async function copyDetails() {
+    try {
+      await navigator.clipboard.writeText(MANUAL_ADD_BSC_TESTNET_DETAILS)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      setSwitchError({ kind: 'MANUAL_ADD_REQUIRED', message: MANUAL_ADD_BSC_TESTNET_MESSAGE })
+    }
+  }
+
+  return (
+    <div
+      role="alert"
+      data-testid="wrong-chain-banner"
+      className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-500/60 bg-amber-950/95 p-4 shadow-xl"
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" />
+        <div className="min-w-0 text-sm text-amber-100">
+          <p>
+            <span className="font-extrabold">Jaringan salah — kamu di chain {chainId}.</span>{' '}
+            SealedPay hanya jalan di BSC testnet (chain 97). Tombol transaksi nonaktif
+            sampai kamu pindah jaringan.
+          </p>
+          <p className="mt-1 text-xs text-amber-200/80">
+            Chain terdeteksi otomatis dari wallet{detectedChainId !== null ? `: ${detectedChainId}` : ''}.
+            dApp tidak bisa membaca daftar network wallet kamu; status “belum ada” disimpulkan
+            dari respon wallet saat switch/add.
+          </p>
+          {staleSession && (
+            <p className="mt-2 rounded-xl border border-amber-400/30 bg-black/25 px-3 py-2 text-amber-50">
+              Wallet sudah di BSC Testnet (97), tetapi sesi WalletConnect masih terbaca
+              chain {chainId}. Disconnect wallet di header, lalu connect ulang supaya
+              sesi memakai chain 97.
+            </p>
+          )}
+          {switchError && !staleSession && (
+            <p className="mt-2 rounded-xl border border-amber-400/30 bg-black/25 px-3 py-2 text-amber-50">
+              {switchError.message.split('. ')[0]}.
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button
+          type="button"
+          data-testid="wrong-chain-switch"
+          onClick={handleSwitch}
+          disabled={switching}
+          className={`${btnPrimary} min-h-[48px] w-full px-5 sm:w-auto sm:flex-1`}
+        >
+          {switching ? <Loader2 className="h-5 w-5 animate-spin" /> : <AlertTriangle className="h-5 w-5" />}
+          {switching ? 'Menunggu persetujuan di wallet…' : 'Pindah / Tambah BSC Testnet'}
+        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            data-testid="wrong-chain-redetect"
+            onClick={() => detectChain()}
+            disabled={detecting || switching}
+            className={`${btnGhost} min-h-[48px] flex-1 px-4 sm:flex-none`}
+          >
+            {detecting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Coba deteksi lagi
+          </button>
+          <button
+            type="button"
+            data-testid="wrong-chain-copy"
+            onClick={copyDetails}
+            className={`${btnGhost} min-h-[48px] flex-1 px-4 sm:flex-none`}
+          >
+            {copied ? 'Detail tersalin' : 'Copy detail BSC Testnet'}
+          </button>
+        </div>
+        {switching && reopen && (
+          <a href={reopen.href} className={`${btnGhost} min-h-[48px] w-full px-4 sm:w-auto`}>
+            {reopen.label} untuk approve
+          </a>
+        )}
+      </div>
+        <details
+          key={switchError || staleSession ? 'manual-open' : 'manual-closed'}
+          open={Boolean(switchError || staleSession)}
+          className="rounded-xl border border-amber-400/25 bg-black/20 px-3 py-2"
+        >
+          <summary className="cursor-pointer font-bold text-amber-50">
+            BSC Testnet belum ada? Tambahkan manual di wallet kamu
+          </summary>
+          <p className="mt-2">
+            Buka <b>Settings → Networks/Add Custom Network</b> di wallet kamu
+            {(walletAppName || connector?.name || '').toLowerCase().includes('rabby')
+              ? ' (di Rabby: Settings → Add Custom Network)'
+              : ''}, lalu isi detail ini.
+            Setelah itu disconnect lalu reconnect.
+          </p>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-black/35 p-3 font-mono text-xs text-amber-50">{MANUAL_ADD_BSC_TESTNET_DETAILS}</pre>
+        </details>
+    </div>
+  )
+}
 
 /**
  * Connect Wallet — always visible in the header, every role and mode.
@@ -37,8 +315,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   const connectors = useConnectors()
   const { mutateAsync: connectAsync, isPending: connecting, variables } = useConnect()
   const { mutate: disconnect } = useDisconnect()
-  const [switching, setSwitching] = useState(false)
-  const switchingRef = useRef(false)
+  const { switchToBsc } = useSwitchToBsc(onNotice)
   // Pending WalletConnect pairing: { connector, provider, onUri, cancelled }.
   // Closing the modal before connect must cancel it — otherwise the QR /
   // deep-link session stays live and a later wallet approval connects a
@@ -100,26 +377,6 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
 
   // Unmounting with a pairing still pending cancels it too.
   useEffect(() => () => { cancelWcPairing() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Switch via the raw EIP-1193 provider so Rabby gets the add-chain
-  // fallback (4902 -> wallet_addEthereumChain -> switch again).
-  async function switchToBsc(conn = connector) {
-    if (switchingRef.current) return false
-    switchingRef.current = true
-    setSwitching(true)
-    try {
-      const provider = await conn?.getProvider()
-      await ensureBscTestnet(provider)
-      onNotice?.('ok', 'Sudah pindah ke BSC testnet (chain 97). Testnet saja — tanpa dana nyata.')
-      return true
-    } catch (e) {
-      onNotice?.('error', e.shortMessage || e.message || 'Gagal pindah jaringan.')
-      return false
-    } finally {
-      switchingRef.current = false
-      setSwitching(false)
-    }
-  }
 
   async function pick(c) {
     // WalletConnect: render the QR ourselves from display_uri. The Reown
@@ -233,10 +490,6 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
     }
   }
 
-  async function fixChain() {
-    await switchToBsc()
-  }
-
   // Auto-switch once when a wallet (re)connects on the wrong chain —
   // injected/Rabby/MetaMask/Trust/Binance and WalletConnect alike.
   // Rejection does not loop; the banner below stays for a manual retry.
@@ -251,7 +504,8 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   // A fresh connection may auto-switch again.
   useEffect(() => {
     if (!isConnected && address && connector) resetAutoSwitch(`${address}:${connector.uid}`)
-  }, [isConnected, address, connector])
+    if (!isConnected || chainId === CHAIN.id) publishSwitchError(null)
+  }, [isConnected, address, connector, chainId])
 
   // EIP-6963 discovered wallets carry their own name/icon; the plain injected
   // connector is the in-app-browser / generic fallback.
@@ -266,45 +520,24 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   return (
     <>
       {isConnected ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 font-mono text-xs ${
+        <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+          <span data-testid="wallet-address" className={`inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 font-mono text-xs ${
             wrongChain ? 'border-amber-800 bg-amber-950/60 text-amber-300' : 'border-emerald-800 bg-emerald-950/60 text-emerald-300'}`}>
-            <Wallet className="h-4 w-4" /> {short(address)}
-            <span className="text-slate-400">· {connector?.name}</span>
+            <Wallet className="h-4 w-4 shrink-0" /> <span>{short(address)}</span>
+            <span className="hidden text-slate-400 min-[560px]:inline">· {connector?.name}</span>
             {wrongChain
               ? <span className="font-sans font-bold">chain {chainId} ≠ 97</span>
               : <span>{balance ? `${Number(formatEther(balance.value)).toFixed(4)} tBNB` : '… tBNB'} · chain 97</span>}
             {roleBadge && <span className="rounded bg-emerald-500 px-1.5 py-0.5 font-sans font-bold text-white">{roleBadge}</span>}
           </span>
-          {wrongChain && (
-            <button onClick={fixChain} disabled={switching} className={btnPrimary}>
-              {switching ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
-              Pindah ke BSC Testnet
-            </button>
-          )}
-          <button onClick={() => disconnect()} className={btnGhost} aria-label="Disconnect wallet">
-            <LogOut className="h-4 w-4" /> Disconnect
+          <button type="button" onClick={() => disconnect()} className={`${btnGhost} min-h-[44px] shrink-0 px-3`} aria-label="Disconnect wallet">
+            <LogOut className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Disconnect</span>
           </button>
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className={`${btnPrimary} min-h-[44px] ${compact ? "px-3 sm:px-5" : "px-5"}`}>
           <Wallet className="h-5 w-5" /> <span className={compact ? "hidden min-[420px]:inline" : ""}>Connect Wallet</span>{compact && <span className="min-[420px]:hidden">Connect</span>}
         </button>
-      )}
-
-      {wrongChain && (
-        <div role="alert" className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-amber-500/60 bg-amber-950/95 p-4 shadow-2xl backdrop-blur sm:bottom-5">
-          <AlertTriangle className="h-6 w-6 shrink-0 text-amber-300" />
-          <p className="min-w-[220px] flex-1 text-sm text-amber-100">
-            <span className="font-extrabold">Jaringan salah — kamu di chain {chainId}.</span>{' '}
-            SealedPay hanya jalan di BSC testnet (chain 97). Tombol transaksi nonaktif
-            sampai kamu pindah jaringan.
-          </p>
-          <button onClick={fixChain} disabled={switching} className={`${btnPrimary} min-h-[48px] px-5`}>
-            {switching ? <Loader2 className="h-5 w-5 animate-spin" /> : <AlertTriangle className="h-5 w-5" />}
-            Pindah ke BSC Testnet
-          </button>
-        </div>
       )}
 
       {createPortal(
