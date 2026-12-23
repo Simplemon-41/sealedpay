@@ -88,7 +88,7 @@ forge script script/DeployPayrollVault.s.sol \
   --rpc-url https://bsc-testnet-dataseed.bnbchain.org -vvv
 ```
 
-Result: simulation complete on chain 97, estimated script gas **5,075,653**
+Result: simulation complete on chain 97, estimated script gas **5,077,603**
 for one PayrollVault. Foundry used its default simulation sender; the
 simulated address is not a deployment and must not be published as one.
 Do not add `--broadcast` or a private key without explicit owner approval.
@@ -102,17 +102,17 @@ node scripts/migration-estimate.mjs 0.001126592
 ## Gas and refill estimate
 
 Assumptions: legacy gas price 0.1 gwei (`100000000` wei), recorded employer
-balance **0.001126592 tBNB**, one-vault simulation gas 5,075,653, and
+balance **0.001126592 tBNB**, one-vault simulation gas 5,077,603, and
 historical five-employee analytics e2e gas excluding deploy 5,848,336 from
 `analytics-state.json` receipts. Re-check balance and gas price immediately
 before any approved broadcast.
 
 | Scope | Gas | Cost | Cost + 30% buffer | Refill needed |
 | --- | ---: | ---: | ---: | ---: |
-| One candidate vault deploy | 5,075,653 | 0.0005075653 tBNB | 0.00065983489 tBNB | 0 |
-| Two candidate vault deploys | 10,151,306 | 0.0010151306 tBNB | 0.00131966978 tBNB | 0.00019307778 tBNB |
-| One deploy + analytics e2e | 10,923,989 | 0.0010923989 tBNB | 0.00142011857 tBNB | 0.00029352657 tBNB |
-| Two deploys + analytics e2e | 15,999,642 | 0.0015999642 tBNB | 0.00207995346 tBNB | 0.00095336146 tBNB |
+| One candidate vault deploy | 5,077,603 | 0.0005077603 tBNB | 0.00066008839 tBNB | 0 |
+| Two candidate vault deploys | 10,155,206 | 0.0010155206 tBNB | 0.00132017678 tBNB | 0.00019358478 tBNB |
+| One deploy + analytics e2e | 10,925,939 | 0.0010925939 tBNB | 0.00142037207 tBNB | 0.00029378007 tBNB |
+| Two deploys + analytics e2e | 16,003,542 | 0.0016003542 tBNB | 0.00208046046 tBNB | 0.00095386846 tBNB |
 
 Practical refill recommendation: **at least 0.0012 tBNB additional** for two
 candidate vaults plus one analytics e2e, claims/smoke checks, and buffer.

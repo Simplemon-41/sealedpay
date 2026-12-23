@@ -3,7 +3,7 @@
 // No network, no wallet, no private key, no transaction, no broadcast.
 const balanceTbnb = Number(process.argv[2] ?? 0.001126592)
 const gasPriceWei = 100_000_000n // 0.1 gwei legacy assumption; re-check before any approved broadcast
-const oneVaultDeployGas = 5_075_653n // forge script simulation, 24 Dec 2026, no broadcast
+const oneVaultDeployGas = 5_077_603n // forge script simulation, 24 Dec 2026, no broadcast
 const analyticsE2eGasExcludingDeploy = 5_848_336n // historical analytics-state.json receipts
 
 function report(label, gas) {
