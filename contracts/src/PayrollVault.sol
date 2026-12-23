@@ -36,10 +36,16 @@ import {IERC7984} from "./IERC7984.sol";
 ///   is impossible and only the claim deadline bounds the run.
 /// - L-1 auditor ACL is irrevocable for granted handles: FHE.allow cannot
 ///   be undone, so rotating the auditor does not stop a previous auditor
-///   from decrypting total/funded handles already granted to them (they
-///   keep that historical total forever). Rotation only withholds future
-///   handles: new totals after a salary change and later runs are granted
-///   to the current auditor only. Grant the auditor role accordingly.
+///   from decrypting total/funded/analytics handles already granted to
+///   them (they keep that historical access forever, including after a
+///   run is cancelled). Rotation only withholds future handles: new
+///   totals after a salary change and later runs are granted to the
+///   current auditor only. Role separation is therefore permanent for an
+///   address in this vault: the employer and anyone who has ever been an
+///   employee cannot become auditor, and anyone who has ever been auditor
+///   cannot become an employee. A replacement auditor appointed after a
+///   funded run is cancelled is not granted that cancelled run's total
+///   or analytics; they receive future-run handles only.
 ///
 /// Sum-check: an ebool cannot branch Solidity, so fundRun makes ONLY the
 /// match boolean publicly decryptable and parks the run in
@@ -159,6 +165,17 @@ contract PayrollVault is ZamaMultiChainConfig {
 
     address[] private _roster;
     mapping(address => bool) public isEmployee;
+
+    /// @notice Permanent role-separation record. FHE ACL grants cannot be
+    /// revoked, so a former auditor must never later receive an employee
+    /// salary handle in this vault, even after auditor rotation.
+    mapping(address => bool) public hasBeenAuditor;
+
+    /// @dev Exact total handle of the most recently cancelled funded run.
+    /// A replacement auditor appointed while no run is open must not be
+    /// granted this historical handle merely because it is still the
+    /// current payroll-total handle.
+    bytes32 private _lastCancelledRunTotalHandle;
     mapping(address => euint64) private _encryptedSalary;
     mapping(address => euint128) private _encryptedPaidTotal;
 
@@ -200,6 +217,9 @@ contract PayrollVault is ZamaMultiChainConfig {
     error NotEmployer();
     error NotEmployee();
     error AlreadyEmployee();
+    error AuditorCannotBeEmployer();
+    error AuditorCannotBeEmployee();
+    error EmployeeCannotBeAuditor();
     error AlreadyClaimed();
     error ZeroToken();
     error ZeroAddress();
@@ -316,6 +336,7 @@ contract PayrollVault is ZamaMultiChainConfig {
 
     function _addEmployee(address employee) internal {
         if (employee == address(0)) revert ZeroAddress();
+        if (employee == auditor || hasBeenAuditor[employee]) revert EmployeeCannotBeAuditor();
         if (isEmployee[employee]) revert AlreadyEmployee();
         isEmployee[employee] = true;
         _roster.push(employee);
@@ -449,7 +470,6 @@ contract PayrollVault is ZamaMultiChainConfig {
         emit RunFunded(runId, _roster.length);
     }
 
-
     /// @dev Confidential Salary Analytics on ciphertexts. Auditor-only, and
     /// suppressed (encrypted zeros, vault-only ACL) below the minimum
     /// group size so small teams cannot be re-identified.
@@ -465,8 +485,7 @@ contract PayrollVault is ZamaMultiChainConfig {
             run.encryptedAboveThreshold = above;
             run.encryptedAverage = FHE.div(total, uint128(_roster.length));
             euint128 budget = FHE.asEuint128(policyBudgetCap);
-            run.encryptedRemainingBudget =
-                FHE.select(FHE.le(total, budget), FHE.sub(budget, total), FHE.asEuint128(0));
+            run.encryptedRemainingBudget = FHE.select(FHE.le(total, budget), FHE.sub(budget, total), FHE.asEuint128(0));
             FHE.allowThis(run.encryptedAboveThreshold);
             FHE.allowThis(run.encryptedAverage);
             FHE.allowThis(run.encryptedRemainingBudget);
@@ -534,6 +553,9 @@ contract PayrollVault is ZamaMultiChainConfig {
         bool cancellable = state == RunState.Draft || state == RunState.PendingVerification
             || (state == RunState.Active && run.claimedCount == 0);
         if (!cancellable) revert InvalidRunState(runId, state);
+        if (state != RunState.Draft && FHE.isInitialized(run.encryptedTotal)) {
+            _lastCancelledRunTotalHandle = euint128.unwrap(run.encryptedTotal);
+        }
         run.state = RunState.Cancelled;
         openRunId = 0;
         if (FHE.isInitialized(run.encryptedEscrowRemaining)) {
@@ -666,19 +688,34 @@ contract PayrollVault is ZamaMultiChainConfig {
 
     // ---- selective disclosure ---------------------------------------------------
 
-    /// @notice Grant an auditor decryption rights to totals only — never to
-    /// individual salaries. Applies to the current total and open run, and
-    /// to future runs at funding time.
-    /// @dev Known limit (audit L-1, accepted): FHE ACL grants cannot be
-    /// revoked. Calling this again rotates who receives FUTURE handles,
-    /// but a previous auditor keeps decrypting every total/funded handle
-    /// already granted to them, forever. There is no un-grant; treat each
-    /// grant as permanent disclosure of the totals existing at grant time
-    /// (and of runs funded while that auditor is current).
+    /// @notice Grant an independent auditor decryption rights to totals and
+    /// analytics only — never to individual salaries. Applies to the
+    /// current total and open run, and to future runs at funding time.
+    /// @dev Role separation is permanent because FHE ACL grants cannot be
+    /// revoked: the employer and any current/former employee (the roster
+    /// has no removal path) cannot become auditor, and any current/former
+    /// auditor cannot later become an employee. Calling this again rotates
+    /// who receives FUTURE handles, but a previous auditor keeps decrypting
+    /// every total/funded/analytics handle already granted to them,
+    /// forever, including after cancellation. There is no un-grant.
+    /// If a funded run was cancelled and no new run is open, a replacement
+    /// auditor is appointed for future runs without being granted the
+    /// cancelled run's exact total handle or its analytics. If a later run
+    /// is already open, granting that run is the new scope; if its total
+    /// handle/value is unchanged from the cancelled run, equality inference
+    /// about the cancelled amount cannot be cryptographically prevented.
     function grantAuditor(address newAuditor) external onlyEmployer {
         if (newAuditor == address(0)) revert ZeroAddress();
+        if (newAuditor == employer) revert AuditorCannotBeEmployer();
+        if (isEmployee[newAuditor]) revert AuditorCannotBeEmployee();
         auditor = newAuditor;
-        if (FHE.isInitialized(_encryptedTotalPayroll)) FHE.allow(_encryptedTotalPayroll, newAuditor);
+        hasBeenAuditor[newAuditor] = true;
+        bool cancelledTotalIsCurrent = openRunId == 0 && _lastCancelledRunTotalHandle != bytes32(0)
+            && FHE.isInitialized(_encryptedTotalPayroll)
+            && euint128.unwrap(_encryptedTotalPayroll) == _lastCancelledRunTotalHandle;
+        if (FHE.isInitialized(_encryptedTotalPayroll) && !cancelledTotalIsCurrent) {
+            FHE.allow(_encryptedTotalPayroll, newAuditor);
+        }
         if (openRunId != 0) {
             Run storage run = _runs[openRunId];
             if (FHE.isInitialized(run.encryptedTotal)) FHE.allow(run.encryptedTotal, newAuditor);
@@ -751,11 +788,7 @@ contract PayrollVault is ZamaMultiChainConfig {
     }
 
     /// @notice Compliance policy snapshotted into a run at funding time.
-    function runPolicy(uint256 runId)
-        external
-        view
-        returns (uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap)
-    {
+    function runPolicy(uint256 runId) external view returns (uint64 minWage, uint64 budgetCap, uint64 perEmployeeCap) {
         Run storage run = _runs[runId];
         return (run.policyMinWage, run.policyBudgetCap, run.policyPerEmployeeCap);
     }

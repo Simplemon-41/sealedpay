@@ -8,6 +8,7 @@ import {
 import Logo from './Logo.jsx'
 import { menuUrl, siteRoot } from '../lib/sitePath.js'
 import PlaygroundPanel from '../features/playground/PlaygroundPanel.jsx'
+import { DEPLOYED_TESTS } from '../lib/verification.js'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -277,7 +278,7 @@ export function LandingBottom() {
           sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
-            [ShieldCheck, '73/73 tests passing', 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, budget mismatch, underfunding refunds, frozen rosters, compliance pass/fail per rule, analytics minimum-group suppression.'],
+            [ShieldCheck, `${DEPLOYED_TESTS.label} deployed-version tests passing`, 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, budget mismatch, underfunding refunds, frozen rosters, compliance pass/fail per rule, analytics minimum-group suppression.'],
             [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
             [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
           ].map(([Icon, title, desc], i) => (

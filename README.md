@@ -2,7 +2,7 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-Contract tests: 73/73 (`forge test` in `contracts/`). CI workflow ready to enable:
+Contract tests: **73/73 deployed version** and **85/85 local-only role-separation candidate** (`forge test` in `contracts/`; single source: [frontend/src/verification.json](frontend/src/verification.json)). The candidate is not deployed and is not deployed proof. CI workflow ready to enable:
 copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
 (the automation token lacks GitHub's `workflow` scope, so this one file needs a
 manual add — after that, GitHub Actions is the single source for the count).
@@ -29,6 +29,9 @@ Privacy Playground: https://sealedpay.cmd.page/playground/
 - **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`). (`sealedpay.js.org` was requested and rejected/closed; it is not a SealedPay address.)
   (live on GitHub Pages; **WalletConnect is active** with the project's own
   Reown projectId — QR on laptop, deep link into the wallet app on phone.
+  Session creation now times out with retry/another-wallet recovery instead
+  of spinning indefinitely; real-device WalletConnect verification is still
+  **PENDING owner verification**.
   The demo origin is allowlisted in Reown; allowlist propagation can take
   up to 6 hours, so if the QR is rejected for domain reasons, retry later
   or use a browser-extension / in-app wallet meanwhile.)
@@ -101,7 +104,10 @@ decrypt the run total only. Evidence: `compliance-state.json`, reproduce with
 `frontend/scripts/e2e-compliance.mjs`, verify in the browser at
 https://sealedpay.cmd.page/compliance/ (no wallet needed). Six compliance
 tests (pass, min-wage fail, budget fail, cap fail, no-policy false, policy
-snapshot/freeze); with the four analytics tests below the suite is 73/73. Verifier caveats: the booleans
+snapshot/freeze); with the four analytics tests below the deployed-version
+suite is 73/73. Compliance PASS values on the site are **RECORDED** until a
+visitor re-verifies them live; run state/policy/handles/ACL are
+**VERIFIED ON-CHAIN**. Verifier caveats: the booleans
 are published at `fundRun`, before finalization, and stay publicly
 decryptable even if the run is later Rejected/Cancelled/Expired — always
 also check `runState` is Active or Completed. Thresholds are literal:
@@ -121,7 +127,9 @@ re-identified from aggregates. The Privacy Transparency Panel on the
 [compliance page](https://sealedpay.cmd.page/compliance/) shows, in one
 place, what each role can and cannot decrypt, the public policy, the
 compliance booleans, and the analytics availability — checkable live
-without a wallet for the public parts. Live 5-employee proof (vault `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2`,
+without a wallet for the public parts. Live 5-employee proof — state/policy/handles/ACL **VERIFIED ON-CHAIN**;
+analytics values below are **RECORDED** from the auditor decryption, not
+re-decrypted in Phase 2 (vault `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2`,
 `fundRun` tx `0x6510925d74af46b1ba2c2fa4762c081620ac4e6ecce97cf1b1823eb7353c0066`): salaries
 2,500/3,500/3,000/2,000/4,000 cPAY, policy 2,000/20,000/5,000, threshold
 3,000 — compliance PASS x4, auditor decrypted average 3,000, 2 above
@@ -138,7 +146,7 @@ grants onchain — nobody, including us, holds a plaintext copy to leak.
 
 A second salary token and three capabilities were added after the first
 live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
-73/73 Foundry tests) and then deployed to BSC testnet:
+73/73 deployed-version Foundry tests) and then deployed to BSC testnet:
 
 - **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
   encrypted balances/total supply, time-bounded operators, transfers cap
@@ -316,7 +324,12 @@ auditor-only (no opt-in public total proof — stricter than the first design).
 Auditor ACL grants cannot be revoked for handles already granted: rotating
 the auditor withholds future handles only, a previous auditor keeps the
 historical totals they were granted. Role separation is policy, not code —
-`grantAuditor` does not reject the employer or an employee as auditor.
+in the **deployed** vault, `grantAuditor` does not reject the employer or
+an employee as auditor. The Phase 2 candidate contract rejects both, rejects
+current/former auditors as employees, and does not grant a replacement
+auditor the cancelled run's total/analytics; it is **85/85 VERIFIED LOCAL,
+local-only until migration**. The frontend now validates auditor choice as
+defense-in-depth, but that does not make candidate enforcement live.
 
 ## Threat model
 
@@ -385,7 +398,8 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 73/73 Foundry tests incl. adversarial cases
+- **Mainnet readiness**: 73/73 deployed-version Foundry tests and 85/85
+  local-only candidate tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext salary
   amount path (only unwrap/faucet amounts are public by design), official
@@ -411,7 +425,7 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 73/73 PASS
+cd contracts && forge test   # 85/85 candidate PASS (73/73 deployed version)
 ```
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
@@ -505,7 +519,8 @@ were promised for later publication; no specific URLs were shared live.
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 73/73 tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Contracts + 73/73 deployed-version tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
+- [x] Phase 2 role-separation candidate + 85/85 local tests (not deployed; migration pending owner approval)
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes

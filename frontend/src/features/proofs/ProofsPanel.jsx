@@ -1,6 +1,7 @@
 import { BadgeCheck, ExternalLink, FileCheck2 } from 'lucide-react'
 import { Card, short } from '../../components/ui.jsx'
 import { CHAIN, COMPLIANCE, EXAMPLE_RUN, PROOF_CONTRACTS, PROOF_TXS } from '../../config.js'
+import { VERIFICATION } from '../../lib/verification.js'
 
 const txLink = (hash) => `${CHAIN.explorer}/tx/${hash}`
 const addrLink = (addr) => `${CHAIN.explorer}/address/${addr}`
@@ -29,7 +30,9 @@ export default function ProofsPanel() {
           <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed" mono={false} />
           <Row label="Employer" value={short(EXAMPLE_RUN.employer)} href={addrLink(EXAMPLE_RUN.employer)} />
           <Row label="Auditor (total only)" value={short(EXAMPLE_RUN.auditor)} href={addrLink(EXAMPLE_RUN.auditor)} />
-          <Row label="Foundry tests" value="73/73 passing (forge test, run locally; CI workflow file ready in docs/ci-tests.yml but not yet enabled — automation token lacks GitHub workflow scope)" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+          <Row label="Foundry tests — deployed contract version" value={`${VERIFICATION.deployedVersion.tests.label} passing · ${VERIFICATION.deployedVersion.evidence} · tested ${VERIFICATION.deployedVersion.testedAt} · commit ${VERIFICATION.deployedVersion.commit.slice(0, 7)} (CI workflow ready in docs/ci-tests.yml but not yet enabled)`} href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+          <Row label="Foundry tests — role-separation candidate" value={`${VERIFICATION.candidateVersion.tests.label} passing · ${VERIFICATION.candidateVersion.status} · ${VERIFICATION.candidateVersion.evidence} · tested ${VERIFICATION.candidateVersion.testedAt}; not deployed proof`} mono={false} />
+          <Row label="Evidence labels" value="Compliance PASS values RECORDED · analytics values RECORDED · analytics suppression below 5 VERIFIED LOCAL · WalletConnect real-device PENDING owner verification" mono={false} />
           <Row label="Gasless claimFor tx (historical cPAY vault, employee 0 tBNB)" value="0x42cc6d8c…ab75" href={txLink('0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75')} />
           <Row label="Source / deployment commit" value="main branch (this page deploys from it)" href="https://github.com/Simplemon-41/sealedpay/commits/main" mono={false} />
           <Row label="Contract verification checklist" value="CONTRACT_CHECKLIST.md" href="https://github.com/Simplemon-41/sealedpay/blob/main/CONTRACT_CHECKLIST.md" mono={false} />

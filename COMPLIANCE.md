@@ -36,7 +36,11 @@ only; the total stays auditor-only.
   decrypt the run total).
 - Evidence: `compliance-state.json`, `frontend/scripts/e2e-compliance.mjs`,
   https://sealedpay.cmd.page/compliance/ (verify the booleans live, no wallet).
-- Tests: 6 compliance + 4 analytics cases in the 73/73 Foundry suite.
+- Tests: 6 compliance + 4 analytics cases in the 73/73 deployed-version
+  Foundry suite; the local-only role-separation candidate is 85/85.
+- Evidence labels: run state/policy/handles/ACL **VERIFIED ON-CHAIN**;
+  compliance PASS values **RECORDED** until re-verified live; analytics
+  values **RECORDED**; suppression below 5 **VERIFIED LOCAL**.
 - This vault is a dedicated compliance vault, not the active Live cPAY
   vault the employer page opens.
 

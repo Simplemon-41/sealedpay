@@ -133,6 +133,12 @@ export default function App() {
   // ---------- actions (demo + live share the same UI) ----------
   const actions = {
     addEmployee: () => run('add', async () => {
+      const candidate = forms.newAddr.trim()
+      const currentAuditor = mode === 'demo' ? demo.auditor : live?.auditor
+      if (isAddress(candidate) && /^0x0{40}$/i.test(candidate))
+        throw new Error('Employee address cannot be the zero address.')
+      if (isAddress(candidate) && currentAuditor && candidate.toLowerCase() === currentAuditor.toLowerCase())
+        throw new Error('The current auditor cannot become an employee. Use a fresh address; auditor ACL grants are irrevocable. Candidate contract enforcement is local-only until migration, so this UI check is defense-in-depth.')
       if (mode === 'demo') {
         if (!isAddress(forms.newAddr)) throw new Error('Enter a valid 0x address (demo roster is local only).')
         if (demo.roster.some((e) => e.address.toLowerCase() === forms.newAddr.trim().toLowerCase()))
@@ -142,7 +148,10 @@ export default function App() {
       } else {
         const w = requireWallet()
         if (!isAddress(forms.newAddr)) throw new Error('Enter a valid 0x employee address.')
-        const hash = await writeVault(w.walletClient, w.address, 'addEmployee', [forms.newAddr.trim()], vaultAddr)
+        const liveAuditor = await readVault('auditor', [], vaultAddr)
+        if (candidate.toLowerCase() === liveAuditor.toLowerCase())
+          throw new Error('The current auditor cannot become an employee. Use a fresh address; auditor ACL grants are irrevocable.')
+        const hash = await writeVault(w.walletClient, w.address, 'addEmployee', [candidate], vaultAddr)
         say('ok', 'Employee added onchain.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
@@ -207,14 +216,30 @@ export default function App() {
       }
     }),
     grantAuditor: () => run('auditor', async () => {
-      if (!isAddress(forms.auditorAddr)) throw new Error('Enter a valid auditor address.')
+      const candidate = forms.auditorAddr.trim()
+      if (!isAddress(candidate)) throw new Error('Enter a valid auditor address.')
+      if (/^0x0{40}$/i.test(candidate)) throw new Error('Auditor address cannot be the zero address.')
+      const rosterAddresses = mode === 'demo'
+        ? demo.roster.map((e) => e.address)
+        : (live?.roster ?? [])
+      if (rosterAddresses.some((a) => a.toLowerCase() === candidate.toLowerCase()))
+        throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address. Candidate contract enforcement is local-only until migration, so this UI check is defense-in-depth.')
       if (mode === 'demo') {
-        setDemo((d) => ({ ...d, auditor: forms.auditorAddr.trim() }))
-        say('ok', 'Demo: auditor granted decryption of totals only — never individual salaries.')
+        if (connectedAddress && candidate.toLowerCase() === connectedAddress.toLowerCase())
+          throw new Error('The employer cannot become auditor. Choose an independent address.')
+        setDemo((d) => ({ ...d, auditor: candidate }))
+        say('ok', 'Demo: independent auditor granted decryption of totals/analytics only — never individual salaries. ACL grants are irrevocable.')
       } else {
         const w = requireWallet()
-        const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [forms.auditorAddr.trim()], vaultAddr)
-        say('ok', 'Auditor granted totals-only decryption onchain.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
+        const [vaultEmployer, liveRoster] = await Promise.all([
+          readVault('employer', [], vaultAddr), readVault('roster', [], vaultAddr),
+        ])
+        if (candidate.toLowerCase() === vaultEmployer.toLowerCase())
+          throw new Error('The employer cannot become auditor. Choose an independent address.')
+        if (liveRoster.some((a) => a.toLowerCase() === candidate.toLowerCase()))
+          throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address.')
+        const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [candidate], vaultAddr)
+        say('ok', 'Independent auditor granted totals/analytics-only decryption onchain. ACL grants are irrevocable; candidate role-separation enforcement is local-only until contract migration.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
     finalizeRun: () => run('finalize', async () => {

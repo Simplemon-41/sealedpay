@@ -9,6 +9,9 @@ import { AlertTriangle, CheckCircle2, Loader2, LogOut, QrCode, Smartphone, Walle
 import { CHAIN } from '../config.js'
 import { hasWalletConnect } from '../lib/wagmi.js'
 import { autoSwitchClaimedFor, claimAutoSwitch, ensureBscTestnet, resetAutoSwitch } from '../lib/switchChain.js'
+import {
+  WC_NETWORK_MESSAGE, WC_SLOW_MS, WC_TIMEOUT_MS, classifyWalletConnectError,
+} from '../lib/walletConnectState.js'
 import { btn, btnGhost, btnPrimary, short } from './ui.jsx'
 
 const isMobile = () =>
@@ -24,6 +27,7 @@ const isMobile = () =>
 export default function WalletButton({ roleBadge, onNotice, compact }) {
   const [open, setOpen] = useState(false)
   const [wcQr, setWcQr] = useState(null) // { uri, img } — rendered locally
+  const [wcStatus, setWcStatus] = useState(null) // creating|slow|timeout|error|cancelled|waiting-approval
   const { address, chainId, isConnected, connector } = useConnection()
   const connectors = useConnectors()
   const { mutateAsync: connectAsync, isPending: connecting, variables } = useConnect()
@@ -44,8 +48,15 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   // Cancel a pending WalletConnect pairing (best effort, never throws):
   // drop the display_uri listener and disconnect the provider/connector so
   // the pairing topic dies instead of staying approvable after close.
+  function clearWcTimers(pending) {
+    for (const timer of pending?.timers ?? []) clearTimeout(timer)
+    if (pending) pending.timers = []
+  }
+
   async function cancelWcPairing(pending = wcPendingRef.current) {
-    if (!pending || pending.cancelled) return
+    if (!pending) return
+    clearWcTimers(pending)
+    if (pending.cancelled) return
     pending.cancelled = true
     if (wcPendingRef.current === pending) wcPendingRef.current = null
     try { pending.provider?.removeListener?.('display_uri', pending.onUri) } catch { /* noop */ }
@@ -56,12 +67,20 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
   // Every modal-close path goes through here so a pending pairing is
   // cancelled, not just hidden. (Successful connect closes separately.)
   function closeModal() {
+    const hadPending = Boolean(wcPendingRef.current)
     setOpen(false)
     setWcQr(null)
-    if (!isConnected && wcPendingRef.current) {
+    setWcStatus(null)
+    if (!isConnected && hadPending) {
       cancelWcPairing()
       onNotice?.('info', 'WalletConnect pairing cancelled — the QR/deep link is no longer valid.')
     }
+  }
+
+  async function useAnotherWallet() {
+    await cancelWcPairing()
+    setWcQr(null)
+    setWcStatus(null)
   }
 
   // Escape closes the modal.
@@ -102,9 +121,29 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
     // this way the relay is only contacted after the user picks WC here.
     let pending = null
     if (c.type === 'walletConnect') {
-      pending = { connector: c, provider: null, onUri: null, cancelled: false }
+      if (wcPendingRef.current && !wcPendingRef.current.cancelled) return
+      pending = {
+        connector: c, provider: null, onUri: null, cancelled: false,
+        uriReceived: false, timedOut: false, timers: [],
+      }
       wcPendingRef.current = pending
-      setWcQr({ uri: '', img: null, waiting: true })
+      setWcQr(null)
+      setWcStatus({ phase: 'creating', message: 'Creating secure WalletConnect session…' })
+      pending.timers.push(setTimeout(() => {
+        if (!pending.cancelled && !pending.uriReceived) {
+          setWcStatus({
+            phase: 'slow',
+            message: 'This is taking longer than usual. Keep this tab open while we contact the WalletConnect relay…',
+          })
+        }
+      }, WC_SLOW_MS))
+      pending.timers.push(setTimeout(() => {
+        if (pending.cancelled || pending.uriReceived) return
+        pending.timedOut = true
+        setWcQr(null)
+        setWcStatus({ phase: 'timeout', message: WC_NETWORK_MESSAGE })
+        cancelWcPairing(pending)
+      }, WC_TIMEOUT_MS))
       try {
         const provider = await c.getProvider()
         pending.provider = provider
@@ -112,6 +151,11 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
         const onUri = async (uri) => {
           provider.removeListener?.('display_uri', onUri)
           if (pending.cancelled) return
+          pending.uriReceived = true
+          // The creation timers stop once a URI/QR exists: scanning and
+          // wallet approval may legitimately take longer than 20 seconds.
+          clearWcTimers(pending)
+          setWcStatus({ phase: 'waiting-approval', message: 'Waiting for wallet approval…' })
           try {
             const QRCode = (await import('qrcode')).default
             // Render large with a proper quiet zone: a wc: URI is ~190
@@ -130,16 +174,20 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
       // chain it does not know yet, which used to fail the whole connect.
       const res = await connectAsync({ connector: c })
       if (pending?.cancelled) {
-        // Modal was closed while pairing, then the wallet approved anyway:
-        // tear the session down instead of silently connecting.
+        // Modal was closed/timed out while pairing, then the wallet approved
+        // anyway: tear the session down instead of silently connecting.
         pending.cancelled = false // allow cancelWcPairing to run the disconnect
         await cancelWcPairing(pending)
         setWcQr(null)
-        onNotice?.('info', 'WalletConnect pairing was cancelled, so the late approval was disconnected.')
+        if (!pending.timedOut) {
+          setWcStatus(null)
+          onNotice?.('info', 'WalletConnect pairing was cancelled, so the late approval was disconnected.')
+        }
         return
       }
+      clearWcTimers(pending)
       if (wcPendingRef.current === pending) wcPendingRef.current = null
-      setOpen(false); setWcQr(null)
+      setOpen(false); setWcQr(null); setWcStatus(null)
       if (res.chainId === CHAIN.id) {
         onNotice?.('ok', `Connected ${short(res.accounts[0])} via ${c.name} on BSC testnet (chain 97). Testnet only — no real funds.`)
       } else {
@@ -149,14 +197,30 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
         if (claimAutoSwitch(`${res.accounts[0]}:${c.uid}`)) await switchToBsc(c)
       }
     } catch (e) {
-      // Clear the QR/waiting state so the user can retry instead of
-      // staring at a dead QR or an endless spinner.
-      setWcQr(null)
+      clearWcTimers(pending)
+      if (pending?.provider && pending?.onUri) {
+        try { pending.provider.removeListener?.('display_uri', pending.onUri) } catch { /* noop */ }
+      }
       if (wcPendingRef.current === pending) wcPendingRef.current = null
-      // A rejection caused by our own modal-close cancellation is not an
-      // error to report — closeModal already told the user.
-      if (!pending?.cancelled)
+      setWcQr(null)
+      // Timeout and modal-close cancellation already have their own state /
+      // notice; the disconnect rejection must not overwrite them.
+      if (pending?.timedOut || pending?.cancelled) return
+      if (pending) {
+        const kind = classifyWalletConnectError(e)
+        if (kind === 'cancelled') {
+          setWcStatus({ phase: 'cancelled', message: 'WalletConnect connection cancelled in the wallet.' })
+          onNotice?.('info', 'WalletConnect connection cancelled.')
+        } else {
+          setWcStatus({
+            phase: 'error',
+            message: kind === 'network' ? WC_NETWORK_MESSAGE : (e.shortMessage || e.message || WC_NETWORK_MESSAGE),
+          })
+          onNotice?.('error', kind === 'network' ? WC_NETWORK_MESSAGE : (e.shortMessage || e.message || 'Connection rejected.'))
+        }
+      } else {
         onNotice?.('error', e.shortMessage || e.message || 'Connection rejected.')
+      }
     }
   }
 
@@ -257,38 +321,55 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
                 BSC testnet (chain 97) · testnet only, no real funds. Works on laptop and phone.
               </p>
 
-              {wcQr && (
-                <div className="mb-4 rounded-2xl border border-emerald-800/60 bg-slate-950/70 p-4 text-center">
-                  {wcQr.waiting
-                    ? <p className="flex items-center justify-center gap-2 text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin" /> Creating WalletConnect session…</p>
-                    : wcQr.img
-                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto aspect-square h-auto w-[min(16rem,calc(100vw-6rem))] max-w-full rounded-xl bg-white p-2" />
-                      : <p className="break-all font-mono text-xs text-slate-300">{wcQr.uri}</p>}
-                  {!wcQr.waiting && (<>
-                  <p className="mt-3 text-sm text-slate-300">
-                    Scan this QR from another device, or on this phone open your wallet app directly:
-                  </p>
-                  {/* A bare wc: link opens whichever app claimed the scheme
-                      (or nothing). Link to the wallet itself, using each
-                      wallet's official WalletConnect registry mobile link. */}
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {[
-                      ['Rabby', `rabby://wc?uri=${encodeURIComponent(wcQr.uri)}`],
-                      ['MetaMask', `https://metamask.app.link/wc?uri=${encodeURIComponent(wcQr.uri)}`],
-                      ['Trust Wallet', `https://link.trustwallet.com/wc?uri=${encodeURIComponent(wcQr.uri)}`],
-                      ['Binance Wallet', `https://app.binance.com/cedefi/wc?uri=${encodeURIComponent(wcQr.uri)}`],
-                    ].map(([name, href]) => (
-                      <a key={name} href={href} className={`${btnPrimary} justify-center`}>Open {name}</a>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    <a href={wcQr.uri} className={btnGhost}>Other wallet app</a>
-                    <button className={btnGhost} onClick={() => navigator.clipboard?.writeText(wcQr.uri)}>Copy link</button>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Approve in the wallet, then come back to this tab — it connects by itself.
-                    If nothing opens, copy the link and paste it into your wallet's WalletConnect screen.
-                  </p></>)}
+              {(wcStatus || wcQr) && (
+                <div className="mb-4 rounded-2xl border border-emerald-800/60 bg-slate-950/70 p-4 text-center" role="status" aria-live="polite">
+                  {wcStatus && (
+                    <p className="flex items-center justify-center gap-2 text-sm text-slate-200">
+                      {['creating', 'slow', 'waiting-approval'].includes(wcStatus.phase)
+                        ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+                        : <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />}
+                      <span>{wcStatus.message}</span>
+                    </p>
+                  )}
+                  {wcQr && (<>
+                    {wcQr.img
+                      ? <img src={wcQr.img} alt="WalletConnect QR code" className="mx-auto mt-3 aspect-square h-auto w-[min(16rem,calc(100vw-6rem))] max-w-full rounded-xl bg-white p-2" />
+                      : <p className="mt-3 break-all font-mono text-xs text-slate-300">{wcQr.uri}</p>}
+                    <p className="mt-3 text-sm text-slate-300">
+                      Scan this QR from another device, or on this phone open your wallet app directly:
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {[
+                        ['Rabby', `rabby://wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                        ['MetaMask', `https://metamask.app.link/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                        ['Trust Wallet', `https://link.trustwallet.com/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                        ['Binance Wallet', `https://app.binance.com/cedefi/wc?uri=${encodeURIComponent(wcQr.uri)}`],
+                      ].map(([name, href]) => (
+                        <a key={name} href={href} className={`${btnPrimary} justify-center`}>Open {name}</a>
+                      ))}
+                    </div>
+                    <div className="mt-2 flex flex-wrap justify-center gap-2">
+                      <a href={wcQr.uri} className={btnGhost}>Other wallet app</a>
+                      <button className={btnGhost} onClick={() => navigator.clipboard?.writeText(wcQr.uri)}>Copy link</button>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Approve in the wallet, then come back to this tab — it connects by itself.
+                      If nothing opens, copy the link and paste it into your wallet's WalletConnect screen.
+                    </p>
+                  </>)}
+                  {wcStatus && ['timeout', 'error', 'cancelled'].includes(wcStatus.phase) && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      {wc && <button className={btnPrimary} onClick={() => pick(wc)}>Try Again</button>}
+                      <button className={btnGhost} onClick={useAnotherWallet}>Use Another Wallet</button>
+                      <button className={btnGhost} onClick={closeModal}>Cancel</button>
+                    </div>
+                  )}
+                  {['slow', 'waiting-approval'].includes(wcStatus?.phase) && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <button className={btnGhost} onClick={useAnotherWallet}>Use Another Wallet</button>
+                      <button className={btnGhost} onClick={closeModal}>Cancel</button>
+                    </div>
+                  )}
                   <p className="mt-2 text-xs text-slate-500">QR rendered locally in your browser — no third-party modal, no tracking.</p>
                 </div>
               )}

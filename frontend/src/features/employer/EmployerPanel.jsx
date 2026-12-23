@@ -69,7 +69,7 @@ export default function EmployerPanel({ ctx }) {
           {busy === 'auditor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Grant auditor (total only)
         </button>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Run total is auditor-only — there is no public total proof option. The sum-check boolean is the public proof.</p>
+      <p className="mt-3 text-xs text-slate-500">Run total and analytics are independent-auditor-only — there is no public total proof option. The auditor cannot be the employer or an employee, and FHE ACL grants are irrevocable. This UI validates the choice now; candidate contract enforcement is local-only until migration. The sum-check boolean is the public proof.</p>
     </Card>
     {mode === 'live' && tokenOpt.faucet && (
       <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>

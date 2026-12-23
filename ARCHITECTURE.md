@@ -65,7 +65,10 @@ aggregates. Average is integer division in token base units.
 
 ## Deployment guide (BSC testnet)
 
-1. Contracts: `cd contracts && forge test` (73/73), then `forge build`.
+1. Contracts: `cd contracts && forge test` (85/85 local-only candidate;
+   deployed version was 73/73), then `forge build`. See
+   `frontend/src/verification.json` for the single deployed/candidate
+   evidence source and `MIGRATION_READINESS.md` before any redeploy.
 2. Deploy `PayrollVault(confidentialToken)` — one vault per token (token is
    immutable per vault). Scripts: `frontend/scripts/e2e-live.mjs`
    (cUSDCMock run), `e2e-compliance.mjs` (compliance proof),
@@ -91,7 +94,13 @@ aggregates. Average is integer division in token base units.
   time — verifiers must also check the run is Active/Completed.
 - **Analytics**: aggregates can still leak in edge cases (e.g. one salary
   changes between runs); the minimum group of 5 mitigates, not eliminates.
-  Auditor ACL grants are irrevocable for already-granted handles (L-1).
+  Suppression below 5 is **VERIFIED LOCAL**; live analytics values are
+  **RECORDED**, while run state/policy/handles/ACL are **VERIFIED ON-CHAIN**.
+  Auditor ACL grants are irrevocable for already-granted handles (L-1),
+  including after cancellation. The local-only Phase 2 candidate permanently
+  separates employer/employee/auditor addresses and withholds a cancelled
+  run's total/analytics from a replacement auditor; deployed vaults do not
+  enforce that candidate rule yet.
 - **Employer cancel** before the first claim can front-run that claim
   (M-2, documented in the contract); after the first claim it cannot.
 - **Claim window**: 30 days from finalization; unclaimed escrow then
@@ -103,3 +112,6 @@ aggregates. Average is integer division in token base units.
   BSC consensus remain ECDSA.
 - **Relayer/KMS trust**: decryption availability depends on the Zama
   relayer and KMS; testnet relayer needs no API key, mainnet usually does.
+- **WalletConnect**: creation has 8s slow / 20s timeout recovery in the
+  frontend; QR approval is not cut off by the creation timer. Real-device
+  verification remains **PENDING owner verification**.

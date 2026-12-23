@@ -296,10 +296,14 @@ Full report: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Headlines:
   faucet exhaustion, operator window, single-admin roles, cancel/refund
   paths, salary-update consistency, payout-vs-escrow cap.
 
-Test suite: **69/69 Foundry tests pass**, including adversarial cases
-(double claim, forged finalize, replay, underfunding refund, ACL
-violations, wrong-signer/expired/replayed claim signatures). This is an
-internal review, not an external audit.
+Test suite: **73/73 Foundry tests for the deployed version** and
+**85/85 for the local-only Phase 2 role-separation candidate**, including
+adversarial cases (double claim, forged finalize, replay, underfunding
+refund, ACL violations, wrong-signer/expired/replayed claim signatures,
+employer/employee/auditor role conflicts, cancellation scope, and historical
+ACL). The candidate is not deployed proof. Single source:
+`frontend/src/verification.json`. This is an internal review, not an external
+audit.
 
 ## 11. Comparison: transparent vs confidential payroll
 

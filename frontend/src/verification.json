@@ -1,0 +1,37 @@
+{
+  "candidateVersion": {
+    "commit": null,
+    "contractVersion": "PayrollVault permanent auditor/employee role separation",
+    "evidence": "VERIFIED LOCAL",
+    "status": "LOCAL-ONLY \u2014 not deployed",
+    "testedAt": "2026-12-24",
+    "tests": {
+      "label": "85/85",
+      "passed": 85,
+      "total": 85
+    }
+  },
+  "chainId": 97,
+  "deployedVersion": {
+    "commit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+    "contractVersion": "PayrollVault with confidential compliance and salary analytics (deployed 22 Dec 2026)",
+    "evidence": "VERIFIED LOCAL",
+    "testedAt": "2026-12-23",
+    "tests": {
+      "label": "73/73",
+      "passed": 73,
+      "total": 73
+    }
+  },
+  "evidence": {
+    "analyticsAndComplianceState": "VERIFIED ON-CHAIN for run state, policy, handles, and ACL views",
+    "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
+    "analyticsValues": "RECORDED",
+    "candidateContractTests": "85/85 VERIFIED LOCAL (local-only candidate, not deployed proof)",
+    "compliancePassValues": "RECORDED",
+    "deployedContractTests": "73/73 VERIFIED LOCAL",
+    "frontendLoads": "30 loads passed on exact Phase 2 production bundle (10 routes x desktop/390/320) on 2026-12-24; live route and bundle identity checked after redeploy",
+    "walletConnectRealDevice": "PENDING owner verification"
+  },
+  "schemaVersion": 1
+}

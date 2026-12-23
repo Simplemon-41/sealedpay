@@ -2,18 +2,20 @@
 
 Verified against `contracts/src/PayrollVault.sol` and
 `contracts/src/ConfidentialPayrollToken.sol`, and locked by the Foundry suite
-(73/73, run locally; CI workflow file ready in `docs/ci-tests.yml` but
-not yet enabled — automation token lacks GitHub `workflow` scope, so CI
-is not claimed active). Internal verification only —
+(73/73 deployed version and 85/85 local-only role-separation candidate,
+run locally; single source `frontend/src/verification.json`. CI workflow
+file ready in `docs/ci-tests.yml` but not yet enabled — automation token
+lacks GitHub `workflow` scope, so CI is not claimed active). Internal
+verification only —
 an independent external audit is still required before mainnet.
 
 | # | Check | Status | Evidence |
 |---|-------|--------|----------|
 | 1 | All sensitive amount computation uses FHE | ✅ | Salaries, totals, claimable and compliance comparisons are `euint64`/`ebool` ciphertext operations; no plaintext amount path for salaries |
-| 2 | Branching on encrypted conditions uses `FHE.select` | ✅ | `FHE.select` in PayrollVault payout path and ConfidentialPayrollToken transfer path; no revert/branch on ciphertext values |
-| 3 | Contract keeps access to handles it reuses (`FHE.allowThis`) | ✅ | 19 `allowThis` sites in PayrollVault, 8 in the token — every stored handle re-granted to the contract |
+| 2 | Branching on encrypted conditions uses `FHE.select` | ✅ | Four product sites: PayrollVault analytics remaining-budget floor, PayrollVault claim payout, ConfidentialPayrollToken transfer cap, and token unwrap escrow cap; no revert/branch on ciphertext values |
+| 3 | Contract keeps access to handles it reuses (`FHE.allowThis`) | ✅ | 25 textual `allowThis` sites in PayrollVault, 8 in the token — every stored handle re-granted to the contract (analytics branches are mutually exclusive) |
 | 4 | Employee can decrypt only their own amount | ✅ | `FHE.allow(salary, employee)` per handle; live ACL check: auditor decrypting Alice's salary denied (E2E_LIVE.md) |
-| 5 | Auditor can decrypt only the run total | ✅ | `FHE.allow(total, auditor)`; no public-total option; euint128 run-total handle never granted to employer (funded/refund transferred handles are — see caveats); salaries never granted to auditor |
+| 5 | Independent auditor can decrypt total/analytics only | ✅ candidate / deployed caveat | Salary handles are never granted to auditor; total/analytics are auditor-only under normal separation. Deployed `grantAuditor` does not reject employer/employee; Phase 2 candidate does, permanently separates current/former auditors from employees, and withholds cancelled-run total/analytics from a replacement auditor. Candidate is local-only until migration |
 | 6 | Claim only once per period | ✅ | `claimedInRun` shared by `claim` and gasless `claimFor`; double-claim regression test in suite |
 | 7 | Mismatched funding has a clear refund path | ✅ | Sum-check false → run rejected/cancelled with employer refund; underfunding-refund tests in suite; 30-day claim deadline → `Expired` |
 | 8 | No plaintext salary in events or logs | ✅ | Events carry ids/addresses/booleans only (`SalarySet(employee)`, `RunFunded(runId, rosterSize)`, compliance booleans); amounts never emitted |
@@ -36,11 +38,15 @@ amount becomes public; the remaining balance stays encrypted). Nothing else.
 - **Partial policy:** threshold 0 is literal, not "disabled" (0 budget/cap
   fail for positive amounts; 0 minimum wage passes vacuously; all-zero
   records all=false).
-- **Auditor role separation is policy, not code:** `grantAuditor` does not
-  reject the employer or an employee as auditor. Granting the employer
-  gives them the run-total handle; granting an employee gives that
-  employee the total as well as their own salary. Grants are irrevocable
-  for handles already granted.
+- **Auditor role separation:** in deployed vaults it is policy/UI
+  validation, not candidate contract enforcement: deployed `grantAuditor`
+  does not reject the employer or an employee. The Phase 2 candidate
+  rejects employer/employee auditors, rejects current/former auditors as
+  employees (single and batch), and does not grant a replacement auditor a
+  cancelled funded run's exact total handle or analytics. It is 85/85
+  VERIFIED LOCAL and **not deployed**. Grants already made remain
+  irrevocable, including historical ACL after cancellation; rotation only
+  withholds future handles.
 - **`FHECounter.sol` is the fhevm-foundry-template example**, kept for the
   template smoke test/deploy script; it is not part of the SealedPay
   product and holds no payroll data.

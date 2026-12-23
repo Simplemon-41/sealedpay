@@ -85,7 +85,6 @@ contract PayrollVaultTest is TestFhevm {
         return decrypt(token.confidentialBalanceOf(who), address(token), key);
     }
 
-
     function _compliance(uint256 runId) internal view returns (ebool, ebool, ebool, ebool) {
         return vault.runCompliance(runId);
     }
@@ -600,7 +599,7 @@ contract PayrollVaultTest is TestFhevm {
         vault.grantAuditor(auditor.addr);
         vm.stopPrank();
         uint256 runId = _fundRun(15_000);
-        (,,, , euint128 remaining) = vault.runAnalytics(runId);
+        (,,,, euint128 remaining) = vault.runAnalytics(runId);
         assertEq(decrypt(remaining, vaultAddress, auditor.key), 0);
         (ebool minOk, ebool budgetOk,, ebool allOk) = _compliance(runId);
         assertTrue(decryptPublic(minOk));
@@ -612,5 +611,172 @@ contract PayrollVaultTest is TestFhevm {
         vm.prank(alice.addr);
         vm.expectRevert(PayrollVault.NotEmployer.selector);
         vault.setAnalyticsThreshold(1_000);
+    }
+
+    // ---- Phase 2 role separation regression (R01-R12) ----------------------
+    // Auditor scope is vault-global and FHE ACL grants are irrevocable, so
+    // employee/auditor separation is permanent for an address in this vault.
+
+    function _setupFiveSalaries() internal returns (Account memory carol) {
+        Account memory dave;
+        Account memory erin;
+        (carol, dave, erin) = _addThreeMore();
+        _setupSalaries(); // Alice 2,500 + Bob 3,500
+        _setSalary(carol.addr, 3_000);
+        _setSalary(dave.addr, 2_000);
+        _setSalary(erin.addr, 4_000); // total 15,000, average 3,000
+        _setPolicy(2_000, 20_000, 5_000);
+        vm.prank(employer.addr);
+        vault.setAnalyticsThreshold(3_000);
+    }
+
+    function test_R01_employerCannotBecomeAuditor() public {
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.AuditorCannotBeEmployer.selector);
+        vault.grantAuditor(employer.addr);
+        assertEq(vault.auditor(), address(0));
+        assertFalse(vault.hasBeenAuditor(employer.addr));
+    }
+
+    function test_R02_employeeCannotBecomeAuditor() public {
+        _setupSalaries();
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.AuditorCannotBeEmployee.selector);
+        vault.grantAuditor(alice.addr);
+        assertEq(vault.auditor(), address(0));
+        assertFalse(vault.hasBeenAuditor(alice.addr));
+        assertFalse(vault.canDecryptTotal(alice.addr));
+    }
+
+    function test_R03_auditorCannotBecomeEmployee() public {
+        vm.startPrank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        vm.expectRevert(PayrollVault.EmployeeCannotBeAuditor.selector);
+        vault.addEmployee(auditor.addr);
+        vm.stopPrank();
+        assertFalse(vault.isEmployee(auditor.addr));
+    }
+
+    function test_R04_auditorInEmployeeBatchRevertsAtomically() public {
+        Account memory carol = makeAccount("carol-batch");
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        address[] memory batch = new address[](2);
+        batch[0] = carol.addr;
+        batch[1] = auditor.addr;
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.EmployeeCannotBeAuditor.selector);
+        vault.addEmployees(batch);
+        assertFalse(vault.isEmployee(carol.addr));
+        assertFalse(vault.isEmployee(auditor.addr));
+        assertEq(vault.rosterSize(), 2);
+    }
+
+    function test_R05_zeroAddressCannotBecomeAuditor() public {
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.ZeroAddress.selector);
+        vault.grantAuditor(address(0));
+        assertEq(vault.auditor(), address(0));
+    }
+
+    function test_R06_independentAuditorCanDecryptTotal() public {
+        _setupSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 runId = _fundRun(TOTAL);
+        assertEq(vault.auditor(), auditor.addr);
+        assertTrue(vault.hasBeenAuditor(auditor.addr));
+        assertEq(decrypt(vault.totalPayroll(), vaultAddress, auditor.key), TOTAL);
+        assertEq(decrypt(vault.runTotal(runId), vaultAddress, auditor.key), TOTAL);
+    }
+
+    function test_R07_employeeCanDecryptOwnSalary() public {
+        _setupSalaries();
+        assertTrue(vault.canDecryptSalary(alice.addr, alice.addr));
+        assertEq(decrypt(vault.salaryOf(alice.addr), vaultAddress, alice.key), ALICE_SALARY);
+        assertFalse(vault.canDecryptSalary(alice.addr, bob.addr));
+    }
+
+    function test_R08_employeeCannotDecryptTotalOrAnalytics() public {
+        _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 runId = _fundRun(15_000);
+        assertFalse(vault.canDecryptTotal(alice.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, alice.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, bob.addr));
+        assertTrue(vault.canDecryptAnalytics(runId, auditor.addr));
+    }
+
+    function test_R09_auditorCannotDecryptIndividualSalary() public {
+        Account memory carol = _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        _fundRun(15_000);
+        assertFalse(vault.canDecryptSalary(alice.addr, auditor.addr));
+        assertFalse(vault.canDecryptSalary(bob.addr, auditor.addr));
+        assertFalse(vault.canDecryptSalary(carol.addr, auditor.addr));
+        assertEq(decrypt(vault.totalPayroll(), vaultAddress, auditor.key), 15_000);
+    }
+
+    function test_R10_analyticsSuppressedBelowFiveEmployees() public {
+        _setupSalaries(); // roster = 2
+        _setPolicy(2_000, 20_000, 5_000);
+        vm.startPrank(employer.addr);
+        vault.setAnalyticsThreshold(3_000);
+        vault.grantAuditor(auditor.addr);
+        vm.stopPrank();
+        uint256 runId = _fundRun(TOTAL);
+        (bool available,,,,) = vault.runAnalytics(runId);
+        assertFalse(available);
+        assertFalse(vault.canDecryptAnalytics(runId, auditor.addr));
+        assertFalse(vault.canDecryptAnalytics(runId, alice.addr));
+    }
+
+    function test_R11_replacementAuditorAfterCancellationGetsNoCancelledRunAcl() public {
+        _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 cancelledRunId = _fundRun(15_000);
+        vm.prank(employer.addr);
+        vault.cancelRun(cancelledRunId);
+
+        Account memory replacement = makeAccount("replacement-auditor");
+        vm.prank(employer.addr);
+        vault.grantAuditor(replacement.addr);
+
+        // Rotation is allowed for future scope, but the cancelled run's
+        // exact total handle and analytics are not newly granted.
+        assertEq(vault.auditor(), replacement.addr);
+        assertFalse(vault.canDecryptTotal(replacement.addr));
+        assertFalse(vault.canDecryptAnalytics(cancelledRunId, replacement.addr));
+
+        // A later salary change creates a future total handle for the
+        // replacement; the former auditor does not receive that new handle.
+        _setSalary(alice.addr, 2_600); // new total 15,100
+        assertTrue(vault.canDecryptTotal(replacement.addr));
+        assertFalse(vault.canDecryptTotal(auditor.addr));
+        uint256 nextRunId = _fundRun(15_100);
+        assertTrue(vault.canDecryptAnalytics(nextRunId, replacement.addr));
+        assertFalse(vault.canDecryptAnalytics(nextRunId, auditor.addr));
+    }
+
+    function test_R12_historicalAuditorAclSurvivesCancellation() public {
+        _setupFiveSalaries();
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        uint256 runId = _fundRun(15_000);
+        vm.prank(employer.addr);
+        vault.cancelRun(runId);
+
+        // FHE.allow is persistent: cancellation and later rotation do not
+        // revoke handles already granted to the auditor at funding time.
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Cancelled));
+        assertEq(decrypt(vault.runTotal(runId), vaultAddress, auditor.key), 15_000);
+        (,, euint128 average, euint64 above, euint128 remaining) = vault.runAnalytics(runId);
+        assertTrue(vault.canDecryptAnalytics(runId, auditor.addr));
+        assertEq(decrypt(average, vaultAddress, auditor.key), 3_000);
+        assertEq(decrypt(above, vaultAddress, auditor.key), 2);
+        assertEq(decrypt(remaining, vaultAddress, auditor.key), 5_000);
     }
 }
