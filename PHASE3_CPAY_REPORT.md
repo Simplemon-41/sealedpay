@@ -1,158 +1,213 @@
 # SEALEDPAY — PHASE 3 CPAY DEPLOYMENT REPORT
 
-Date: 24 Dec 2026. Status: **STOPPED BEFORE TX10 — candidate deployed and
-configured through tx9; E2E not complete; frontend not cut over.**
+Date: 24 Dec 2026. Status: **COMPLETE — one cPAY candidate deployed and
+E2E-verified on BSC Testnet (chain 97); frontend NOT cut over.**
 
-Execution stopped exactly at the plan gate: the fresh `grantAuditor`
-estimate was **112,423 gas**, above the approved tx10 maximum gas limit
-**110,152**. Tx10 was **not broadcast**. No limit/cap was raised, no retry
-was attempted, and no transaction beyond the approved sequence was sent.
-Resuming requires revised owner approval (section 8).
+All 15 approved transactions succeeded. Total actual gas spend was
+**0.0010581469 tBNB** against the unchanged **0.0016 tBNB** cap
+(headroom **0.0005418531 tBNB**). Candidate:
+`0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6` (**candidate only — not the
+active frontend vault**). Evidence: `phase3-cpay-state.json`,
+`frontend/scripts/phase3-cpay-execute.mjs` (tx1–9),
+`frontend/scripts/phase3-cpay-resume.mjs` (tx10–15),
+`frontend/scripts/phase3-resume-gas.mjs` +
+`frontend/scripts/test-phase3-resume-gas.mjs` (8/8 boundary tests).
 
 ## 1. APPROVAL
 
-- Owner approval received: **yes** — “SETUJU PHASE 3 CPAY, refill faucet
-  resmi manual olehku”, 24 Dec 2026 02:24 WIB.
-- Approved transaction count: **15 maximum** including deployment.
-- Approved gas cap: **0.0016 tBNB total**, gas price cap **0.1 gwei**,
-  native value 0 in every transaction, all gas paid by employer.
-- Approved signatures: exactly S1–S4. Only **S1** was used.
-- Faucet refill verified before execution: **+0.01 tBNB** to employer.
-  Employer balance before tx1: **0.011126592073758155 tBNB**. The larger
-  balance did not enlarge the 0.0016 spend cap.
-- Plan: `DEPLOYMENT_PLAN_CPAY.md` commit `7c4b4de`; candidate source
-  `eddf61ed2b1dfa637fd80613604bf109a22d1a89`; preflight contract tests
-  **93/93**, artifact ABI SHA-256
-  `a893697a24a22f823a6088b75575d6169f391bc5dbfba5c8c55f07e72fd391a2`,
+- Initial owner approval: “SETUJU PHASE 3 CPAY, refill faucet resmi manual
+  olehku”, 24 Dec 2026 02:24 WIB — 15 transactions maximum, 0.0016 tBNB
+  total cap, 0.1 gwei gas-price cap, native value 0, employer pays all gas,
+  signatures S1–S4 only.
+- Execution stopped before tx10 in that first sequence: fresh
+  `grantAuditor` estimate 112,423 gas exceeded the original per-transaction
+  maximum 110,152. Tx10 was not broadcast then; spent tx1–9 was
+  0.0006314252 tBNB.
+- Resume owner approval: **“SETUJU RESUME PHASE 3, 6 tx tersisa cap tetap
+  0,0016 tBNB”**, 24 Dec 2026 02:39 WIB — exactly tx10–tx15, total still
+  15 transactions, total cap still 0.0016 tBNB, per-transaction gas limit =
+  fresh estimate × 130% integer-ceil with recalculation and full reserve of
+  remaining transactions before every broadcast, signatures S2–S4 only
+  (S1 already used, not repeated).
+- Candidate source `eddf61ed2b1dfa637fd80613604bf109a22d1a89`; plan commit
+  `7c4b4de`; preflight contract tests **93/93**; candidate ABI SHA-256
+  `a893697a24a22f823a6088b75575d6169f391bc5dbfba5c8c55f07e72fd391a2`;
   creation-bytecode SHA-256
   `517d363cbd69a2c98f515b925e2a2cf20287193754bc6521df4f4f6b2a331233`.
-- S1 employer cPAY balance check: **>=15,000 cPAY: yes**. Plaintext balance
-  was not recorded or reported.
+- S1 employer cPAY balance check: **>=15,000 cPAY: yes**. Plaintext employer
+  balance was not recorded or reported.
+- Balance note: at resume preflight the employer held
+  **0.018385166873758155 tBNB**, which is **+0.00789 tBNB** above the
+  checkpoint-expected 0.010495166873758155 tBNB after tx9. Employer nonce
+  was exactly 104 latest/pending, so there was no unrecorded employer
+  transaction; the incoming credit source was not identified during
+  execution and did not enlarge the receipt-accounted 0.0016 tBNB cap.
 
 ## 2. DEPLOYMENT
 
-- Candidate address: `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`
-  (**candidate only — not the active frontend vault**).
+- Candidate address: `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`.
 - Deployment transaction:
   `0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521`,
-  block 150207805, success.
-- Runtime bytecode match: **yes** — 17,322 bytes, immutable-masked match
-  against the frozen candidate build.
+  block 150207805, success, 3,905,849 gas, cost 0.0003905849 tBNB.
+- Runtime bytecode: **17,322 bytes, immutable-masked match** against the
+  frozen candidate build, re-verified read-only at resume preflight.
 - Employer: `0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF`.
 - Token binding: cPAY `0x03f858dAa54d72f3448051B221030757460F721f`
   (decimals 6, treasury = employer).
-- Deployment cost: 3,905,849 gas × 0.1 gwei = **0.0003905849 tBNB**.
-- Initial state verified before tx2: roster 0, auditor unset,
-  `openRunId = 0`, `nextRunId = 1`, `hasBeenAuditor(auditor) = false`.
-- Legacy active vaults still exist unchanged: cPAY
-  `0x893b79b266988Dd05931738809e741Db13751E0f` (13,444 runtime bytes),
-  cUSDCMock `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA`
-  (13,018 runtime bytes). Frontend configuration was not changed.
+- Legacy active vaults unchanged: cPAY
+  `0x893b79b266988Dd05931738809e741Db13751E0f`, cUSDCMock
+  `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA`. Frontend configuration was
+  not changed and Pages was not redeployed.
 
 ## 3. E2E
 
-Completed through tx9; run creation/funding/finalize/claim did not happen.
+Dataset (cPAY, 6 decimals): Alice 1,000 / Bob 2,000 / Charlie 3,000 /
+David 4,000 / Eve 5,000; policy min wage 1,000, budget cap 20,000,
+per-employee cap 5,000; analytics threshold 3,000 (strict `>`); funding
+15,000. Roster, policy, encrypted salaries, and threshold were set in
+tx2–tx9; salary handles and ACL were verified after each `setSalary`.
 
-- Roster size: **5** — Alice `0xb99A3A557719fb33cda66F42777174B6B60fd667`,
-  Bob `0xc92Fc184546a0129694BFcC0c4416A3bd16260ea`,
-  Charlie `0x1F221dd8b556FdD86769Bb0A990A10aD89954f88`,
-  David `0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a`,
-  Eve `0xdA55554dAA9B19619ccb3ae2A7a80e1C88f5d006`.
-- Policy: min wage 1,000 / budget cap 20,000 / per-employee cap 5,000 cPAY.
-- Encrypted salaries set for Alice/Bob/Charlie/David/Eve using the approved
-  1,000/2,000/3,000/4,000/5,000 cPAY test vectors. Salary handles are in
-  `phase3-cpay-state.json`; no salary plaintext was decrypted.
-- Analytics threshold: **3,000 cPAY**.
-- Auditor: **not yet granted** (`auditor() = address(0)`,
-  `hasBeenAuditor(auditor) = false`) because tx10 stopped before broadcast.
-- Operator: not set. Run: none (`openRunId = 0`, `nextRunId = 1`).
-- Payroll status: **not created**. Funding: **none transferred**.
-- Sum-check: not available. Compliance: not available.
-- Claim: not attempted. Employee decryption: not attempted (S3 unused).
-- Auditor decryption: not attempted (S4 unused).
-- Analytics average/count/remaining: not available until a funded run.
-  Expected values remain total 15,000 / average 3,000 / count 2 /
-  remaining 5,000 cPAY, **not yet live-verified on this candidate**.
+Resume transactions (all employer-sent, value 0, effective gas price
+0.1 gwei):
+
+| # | Transaction | Hash | Block | Estimate | Gas limit (×130% ceil) | Gas used | Cost tBNB | Status |
+|---:|---|---|---:|---:|---:|---:|---:|---|
+| 10 | `grantAuditor(0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63)` | `0xd6437734460b9d608dbaee9c5ffe8adac42ef39d300dd8fdd213daec8bf1ecbc` | 150209407 | 112,423 | 146,150 | 111,398 | 0.0000111398 | success |
+| 11 | cPAY `setOperator(candidate, until=1798055771)` | `0x25660d2265e9bc18329043e767dee2e96054150e281fdc4ec4ecc3188087cf96` | 150209414 | 46,560 | 60,528 | 46,178 | 0.0000046178 | success |
+| 12 | `createRun()` | `0x737887eb7eb0945eb842a1cf05aad820f71874a64f4d7ba7e726b1861ff7e79a` | 150209579 | 74,975 | 97,468 | 74,098 | 0.0000074098 | success |
+| 13 | `fundRun(1, Enc(15,000))` | `0x66c306980892e7ccc24d037cb6a92f64be12565db0f494b29bad4450da07dcd2` | 150209629 | 2,648,885 | 3,443,551 | 2,616,841 | 0.0002616841 | success |
+| 14 | `finalizeRun(1, true, KMS proof)` | `0xb19dae1fe8459cbb5481309d762f681e02caef141d344fc382c0dc5a99aa5381` | 150209662 | 656,325 | 853,223 | 631,889 | 0.0000631889 | success |
+| 15 | `claimFor(1, Alice)` | `0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc` | 150209690 | 813,093 | 1,057,021 | 786,813 | 0.0000786813 | success |
+
+- Auditor: independent test wallet
+  `0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63` — different from employer,
+  not in the roster, `isEmployee=false` before grant (roster has no removal
+  path, so never an employee on this candidate), `hasBeenAuditor=false`
+  before tx10 and `true` after. Role-separation simulations after tx10 all
+  reverted as expected (`grantAuditor(employer)`, `grantAuditor(Alice)`,
+  `addEmployee(auditor)`, `addEmployees([auditor])`) via `eth_call` only;
+  no deliberately failing transaction was sent.
+- Operator: tx11 set the candidate — and only the candidate — as cPAY
+  operator for the employer with explicit `until=1798055771`
+  (24 Dec 2026 02:56:11 WIB), a 900-second window computed immediately
+  before broadcast. The `OperatorSet` event holder/operator/until was
+  verified from the receipt, `isOperator(employer,candidate)=true` and
+  `employerOperatorSet()=true` after tx11 and again before tx13. The grant
+  is not indefinite; after expiry the vault can no longer pull employer
+  cPAY without a new `setOperator` transaction.
+- Run: `createRun` opened run **1** in Draft (`openRunId=1`,
+  `nextRunId=2`). `fundRun` snapshotted roster 5, policy
+  1,000/20,000/5,000, threshold 3,000, and moved the run to
+  PendingVerification with analytics available.
+- Public decrypt (no user signature): sum-check **true**; compliance
+  min-wage **true**, budget **true**, per-employee cap **true**, all
+  **true**.
+- Funding proof (not receipt-only): `fundRun` stores
+  `funded = confidentialTransferFrom(...)` actual transferred amount
+  (ERC-7984 caps at sender balance) and
+  `matches = eq(salaryTotal, funded)`, publicly decrypted true. S4
+  decrypted salary total **15,000 cPAY**, therefore actual funded escrow
+  was **15,000 cPAY**.
+- Finalize: run 1 **Active**, claim deadline `1800646985`
+  (22 Jan 2027 19:43:05 UTC). Alice claimable handle present, not yet
+  claimed, claim nonce 0 before tx15.
+- S4 auditor decrypt (one request, total+average+count+remaining):
+  total **15,000 cPAY** (`15000000000` base units), average **3,000 cPAY**,
+  count strictly above 3,000 **2**, remaining budget **5,000 cPAY**.
+- S2 Alice EIP-712 sponsored-claim signature: run 1, Alice
+  `0xb99A3A557719fb33cda66F42777174B6B60fd667`, nonce 0, deadline
+  `1798055894`, recovered signer = Alice. Raw signature not stored.
+- Claim: tx15 succeeded; only Alice claimed (Bob/Charlie/David/Eve
+  unclaimed), claimed count 1, Alice nonce 0 → 1, run remains Active/open,
+  Alice confidential-token balance handle changed from the zero handle,
+  Alice still holds 0 tBNB (employer sponsored gas).
+- S3 Alice decrypt (one request, salary+paid): salary **1,000 cPAY**, paid
+  **1,000 cPAY**. `paidOf` accumulates the token's actual transferred
+  handle and was the zero handle before tx15, so paid = 1,000 proves the
+  actual confidential transfer to Alice, not merely the requested amount.
+- Interruption note: after tx11 the executor stopped before broadcasting
+  tx12 because the public RPC briefly reported nonce latest=105 /
+  pending=106 despite the successful tx11 receipt (load-balancer lag).
+  Tx12 had not been sent. Continuation re-verified nonce 106/106,
+  auditor/operator state, and checkpoint receipts, then executed tx12–tx15
+  under the same resume approval without repeating tx10–tx11. No failed
+  transaction, paid retry, redeploy, or 16th transaction occurred.
 
 ## 4. PRIVACY VERIFICATION
 
-- Salary ACL: verified after each `setSalary` — each salary decryptable by
-  its own employee only; employer, auditor address, and another employee
-  returned `canDecryptSalary = false` for every roster salary.
-- Total ACL: not yet granted to the auditor because tx10 did not broadcast.
-  Employer/employee total-decrypt denial and auditor total/analytics access
-  remain to be verified after a revised-approval resume.
-- Analytics ACL: pending funded run.
-- Auditor separation: candidate code is deployed and bytecode-verified;
-  live role-separation negative simulations were scheduled after tx10 and
-  therefore have **not** run yet. Local evidence remains 93/93.
-- Historical ACL limitations: unchanged and documented — FHE ACL grants
-  are irrevocable; rotation withholds future handles only; a former auditor
-  keeps decrypting already-granted handles. No auditor has been granted on
-  this candidate yet, so no such grant exists here.
-- Public disclosure: none beyond public addresses, policy, threshold,
-  encrypted handles, and transaction metadata. Employer cPAY plaintext,
-  salaries, total, and analytics were not decrypted or published.
-- Analytics suppression below five: **VERIFIED LOCAL** only.
+Final ACL matrix (read-only views, re-verified after tx15):
+
+- Salary: Alice can decrypt her own salary; Bob can decrypt his own;
+  Alice cannot decrypt Bob's, Bob cannot decrypt Alice's, employer cannot,
+  auditor cannot, non-participant probe cannot. The same own-only pattern
+  was verified for all five roster salaries before and after tx10.
+- Total: auditor **can** decrypt; employer, Alice, and non-participant
+  probe **cannot**.
+- Analytics: auditor **can** decrypt; employer, Alice, and non-participant
+  probe **cannot**.
+- Public: only sum-check and the four compliance booleans were publicly
+  decrypted, all true. No salary, total, or analytics plaintext was made
+  public; S3/S4 values above are the approved test vectors.
+- Auditor separation is permanent on this candidate: the auditor address
+  can never become an employee (`hasBeenAuditor=true`), and employer /
+  employees can never become auditor.
+- Historical ACL limitation unchanged: FHE ACL grants are irrevocable. If
+  the auditor is later rotated or a run is cancelled, this auditor keeps
+  decrypting every total/funded/analytics handle already granted; rotation
+  withholds future handles only. There is no un-grant.
+- Analytics suppression below five remains **VERIFIED LOCAL** (93/93 suite);
+  this roster-5 live run does not re-prove suppression and no second vault
+  was deployed for it.
+- Independent external audit: **not audited**. Required before mainnet.
 
 ## 5. COST
 
-Employer balance before sequence: **0.011126592073758155 tBNB**
-(after the verified +0.01 tBNB faucet credit).
-Employer balance after tx9 / at stop: **0.010495166873758155 tBNB**
-(read-only recheck at block 150208133, employer nonce 104).
-Balance delta = gas spent exactly. Alice/Bob/Charlie/David/Eve/auditor
-paid no gas and needed no refill.
+| Scope | Gas used | Cost tBNB |
+|---|---:|---:|
+| Tx1–9 (initial sequence) | 6,314,252 | 0.0006314252 |
+| Tx10–15 (resume) | 4,267,217 | 0.0004267217 |
+| **Total tx1–15** | **10,581,469** | **0.0010581469** |
+| Cap | — | 0.0016 |
+| Headroom | — | 0.0005418531 |
 
-| # | Transaction | Block | Gas used | Cost tBNB | Status |
-|---:|---|---:|---:|---:|---|
-| 1 | deploy PayrollVault(cPAY) | 150207805 | 3,905,849 | 0.0003905849 | success |
-| 2 | addEmployees(roster5) | 150207818 | 292,827 | 0.0000292827 | success |
-| 3 | setPolicy(1000,20000,5000) | 150207828 | 70,260 | 0.0000070260 | success |
-| 4 | setSalary(Alice) | 150207882 | 423,425 | 0.0000423425 | success |
-| 5 | setSalary(Bob) | 150207926 | 397,984 | 0.0000397984 | success |
-| 6 | setSalary(Charlie) | 150207981 | 398,020 | 0.0000398020 | success |
-| 7 | setSalary(David) | 150208036 | 398,008 | 0.0000398008 | success |
-| 8 | setSalary(Eve) | 150208092 | 398,008 | 0.0000398008 | success |
-| 9 | setAnalyticsThreshold(3000) | 150208105 | 29,871 | 0.0000029871 | success |
-| 10 | grantAuditor | — | estimate 112,423 > max 110,152 | 0 | **not broadcast** |
-
-- Successful transactions: **9**. Failed transactions: **0**.
-  Not broadcast: tx10–tx15 (**6**).
-- Total gas spent: **0.0006314252 tBNB** of the 0.0016 cap
-  (remaining cap headroom **0.0009685748 tBNB**).
-- Every broadcast transaction used gas price 0.1 gwei and native value 0.
-- Why tx10 exceeded the plan: the plan estimate reused the legacy
-  analytics-vault `grantAuditor` receipt (84,732 gas). The candidate adds
-  permanent `hasBeenAuditor` storage and grants the already-initialized
-  encrypted total; fresh estimate is 112,423 gas. The excess over the
-  approved limit is 2,271 gas = 0.0000002271 tBNB at the price cap, but
-  the approval did not authorize raising the limit, so execution stopped.
+- Successful transactions: **15**. Failed: **0**. Every transaction used
+  native value 0 and effective gas price 0.1 gwei; employer paid all gas;
+  Alice/auditor/employees paid none.
+- Pre-broadcast projection at resume start (fresh tx10–12 estimates,
+  plan/historical tx13–15 baselines, each limit ceil×130%, all remaining
+  reserved): projected total maximum **0.001186751 tBNB** ≤ cap. Fresh
+  estimates before tx13/tx14/tx15 (2,648,885 / 656,325 / 813,093) were
+  recalculated the same way and each projection stayed below cap before
+  broadcast.
+- Employer balance: 0.018385166873758155 tBNB at resume preflight
+  (including the +0.00789 tBNB external credit noted in section 1);
+  **0.017958445173758155 tBNB** after tx15. Balance delta across tx10–15
+  equals their receipt gas cost exactly. The larger balance never enlarged
+  the cap.
 
 ## 6. EVIDENCE
 
 - Deployment tx:
   `0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521`
-- E2E tx hashes:
-  - tx2 `0xa805e83d209b45c0f16565499ba161dddaa3f7eca2e1f972d8a2c3a9d6a5f2ed`
-  - tx3 `0xa210040e44735fe5c0f818bc6ebbcf8611c00504d9e47b411744a26a7b23ea77`
-  - tx4 `0xfc764d9c7702addb62dfc2d5c3e45024d40220fcae65dd60e6778669634992d9`
-  - tx5 `0x7a6250c37d34ab329a57a85d2bf0f3232781bd6e6dc87e1c51a63d24af623f7c`
-  - tx6 `0xd3f7ca8fe38588f9d043cf1f8a43d58616edeb8dae4a5fc22d6f16f5d958fcd3`
-  - tx7 `0x0b092c252a21dd678d1c221d27bf0d89357684be43a53c5ef47432c70fd65152`
-  - tx8 `0x0f27962b4f6db80558586b82ac1b54055f171d2f13f88ec2d5b84bc4eaf34dcb`
-  - tx9 `0x26cb05b0491178342f63b12f205fc2e3edf1425cf7af1f20d70c82ffa56310df`
-- Local verification files: `phase3-cpay-state.json` (checkpointed hashes,
-  receipts, handles, ACL checks, stop reason),
-  `frontend/scripts/phase3-cpay-execute.mjs` (one-shot executor; refuses
-  to rerun once state contains broadcast transactions),
-  `DEPLOYMENT_PLAN_CPAY.md`.
-- Actual decrypted results: S1 only, recorded as `>=15,000 cPAY: yes`.
-  No salary/total/analytics plaintext decrypted.
-- Pending verification: tx10 grantAuditor + role simulations, tx11
-  operator, tx12 createRun, tx13 fundRun, public sum-check/compliance,
-  tx14 finalizeRun, S4 auditor aggregates, S2 Alice claim signature,
-  tx15 claimFor, S3 Alice paid decrypt, final ACL matrix.
+- Tx2–9 hashes, receipts, salary handles, and ACL checks:
+  `phase3-cpay-state.json`.
+- Tx10–15 hashes/blocks/gas/costs: section 3 table and state file.
+- Independent read-only re-verification after completion: chain 97, all
+  15 receipts success and state-matched, employer nonce 110 latest/pending,
+  run 1 Active/open, auditor set with `hasBeenAuditor=true`, only Alice
+  claimed, Alice nonce 1, paid/token handles match state, ACL matrix as in
+  section 4.
+- Gas/checkpoint boundary tests: `frontend/scripts/test-phase3-resume-gas.mjs`
+  **8/8 PASS** (ceil×130%, exact-cap pass, cap+1 wei fail, full remaining
+  reserve, changed-estimate recalculation, checkpoint duplicate/S1/S2
+  rejection, exact approval phrase, tx11 continuation checkpoint).
+- Actual decrypted results: public sum-check/compliance all true; S4
+  15000/3000/2/5000; S3 Alice salary/paid 1000/1000. S1 recorded only as
+  >=15,000 cPAY: yes.
+- Pending verification: WalletConnect QR/deep-link on owner's real device;
+  frontend cutover QA against this candidate (separate approval);
+  independent external audit before mainnet; CI workflow still inactive
+  until owner copies `docs/ci-tests.yml`.
 
 ## 7. AUTHORIZATION BOUNDARY
 
@@ -161,26 +216,17 @@ paid no gas and needed no refill.
 - HackQuest: **NO**
 - X: **NO**
 - Mainnet / real funds / purchase: **NO**
-- Extra signature beyond S1: **NO** (S2–S4 unused)
-- Paid retry / redeploy / tx16: **NO**
+- Signatures beyond S1–S4: **NO** (S1 once in initial sequence; S2/S3/S4
+  once each in resume; public decrypt needed no user signature)
+- Paid retry / redeploy / tx16 / second run / extra claim: **NO**
 
 ## 8. NEXT APPROVAL REQUIRED
 
-Resume approval needed before any further broadcast. Recommended exact
-scope for owner decision:
-
-> Resume Phase 3 on candidate
-> `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6` for the remaining
-> **6 transactions only** (tx10 grantAuditor, tx11 setOperator,
-> tx12 createRun, tx13 fundRun Enc(15,000), tx14 finalizeRun,
-> tx15 claimFor Alice), keeping the original **15-transaction total** and
-> **0.0016 tBNB total spend cap** (already spent 0.0006314252), gas price
-> cap 0.1 gwei, native value 0, employer pays all gas, signatures S2–S4
-> only (S1 already used and not repeated). Per-transaction gas limits for
-> tx10–tx15 may be set to fresh estimate × 1.3 instead of the original
-> per-tx maxima, provided projected total spend stays within the unchanged
-> 0.0016 cap; stop before broadcast if any estimate/projection breaches
-> the cap. No cUSDCMock, no frontend cutover, no HackQuest, no X.
-
-- Frontend cutover: separate approval after E2E completes and verifies.
-- cUSDCMock migration: separate approval; not started.
+- Frontend cutover to candidate
+  `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`: **separate owner approval**
+  (config/verification labels, build, QA, Pages redeploy; legacy vaults
+  stay labelled legacy; run 1 remains Active with Bob/Charlie/David/Eve
+  claimable until the claim deadline).
+- cUSDCMock migration: separate owner approval; not started.
+- Any further claim, run, operator renewal, or auditor rotation on this
+  candidate: separate owner approval.

@@ -166,6 +166,120 @@
       "costWei": "2987100000000",
       "contractAddress": null,
       "cumulativeSpentWei": "631425200000000"
+    },
+    {
+      "index": 10,
+      "name": "grantAuditor",
+      "hash": "0xd6437734460b9d608dbaee9c5ffe8adac42ef39d300dd8fdd213daec8bf1ecbc",
+      "to": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "valueWei": "0",
+      "gasLimit": "146150",
+      "gasPriceWei": "100000000",
+      "estimateGas": "112423",
+      "baselineEstimateGas": "112423",
+      "status": "success",
+      "projectedTotalMaxWei": "1186751000000000",
+      "block": 150209407,
+      "gasUsed": "111398",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "11139800000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "642565000000000"
+    },
+    {
+      "index": 11,
+      "name": "cPAY setOperator(candidate,until+900s)",
+      "hash": "0x25660d2265e9bc18329043e767dee2e96054150e281fdc4ec4ecc3188087cf96",
+      "to": "0x03f858dAa54d72f3448051B221030757460F721f",
+      "valueWei": "0",
+      "gasLimit": "60528",
+      "gasPriceWei": "100000000",
+      "estimateGas": "46560",
+      "baselineEstimateGas": "46560",
+      "status": "success",
+      "projectedTotalMaxWei": "1183275800000000",
+      "block": 150209414,
+      "gasUsed": "46178",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "4617800000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "647182800000000"
+    },
+    {
+      "index": 12,
+      "name": "createRun()",
+      "hash": "0x737887eb7eb0945eb842a1cf05aad820f71874a64f4d7ba7e726b1861ff7e79a",
+      "to": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "valueWei": "0",
+      "gasLimit": "97468",
+      "gasPriceWei": "100000000",
+      "estimateGas": "74975",
+      "baselineEstimateGas": "74975",
+      "status": "success",
+      "projectedTotalMaxWei": "1181840800000000",
+      "block": 150209579,
+      "gasUsed": "74098",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "7409800000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "654592600000000"
+    },
+    {
+      "index": 13,
+      "name": "fundRun(1,Enc15000)",
+      "hash": "0x66c306980892e7ccc24d037cb6a92f64be12565db0f494b29bad4450da07dcd2",
+      "to": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "valueWei": "0",
+      "gasLimit": "3443551",
+      "gasPriceWei": "100000000",
+      "estimateGas": "2648885",
+      "baselineEstimateGas": "2616865",
+      "status": "success",
+      "projectedTotalMaxWei": "1183666400000000",
+      "block": 150209629,
+      "gasUsed": "2616841",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "261684100000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "916276700000000"
+    },
+    {
+      "index": 14,
+      "name": "finalizeRun(1,true,proof)",
+      "hash": "0xb19dae1fe8459cbb5481309d762f681e02caef141d344fc382c0dc5a99aa5381",
+      "to": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "valueWei": "0",
+      "gasLimit": "853223",
+      "gasPriceWei": "100000000",
+      "estimateGas": "656325",
+      "baselineEstimateGas": "631935",
+      "status": "success",
+      "projectedTotalMaxWei": "1104166100000000",
+      "block": 150209662,
+      "gasUsed": "631889",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "63188900000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "979465600000000"
+    },
+    {
+      "index": 15,
+      "name": "claimFor(1,Alice)",
+      "hash": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
+      "to": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "valueWei": "0",
+      "gasLimit": "1057021",
+      "gasPriceWei": "100000000",
+      "estimateGas": "813093",
+      "baselineEstimateGas": "788977",
+      "status": "success",
+      "projectedTotalMaxWei": "1085167700000000",
+      "block": 150209690,
+      "gasUsed": "786813",
+      "effectiveGasPriceWei": "100000000",
+      "costWei": "78681300000000",
+      "contractAddress": null,
+      "cumulativeSpentWei": "1058146900000000"
     }
   ],
   "signatures": {
@@ -174,6 +288,24 @@
       "purpose": "employer cPAY balance >=15000 check",
       "attempted": true,
       "balanceAtLeast15000": true
+    },
+    "S4": {
+      "signer": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+      "purpose": "run total+average+count+remaining",
+      "attempted": true
+    },
+    "S2": {
+      "signer": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+      "purpose": "EIP-712 sponsored claim run1",
+      "nonce": "0",
+      "deadline": "1798055894",
+      "attempted": true,
+      "recoveredSigner": "0xb99A3A557719fb33cda66F42777174B6B60fd667"
+    },
+    "S3": {
+      "signer": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+      "purpose": "Alice salaryOf+paidOf decrypt",
+      "attempted": true
     }
   },
   "checks": {
@@ -187,6 +319,110 @@
       "openRunId": "0",
       "nextRunId": "1",
       "auditorHasBeenAuditorBeforeGrant": false
+    },
+    "afterTx10": {
+      "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+      "hasBeenAuditor": true,
+      "totalAcl": {
+        "auditor": true,
+        "employer": false,
+        "alice": false
+      },
+      "salaryAcl": {
+        "Alice": {
+          "own": true,
+          "employer": false,
+          "auditor": false,
+          "otherEmployee": false
+        },
+        "Bob": {
+          "own": true,
+          "employer": false,
+          "auditor": false,
+          "otherEmployee": false
+        },
+        "Charlie": {
+          "own": true,
+          "employer": false,
+          "auditor": false,
+          "otherEmployee": false
+        },
+        "David": {
+          "own": true,
+          "employer": false,
+          "auditor": false,
+          "otherEmployee": false
+        },
+        "Eve": {
+          "own": true,
+          "employer": false,
+          "auditor": false,
+          "otherEmployee": false
+        }
+      },
+      "roleSimulations": {
+        "grantAuditorEmployer": "The contract function \"grantAuditor\" reverted.",
+        "grantAuditorAlice": "The contract function \"grantAuditor\" reverted.",
+        "addEmployeeAuditor": "The contract function \"addEmployee\" reverted.",
+        "addEmployeesAuditor": "The contract function \"addEmployees\" reverted."
+      }
+    },
+    "afterTx11": {
+      "operatorUntil": 1798055771,
+      "operatorWindowSeconds": 900,
+      "isOperator": true,
+      "employerOperatorSet": true,
+      "operatorSetEventVerified": true
+    },
+    "afterTx12": {
+      "openRunId": "1",
+      "nextRunId": "2",
+      "runState": 1
+    },
+    "afterFund": {
+      "runState": 2,
+      "runEmployees": [
+        "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+        "0xc92Fc184546a0129694BFcC0c4416A3bd16260ea",
+        "0x1F221dd8b556FdD86769Bb0A990A10aD89954f88",
+        "0x8f8cf789DEda21446DF48ddFCC1Ac90fFb909F5a",
+        "0xdA55554dAA9B19619ccb3ae2A7a80e1C88f5d006"
+      ],
+      "runPolicy": [
+        "1000000000",
+        "20000000000",
+        "5000000000"
+      ],
+      "analyticsAvailable": true,
+      "analyticsThreshold": "3000000000",
+      "analyticsAcl": {
+        "auditor": true,
+        "employer": false,
+        "alice": false
+      }
+    },
+    "afterFinalize": {
+      "runState": 3,
+      "claimDeadline": "1800646985",
+      "claimedAlice": false,
+      "aliceNonce": "0"
+    },
+    "afterClaim": {
+      "runState": 3,
+      "openRunId": "1",
+      "claimed": {
+        "Alice": true,
+        "Bob": false,
+        "Charlie": false,
+        "David": false,
+        "Eve": false
+      },
+      "claimedCount": 1,
+      "aliceNonceBefore": "0",
+      "aliceNonceAfter": "1",
+      "aliceTokenHandleChanged": true,
+      "employerBalanceAfterWei": "17958445173758155",
+      "aliceTbnbAfterWei": "0"
     }
   },
   "handles": {
@@ -194,10 +430,25 @@
     "salaryBob": "0x0ac0a7b190887a1ced9d3ef1c9e1f10058dcd2e45b0000000000000000610500",
     "salaryCharlie": "0x28b957d0c97d4aec8983877039fc9b246b7b1e32560000000000000000610500",
     "salaryDavid": "0x85b3119dd3740d9793f536d1a05697ae475ade9b210000000000000000610500",
-    "salaryEve": "0x1a11750afcb46d7214312e5f518f955e9a11e571dd0000000000000000610500"
+    "salaryEve": "0x1a11750afcb46d7214312e5f518f955e9a11e571dd0000000000000000610500",
+    "aliceTokenBalanceBeforeClaim": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "runTotal": "0x0316b64a8ffc950702d24a4fa11d7fafe8118c5806ff00000000000000610600",
+    "runFunded": "0x4dc89e40ba61d9cbd409d5d1634e894b6d6c5f149dff00000000000000610500",
+    "sumCheck": "0x35014ab3b850226e40daed57c88ec3bfb7383ca684ff00000000000000610000",
+    "complianceMinWage": "0x02bec2258d4f5848cd84692cdbe7faffb55b2b8a00ff00000000000000610000",
+    "complianceBudget": "0x3414af405dc3a04c4cab1c8880256ea79d741ae8eaff00000000000000610000",
+    "complianceCap": "0x091679c7b8bc8237496a094081e8e89421861ec2d4ff00000000000000610000",
+    "complianceAll": "0x14a8b8f30765f7538b8daa2de8a21f79e49074db66ff00000000000000610000",
+    "analyticsAverage": "0xa5c9c6cffa1b812bfacd1b075f2f5fae0a6ce5b272ff00000000000000610600",
+    "analyticsAboveThreshold": "0xf101108cc3c968f9d034ab1934558bb953786d97e1ff00000000000000610500",
+    "analyticsRemainingBudget": "0xf9300e872b4fbed2d763803ceb7e5e94e4a7aecbe2ff00000000000000610600",
+    "claimableAliceBeforeClaim": "0xdf2757ced48c4a36c5a358981b201e4bf55ff604aa0000000000000000610500",
+    "paidAlice": "0xb4b5654165a459ef26abe58df9ae396e6627255a02ff00000000000000610600",
+    "claimableAliceAfterClaim": "0x7508249b04b477adf6483d9aceded11db4e4219296ff00000000000000610500",
+    "aliceTokenBalanceAfterClaim": "0xf50acf7a37ba11a48799fb92e29324de4c511e7217ff00000000000000610500"
   },
-  "spentWei": "631425200000000",
-  "status": "stopped",
+  "spentWei": "1058146900000000",
+  "status": "complete",
   "preflight": {
     "block": 150207764,
     "gasPriceWei": "100000000",
@@ -211,5 +462,271 @@
     "tokenDecimals": 6,
     "treasury": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF"
   },
-  "stopReason": "tx10 grantAuditor estimate 112423 > plan max gas 110152; stop before broadcast"
+  "resumeApproval": "SETUJU RESUME PHASE 3, 6 tx tersisa cap tetap 0,0016 tBNB",
+  "resumeApprovalAt": "24 Dec 2026 02:39 WIB",
+  "resumePreflight": {
+    "mode": "execute",
+    "chainId": 97,
+    "block": 150209369,
+    "gasPriceWei": "100000000",
+    "candidate": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+    "token": "0x03f858dAa54d72f3448051B221030757460F721f",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+    "alice": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+    "runtimeBytes": 17322,
+    "immutableMaskedBytecodeMatch": true,
+    "nonceLatest": 104,
+    "noncePending": 104,
+    "receiptsTx1_9": "9/9 success, state-matched",
+    "spentTx1_9Wei": "631425200000000",
+    "spentTx1_9Tbnb": "0.0006314252",
+    "employerBalanceWei": "18385166873758155",
+    "employerBalanceTbnb": "0.018385166873758155",
+    "checkpointExpectedBalanceWei": "10495166873758155",
+    "externalCreditSinceCheckpointWei": "7890000000000000",
+    "externalCreditSinceCheckpointTbnb": "0.00789",
+    "rosterSize": 5,
+    "policyCpay": [
+      1000,
+      20000,
+      5000
+    ],
+    "analyticsThresholdCpay": 3000,
+    "auditorBefore": "0x0000000000000000000000000000000000000000",
+    "operatorBefore": false,
+    "openRunId": "0",
+    "nextRunId": "1",
+    "salaryAcl": {
+      "Alice": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Bob": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Charlie": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "David": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Eve": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      }
+    },
+    "totalAclBefore": {
+      "auditor": false,
+      "employer": false,
+      "alice": false
+    },
+    "freshEstimates": {
+      "tx10": "112423",
+      "tx11": "46560",
+      "tx12": "74975"
+    },
+    "baselineEstimatesTx10_15": [
+      "112423",
+      "46560",
+      "74975",
+      "2616865",
+      "631935",
+      "788977"
+    ],
+    "gasLimitsTx10_15": [
+      "146150",
+      "60528",
+      "97468",
+      "3401925",
+      "821516",
+      "1025671"
+    ],
+    "maxCostsTx10_15Wei": [
+      "14615000000000",
+      "6052800000000",
+      "9746800000000",
+      "340192500000000",
+      "82151600000000",
+      "102567100000000"
+    ],
+    "projectedResumeMaxWei": "555325800000000",
+    "projectedTotalMaxWei": "1186751000000000",
+    "projectedTotalMaxTbnb": "0.001186751",
+    "reserveAfterMaxWei": "413249000000000",
+    "capWei": "1600000000000000",
+    "withinCap": true,
+    "operatorWindowSeconds": 900
+  },
+  "operatorUntil": 1798055771,
+  "operatorWindowSeconds": 900,
+  "continuationPreflight": {
+    "mode": "execute",
+    "chainId": 97,
+    "block": 150209543,
+    "gasPriceWei": "100000000",
+    "candidate": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+    "token": "0x03f858dAa54d72f3448051B221030757460F721f",
+    "employer": "0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF",
+    "auditor": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+    "alice": "0xb99A3A557719fb33cda66F42777174B6B60fd667",
+    "runtimeBytes": 17322,
+    "immutableMaskedBytecodeMatch": true,
+    "nextIndex": 12,
+    "nonceLatest": 106,
+    "noncePending": 106,
+    "receiptsCompleted": "11/11 success, state-matched",
+    "spentTx1_9Wei": "631425200000000",
+    "spentTx1_9Tbnb": "0.0006314252",
+    "employerBalanceWei": "18369409273758155",
+    "employerBalanceTbnb": "0.018369409273758155",
+    "checkpointExpectedBalanceWei": "18369409273758155",
+    "externalCreditSinceCheckpointWei": "7890000000000000",
+    "externalCreditSinceCheckpointTbnb": "0.00789",
+    "rosterSize": 5,
+    "policyCpay": [
+      1000,
+      20000,
+      5000
+    ],
+    "analyticsThresholdCpay": 3000,
+    "auditorBefore": "0x02e33f5fdafc2C1c5827ad8D8Afa5dB4Cb491E63",
+    "operatorBefore": true,
+    "openRunId": "0",
+    "nextRunId": "1",
+    "salaryAcl": {
+      "Alice": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Bob": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Charlie": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "David": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      },
+      "Eve": {
+        "own": true,
+        "employer": false,
+        "auditor": false,
+        "otherEmployee": false
+      }
+    },
+    "totalAclBefore": {
+      "auditor": true,
+      "employer": false,
+      "alice": false
+    },
+    "freshEstimates": {
+      "tx12": "74975"
+    },
+    "baselineEstimatesRemaining": [
+      "74975",
+      "2616865",
+      "631935",
+      "788977"
+    ],
+    "gasLimitsRemaining": [
+      "97468",
+      "3401925",
+      "821516",
+      "1025671"
+    ],
+    "maxCostsRemainingWei": [
+      "9746800000000",
+      "340192500000000",
+      "82151600000000",
+      "102567100000000"
+    ],
+    "projectedResumeMaxWei": "534658000000000",
+    "projectedTotalMaxWei": "1181840800000000",
+    "projectedTotalMaxTbnb": "0.0011818408",
+    "reserveAfterMaxWei": "418159200000000",
+    "capWei": "1600000000000000",
+    "withinCap": true,
+    "operatorWindowSeconds": 900
+  },
+  "publicDecrypt": {
+    "minWageOk": true,
+    "budgetOk": true,
+    "capOk": true,
+    "allOk": true,
+    "sumCheckMatches": true
+  },
+  "auditorDecrypt": {
+    "totalBaseUnits": "15000000000",
+    "totalCpay": "15000",
+    "averageBaseUnits": "3000000000",
+    "averageCpay": "3000",
+    "aboveThreshold": "2",
+    "remainingBudgetBaseUnits": "5000000000",
+    "remainingBudgetCpay": "5000",
+    "fundedProof": "sumCheck eq(total,funded)=true and S4 total=15000 cPAY => funded=15000 cPAY"
+  },
+  "aliceDecrypt": {
+    "salaryBaseUnits": "1000000000",
+    "salaryCpay": "1000",
+    "paidBaseUnits": "1000000000",
+    "paidCpay": "1000",
+    "paidProof": "paidOf zero handle before tx15, S3 paidOf=1000 cPAY after tx15"
+  },
+  "acl": {
+    "aliceOwnSalary": true,
+    "aliceBobSalary": false,
+    "bobOwnSalary": true,
+    "bobAliceSalary": false,
+    "employerAliceSalary": false,
+    "auditorAliceSalary": false,
+    "outsiderAliceSalary": false,
+    "auditorTotal": true,
+    "employerTotal": false,
+    "aliceTotal": false,
+    "outsiderTotal": false,
+    "auditorAnalytics": true,
+    "employerAnalytics": false,
+    "aliceAnalytics": false,
+    "outsiderAnalytics": false,
+    "publicSumCheck": true,
+    "publicComplianceAll": true
+  },
+  "totals": {
+    "transactionCount": 15,
+    "resumeTransactionCount": 6,
+    "signatureCount": 4,
+    "spentWei": "1058146900000000",
+    "spentTbnb": "0.0010581469",
+    "spendCapWei": "1600000000000000",
+    "withinCap": true,
+    "capHeadroomWei": "541853100000000",
+    "employerBalanceBeforeResumeWei": "18369409273758155",
+    "employerBalanceAfterWei": "17958445173758155",
+    "externalCreditSinceCheckpointWei": "7890000000000000"
+  }
 }
