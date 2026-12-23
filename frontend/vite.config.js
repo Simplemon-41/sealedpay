@@ -9,5 +9,5 @@ export default defineConfig({
   base: './',
   // Zama relayer SDK ships WASM + workers; keep it out of pre-bundling.
   optimizeDeps: { exclude: ['@zama-fhe/relayer-sdk'] },
-  build: { chunkSizeWarningLimit: 4000 },
+  build: { chunkSizeWarningLimit: 4000, manifest: true },
 })
