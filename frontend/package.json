@@ -29,7 +29,10 @@
     "test:vault-validation": "node scripts/test-vault-validation.mjs",
     "test:walletconnect": "node scripts/test-walletconnect-state.mjs",
     "test:artifacts": "node ../scripts/test-artifact-drift.mjs && node ../scripts/artifacts.mjs --check --no-build",
-    "test:frontend": "npm run test:vault-validation && npm run test:walletconnect && npm run test:artifacts"
+    "test:frontend": "npm run test:vault-validation && npm run test:walletconnect && npm run test:artifacts && npm run test:cutover",
+    "test:cutover": "node scripts/test-cutover.mjs",
+    "test:gas-checkpoint": "node scripts/test-phase3-resume-gas.mjs",
+    "qa:phase4": "node scripts/qa-phase4.mjs"
   },
   "type": "module",
   "version": "0.1.0",

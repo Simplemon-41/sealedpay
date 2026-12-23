@@ -6,9 +6,18 @@ end to end; this guide is the short operational version. Full design:
 [SECURITY_AUDIT](../SECURITY_AUDIT.md) · live proof:
 [E2E_LIVE](../E2E_LIVE.md).
 
-Two salary tokens, same vault code: **cPAY** (our ERC-7984 token, fixed
-supply 100M, demo faucet) and **cUSDCMock** (Zama's official wrapper).
-Both vaults support gasless sponsored claims.
+Two salary tokens: **cPAY** (our ERC-7984 token, fixed supply 100M, demo
+faucet) and **cUSDCMock** (Zama's official wrapper). Phase 4 defaults:
+Official Current cPAY vault `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`
+(confidential payroll, compliance and salary analytics; permanent role
+separation). Official Legacy cPAY `0x893b79b266988Dd05931738809e741Db13751E0f`
+is explicit-deep-link only (`?mode=live&vault=legacy-cpay`) for existing
+records and has no compliance/analytics/contract role separation. Official
+Legacy cUSDCMock `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` is unchanged.
+Historical Proof compliance/analytics vaults and the Example Only first-run
+vault are for inspection, never defaults/fallbacks. Switching vault clears
+decrypted/pending state and revalidates. Sponsored claims: employee signs,
+sponsor submits and pays tBNB gas.
 
 ## Employer
 
@@ -72,9 +81,11 @@ cannot be cancelled.
 
 1. The employer grants you with `grantAuditor(yourAddress)`.
 2. Decrypt `runTotal(runId)` / `runFunded(runId)` / `totalPayroll()` with
-   an EIP-712 permit. You verify the payroll total and that funding
-   matched it (the sum-check boolean is public, its KMS proof is verified
-   onchain at finalize).
+   an EIP-712 permit; on Official Current also salary analytics when roster
+   ≥ 5 (suppressed below 5). Legacy vaults have no analytics. You verify the
+   payroll total and that funding matched it (the sum-check boolean is
+   public, its KMS proof is verified onchain at finalize). Amounts obtained
+   this way are AUTHORIZED DECRYPTION, not public on BscScan.
 3. You cannot decrypt individual salaries, claimable amounts, or
    employee token balances — the relayer denies it at the ACL layer.
    Ask to be granted before the run completes; a late grant covers only

@@ -3,7 +3,7 @@ import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, s
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function EmployerPanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload, vaultClassification } = ctx
   return (
 <>
   <Card title="Roster — addresses public, amounts encrypted" icon={Users}>
@@ -69,7 +69,7 @@ export default function EmployerPanel({ ctx }) {
           {busy === 'auditor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Grant auditor (total only)
         </button>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Run total and analytics are independent-auditor-only — there is no public total proof option. The auditor cannot be the employer or an employee, and FHE ACL grants are irrevocable. This UI validates the choice now; candidate contract enforcement is local-only until migration. The sum-check boolean is the public proof.</p>
+      <p className="mt-3 text-xs text-slate-500">{vaultClassification?.capabilities?.analytics ? 'Run total and analytics are independent-auditor-only on this vault — there is no public total proof option. The contract permanently rejects employer/employee as auditor and current/former auditor as employee. FHE ACL grants are irrevocable. The sum-check and compliance booleans are the public proofs.' : 'This legacy vault has no compliance/analytics or contract role-separation enforcement. Run total is auditor-only by ACL, but the contract does not reject employer/employee as auditor — this UI check is defense-in-depth only. Use the Official Current cPAY vault for compliance, analytics and permanent role separation.'}</p>
     </Card>
     {mode === 'live' && tokenOpt.faucet && (
       <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>

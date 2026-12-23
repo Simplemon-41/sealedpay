@@ -1,4 +1,4 @@
-# SealedPay migration readiness — Phase 3 cPAY candidate E2E complete, cutover pending approval
+# SealedPay migration readiness — Phase 3 E2E complete, Phase 4 frontend cutover release
 
 Date: 24 Dec 2026. Status: **one cPAY candidate deployed and
 E2E-verified on BSC Testnet (chain 97) at
@@ -7,12 +7,15 @@ transactions succeeded for 0.0010581469 tBNB total against the 0.0016 cap:
 independent auditor granted, 900-second operator window, run 1 funded
 15,000 cPAY, public sum-check/compliance PASS, auditor analytics
 15000/3000/2/5000, Alice sponsored claim paid 1,000 cPAY, run 1 Active.
-The candidate is NOT yet the active frontend vault; no cutover has
-happened.** Full evidence: `PHASE3_CPAY_REPORT.md` and
-`phase3-cpay-state.json`. Frontend cutover, cUSDCMock migration,
-HackQuest edits, X posts, further claims/runs, operator renewal, and
-auditor rotation each require explicit owner approval; this document
-authorizes none of them.
+Phase 4 frontend release defaults Live cPAY to this Official Current vault;
+Official Legacy cPAY remains explicit-deep-link only and cUSDCMock Official
+Legacy is unchanged.** Full evidence: `PHASE3_CPAY_REPORT.md`,
+`phase3-cpay-state.json`, `PHASE4_PRE_CUTOVER_VERIFICATION.md`. Owner
+approved exactly one GitHub Pages cutover deployment for this release (plus
+one rollback only if production acceptance fails). cUSDCMock migration,
+HackQuest edits, X posts, further claims/runs, operator renewal, auditor
+rotation, signing, and any blockchain transaction remain outside that
+approval and require separate explicit owner approval.
 
 ## Candidate change
 
@@ -53,15 +56,15 @@ Evidence source: `frontend/src/verification.json`.
 - Analytics suppression below five: **VERIFIED LOCAL**.
 - WalletConnect real device: **PENDING owner verification**.
 
-## Address mapping (cPAY candidate deployed, not cut over)
+## Address mapping (Phase 4 cutover release)
 
-| Role | Current deployed | Candidate after approved migration |
+| Role | Before Phase 4 | Phase 4 release |
 | --- | --- | --- |
-| Active Live cPAY vault | `0x893b79b266988Dd05931738809e741Db13751E0f` | `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`, bound to existing cPAY `0x03f858dAa54d72f3448051B221030757460F721f`; Phase 3 E2E complete (15/15 tx, run 1 Active), frontend still points at the legacy vault pending separate cutover approval |
-| Active Live cUSDCMock vault | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | TBD, bound to existing cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78` |
-| Older-code example vault | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | Legacy proof only; do not relabel as candidate |
-| Dedicated compliance vault | `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e` | Legacy proof only unless owner separately orders replacement |
-| Dedicated analytics vault | `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2` | Legacy proof only unless owner separately orders replacement |
+| cPAY vault | `0x893b79b266988Dd05931738809e741Db13751E0f` | `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`, bound to existing cPAY `0x03f858dAa54d72f3448051B221030757460F721f`; Phase 3 E2E complete (15/15 tx, run 1 Active at verification); Phase 4 default Live cPAY, legacy explicit deep link only |
+| cUSDCMock vault | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` | unchanged Official Legacy, bound to existing cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78` |
+| Example Only vault | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` | Example Only; never default/fallback |
+| Historical Proof compliance vault | `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e` | Historical Proof only unless owner separately orders replacement |
+| Historical Proof analytics vault | `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2` | Historical Proof only unless owner separately orders replacement |
 
 No token redeployment is required for the vault role-separation candidate.
 Each candidate vault is bound immutably to one existing confidential token.
@@ -209,33 +212,41 @@ These are estimates, not spending authorization.
     the prior auditor's historical ACL remains documented as irrevocable.
 11. Update frontend config addresses and ABI additions in a separate commit;
     build and QA desktop/390/320 before Pages deploy.
-12. Update verification evidence from candidate local-only to deployed only
-    with real deployment tx/address evidence. HackQuest and X remain separate
-    owner-approved actions.
+12. Update verification evidence only with real deployment tx/address
+    evidence (done Phase 3/4). HackQuest and X remain separate
+    owner-approved actions; drafts stay DRAFT NOT PUBLISHED.
 
-## Frontend config and rollback
+## Frontend config and rollback (Phase 4)
 
-After approved deployment and verification only:
+Phase 4 release prepared locally and QA-gated before the single approved
+Pages deployment:
 
-- Change `PAYROLL_TOKENS[].vault` in `frontend/src/config.js` to candidate
-  addresses.
-- Add candidate rows to `PROOF_CONTRACTS`; keep old vaults labelled legacy.
-- Switch the frontend ABI from `LEGACY_PAYROLL_VAULT_ABI` to the candidate
-  artifact ABI (`artifacts/payroll-vault/candidate/PayrollVault.abi.json`)
-  only for the migrated vault; keep Legacy labelling for cUSDCMock.
-- Update `frontend/src/verification.json` deployed/candidate sections with
-  real commit, address, tx, and test evidence.
-- Build, QA, commit, then deploy GitHub Pages.
+- Default cPAY = Official Current `0xdC7B…Cea6`; legacy cPAY deep link
+  (`?mode=live&vault=legacy-cpay` or full address) stays legacy; cUSDCMock
+  Official Legacy address unchanged; Historical Proof / Example Only never
+  default or fallback.
+- ABI selected per vault version (legacy subset vs current additions);
+  switching vault clears decrypted/pending state and revalidates; no silent
+  fallback; legacy shows no analytics/compliance it does not have.
+- Verification Center separates VERIFIED ON-CHAIN, PUBLICLY VERIFIED,
+  AUTHORIZED DECRYPTION, VERIFIED LOCAL, PENDING WalletConnect, and
+  NOT AUDITED independent audit; historical Phase 3 evidence stays visible
+  after operator/claim expiry while live run status is read separately.
+- Rollback target: previous Pages baseline `gh-pages`
+  `0c495d7fc450169696da24cd25bdff4ee7dd330b`, bundle
+  `assets/index-CuJhGefR.js` (1,003,257 bytes, SHA-256
+  `9b39b88c5e76a0b3e931f2ab4126755fae06f78fcbbba713ebdd5211bc9a04a7`),
+  default legacy cPAY. Rollback is frontend-only, at most once, only if
+  production acceptance fails (wrong default, cUSDCMock changed, legacy
+  inaccessible, ABI incompatibility, main/proofs error, live bundle differs
+  from QA release, or frontend points at wrong contract). Contracts,
+  escrow, operator/auditor and claims are untouched by rollback.
 
-Rollback is frontend-only: revert the config/verification commit or redeploy
-the previous known-good `gh-pages` tree, then verify routes and old vault
-addresses. Old contracts and escrow remain untouched. A candidate contract
-cannot be un-deployed; if it fails verification, do not point the frontend to
-it and keep it labelled abandoned/test deployment.
+## Remaining blockers / separate approvals
 
-## Remaining blockers
-
-- Explicit owner approval for contract deployment and any tBNB refill/spend.
-- Real-device WalletConnect QR/deep-link approval test.
-- Independent external audit still required before mainnet.
-- HackQuest/X updates are separate owner-approved actions and were not done.
+- Real-device WalletConnect QR/deep-link approval test: PENDING.
+- Independent external audit: NOT AUDITED; required before mainnet.
+- HackQuest/X/video publication: drafts only, separate owner approval.
+- Any new run/claim/operator renewal/auditor change/contract deployment/
+  signing/spend: separate owner approval. Phase 4 approval covers only one
+  Pages cutover deployment plus one conditional rollback.

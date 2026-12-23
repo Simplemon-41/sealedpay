@@ -129,9 +129,12 @@ export default function CompanyPanel({ ctx }) {
         <Card title="Company vault — multi-employer" icon={Building2}>
           <p className="mb-3 text-sm text-slate-400">
             Every company runs its own PayrollVault instance; the employer address is immutable per vault.
-            Paste your company's vault to operate it here, or leave empty for the official Legacy vault
-            for the selected token. A custom vault is unverified until you confirm its address out-of-band:
-            readable configuration never proves a contract is safe.
+            Paste your company's vault to operate it here, or leave empty for the default
+            {tokenOpt.symbol === 'cPAY' ? ' Official Current cPAY vault' : ' Official Legacy cUSDCMock vault'}.
+            Legacy cPAY records stay reachable with the explicit deep link
+            {' '}<span className="font-mono">?mode=live&amp;vault=legacy-cpay</span> — switching vault clears
+            decrypted/pending state and revalidates. A custom vault is unverified until you confirm
+            its address out-of-band: readable configuration never proves a contract is safe.
           </p>
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <input className={inputCls} placeholder="0x your company PayrollVault (optional)"
@@ -141,12 +144,12 @@ export default function CompanyPanel({ ctx }) {
               saveCustomVault(customVault)
               say('ok', customVault.trim()
                 ? `Unverified custom vault set to ${short(customVault.trim())}. Validation is running; transactions stay blocked until it passes.`
-                : `Back to the official Legacy ${tokenOpt.symbol} vault ${short(tokenOpt.vault)}.`)
+                : `Back to the default ${tokenOpt.label} ${short(tokenOpt.vault)}.`)
             }}>Save vault</button>
           </div>
           <p className="mt-2 font-mono text-xs text-slate-500">
             Active vault: {short(vaultAddr)} · token {symbol} ·{' '}
-            {vaultClassification?.kind === 'official' ? 'Official Legacy' : 'Unverified custom'} ·{' '}
+            {vaultClassification?.label ?? 'Unverified custom'} ·{' '}
             validation {vaultValidation?.status ?? 'idle'}
           </p>
         </Card>

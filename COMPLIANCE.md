@@ -36,13 +36,16 @@ only; the total stays auditor-only.
   decrypt the run total).
 - Evidence: `compliance-state.json`, `frontend/scripts/e2e-compliance.mjs`,
   https://sealedpay.cmd.page/compliance/ (verify the booleans live, no wallet).
-- Tests: 6 compliance + 4 analytics cases in the 73/73 deployed-version
-  Foundry suite; the local-only role-separation candidate is 93/93.
+- Tests: 6 compliance + 4 analytics cases; current Official Current suite is
+  93/93 (Historical Proof analytics era 73/73). Phase 3 on Official Current
+  cPAY vault `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`: compliance 4/4
+  PUBLICLY VERIFIED, analytics AUTHORIZED DECRYPTION by auditor only.
 - Evidence labels: run state/policy/handles/ACL **VERIFIED ON-CHAIN**;
   compliance PASS values **RECORDED** until re-verified live; analytics
   values **RECORDED**; suppression below 5 **VERIFIED LOCAL**.
-- This vault is a dedicated compliance vault, not the active Live cPAY
-  vault the employer page opens.
+- This 22 Dec vault is Historical Proof. The employer page defaults to the
+  Official Current cPAY vault in the Phase 4 release; legacy cPAY records
+  remain available by explicit deep link and have no compliance/analytics.
 
 ## Verifier caveats (read before trusting a PASS)
 

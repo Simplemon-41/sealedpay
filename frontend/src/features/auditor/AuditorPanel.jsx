@@ -3,7 +3,7 @@ import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, s
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function AuditorPanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload, vaultClassification } = ctx
   return (
 <>
   <Card title="Auditor — total only, never individual salaries" icon={SearchCheck}>
@@ -30,9 +30,12 @@ export default function AuditorPanel({ ctx }) {
         {busy === 'total' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />}
         Decrypt total{mode === 'live' ? ' (EIP-712 permit)' : ''}
       </button>
+      {mode === 'live' && (vaultClassification?.capabilities?.analytics
+        ? <p className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-xs text-emerald-100">Salary analytics are available on this vault for roster ≥ 5: average, count above threshold and remaining budget are auditor-only authorized decryption, never public. Suppression below 5 is VERIFIED LOCAL.</p>
+        : <p className="rounded-xl border border-amber-800/60 bg-amber-950/30 p-3 text-xs text-amber-100">Salary analytics are not available on this legacy vault and are not shown as if they were. Analytics run only on the Official Current cPAY vault (and the Historical Proof analytics vault).</p>)}
       <p className="text-xs text-slate-500">
         Auditor on record: <span className="font-mono">{mode === 'demo' ? short(demo.auditor) : live ? short(live.auditor) : '…'}</span>.
-        The ACL grants this address the total/funded/match handles only — salary handles are never allowed to it (covered by contract tests).
+        The ACL grants this address total/analytics handles only where the vault supports them — individual salary handles are never allowed to it (covered by contract tests and Phase 3 ACL reads).
       </p>
     </div>
   </Card>

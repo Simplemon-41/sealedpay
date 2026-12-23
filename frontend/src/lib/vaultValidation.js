@@ -42,8 +42,12 @@ export function requiredRoleForAction(action) {
 }
 
 /**
- * Classify a vault against the official deployed (legacy) vault list.
- * officialVaults: [{ vault, token, symbol }]
+ * Classify a vault against the explicit vault registry.
+ * officialVaults: [{ vault, token, symbol, classification?, label?,
+ * description?, version?, abiVersion?, capabilities? }]
+ * Only official-current / official-legacy count as official. Historical
+ * Proof and Example Only vaults are recognised explicitly but are never
+ * transaction defaults and never silently substituted.
  */
 export function classifyVault({ vaultAddress, tokenAddress, officialVaults = [] } = {}) {
   if (!vaultAddress || (typeof vaultAddress === 'string' && vaultAddress.trim() === '')) {
@@ -51,11 +55,18 @@ export function classifyVault({ vaultAddress, tokenAddress, officialVaults = [] 
   }
   if (!isVaultAddress(vaultAddress)) return { kind: 'invalid', official: false }
   const match = officialVaults.find((o) => norm(o.vault) === norm(vaultAddress))
-  if (!match) return { kind: 'custom', official: false }
+  if (!match) return { kind: 'custom', official: false, capabilities: null }
+  const kind = match.classification ?? 'official'
   return {
-    kind: 'official',
-    official: true,
+    kind,
+    official: kind === 'official' || kind === 'official-current' || kind === 'official-legacy',
     symbol: match.symbol,
+    label: match.label ?? null,
+    description: match.description ?? null,
+    version: match.version ?? null,
+    abiVersion: match.abiVersion ?? null,
+    capabilities: match.capabilities ?? null,
+    registryId: match.id ?? null,
     tokenMatchesOfficial: !tokenAddress || norm(match.token) === norm(tokenAddress),
   }
 }

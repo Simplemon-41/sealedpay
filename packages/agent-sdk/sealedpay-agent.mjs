@@ -66,14 +66,14 @@ async function main() {
     case 'deploy-vault': {
       const account = agentAccount()
       const wc = walletClient(account)
-      // Candidate role-separation bytecode (eddf61e). This is NOT the legacy
-      // bytecode of the active SealedPay vaults; label it in output.
+      // Current role-separation bytecode (eddf61e, deployed Official Current
+      // cPAY vault). This creates a NEW custom instance; label it in output.
       const hash = await wc.deployContract({
         abi: CANDIDATE_VAULT_ABI, bytecode: CANDIDATE_VAULT_BYTECODE, args: [CONTRACTS.cpay],
       })
       const receipt = await publicClient.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new Error(`Deploy reverted: ${hash}`)
-      return out({ ok: true, vault: receipt.contractAddress, employer: account.address, version: 'candidate role-separation', artifact: VAULT_ARTIFACTS.candidate,
+      return out({ ok: true, vault: receipt.contractAddress, employer: account.address, version: 'current eddf61e (new custom instance; not Official Current vault)', artifact: VAULT_ARTIFACTS.candidate,
         token: CONTRACTS.cpay, tx: hash,
         next: `node sealedpay-agent.mjs create-run --vault ${receipt.contractAddress} --employees 0xEmployee:1.5` })
     }
@@ -189,11 +189,11 @@ async function main() {
     default:
       console.error(`SealedPay agent CLI (BSC testnet, chain 97)
 Commands:
-  info                                   network, contracts, reference vault (read-only)
+  info                                   network, contracts, Official Current vault (read-only)
   faucet-status [0xAddress]              next eligible 10 cPAY faucet claim
-  run-total [--vault 0x..] [--run N]     encrypted run snapshot (read-only)
+  run-total [--vault 0x..] [--run N]     encrypted run snapshot (read-only; default Official Current)
   faucet-claim                           claim 10 cPAY (SEALEDPAY_PRIVATE_KEY, needs tBNB)
-  deploy-vault                           deploy CANDIDATE role-separation PayrollVault(cPAY), you become employer
+  deploy-vault                           deploy NEW custom PayrollVault(cPAY) from current eddf61e bytecode, you become employer
   create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5 [--auditor 0x..]
                                          duplicate employee addresses are rejected;
                                          vault token-operator grant defaults to 1 hour;

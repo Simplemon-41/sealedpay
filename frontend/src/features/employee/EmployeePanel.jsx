@@ -3,7 +3,7 @@ import { Card, EncryptedAmount as Cipher, btnPrimary, btnGhost, inputCls, fmt, s
 import { AMOUNT_SYMBOL, CHAIN } from '../../config.js'
 
 export default function EmployeePanel({ ctx }) {
-  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload } = ctx
+  const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload, vaultClassification } = ctx
   return (
 <>
   <Card title="Your pay — only you can decrypt it" icon={UserCheck}>
@@ -41,6 +41,7 @@ export default function EmployeePanel({ ctx }) {
       </>
     ) : (
       <div className="space-y-3 text-sm text-slate-400">
+        {vaultClassification?.kind === 'official-legacy' && <p className="rounded-xl border border-amber-800/60 bg-amber-950/30 p-3 text-xs text-amber-100">You are viewing a Legacy deployment. Existing payroll records remain available in this vault; new confidential payroll, compliance and analytics run on the Official Current cPAY vault.</p>}
         <p>
           Connect the wallet that is on the roster, then decrypt your own salary:
           you sign an EIP-712 permit, the Zama KMS checks the ACL, and only your

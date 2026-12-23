@@ -196,7 +196,8 @@ verifier must also check the run state is Active or Completed; and
 threshold 0 is literal, not "disabled" — a partial policy with 0
 budget/cap fails for positive amounts while 0 minimum wage passes
 vacuously, so all three thresholds must be set meaningfully. The live
-compliance run is on a dedicated vault, not the active Live vault.
+22 Dec compliance run is on the Historical Proof compliance vault; the same
+capability is live on the Official Current cPAY vault (Phase 3).
 Live on BSC testnet 22 Dec 2026: vault
 `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e`, policy 2,000/10,000/4,000
 cPAY, run #1 compliance PASS on all rules, run Active; verify at
@@ -296,12 +297,14 @@ Full report: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Headlines:
   faucet exhaustion, operator window, single-admin roles, cancel/refund
   paths, salary-update consistency, payout-vs-escrow cap.
 
-Test suite: **73/73 Foundry tests for the deployed version** and
-**87/87 for the local-only Phase 2 role-separation candidate**, including
+Test suite: **93/93 Foundry tests for the current Official Current cPAY
+contract** (`eddf61e`, deployed Phase 3 E2E 15/15; Historical Proof analytics
+era 73/73), including
 adversarial cases (double claim, forged finalize, replay, underfunding
 refund, ACL violations, wrong-signer/expired/replayed claim signatures,
 employer/employee/auditor role conflicts, cancellation scope, and historical
-ACL). The candidate is not deployed proof. Single source:
+ACL). Deployment/receipts/ACL/run are VERIFIED ON-CHAIN; salary/total/
+analytics values are AUTHORIZED DECRYPTION, not public on BscScan. Single source:
 `frontend/src/verification.json`. This is an internal review, not an external
 audit.
 
@@ -324,8 +327,11 @@ audit.
 | --- | --- |
 | SealedPay cPAY (ConfidentialPayrollToken) | `0x03f858dAa54d72f3448051B221030757460F721f` |
 | PayrollToken (PAY) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
-| PayrollVault (cPAY, gasless) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
-| PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
+| PayrollVault (cPAY, Official Current) | `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6` |
+| PayrollVault (cPAY, Official Legacy) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
+| PayrollVault (cUSDCMock, Official Legacy) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
+| PayrollVault (Historical Proof compliance) | `0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e` |
+| PayrollVault (Historical Proof analytics) | `0x2bc3ab4055eadb99c9b7716158594f1abe68ced2` |
 | PayrollVault (cUSDCMock, first live run) | `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea` |
 | cUSDCMock (Zama official wrapper) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | UsdtMock (USDT) | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |

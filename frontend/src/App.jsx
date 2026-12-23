@@ -7,7 +7,7 @@ import {
   Scale, Landmark, Info, RotateCcw, Atom, Send, Building2, BookOpen, Bot,
 } from 'lucide-react'
 import { useConnection, useWalletClient } from 'wagmi'
-import { PAYROLL_TOKENS, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
+import { PAYROLL_TOKENS, VAULT_REGISTRY, vaultRegistryEntry, CHAIN, AMOUNT_SYMBOL, AMOUNT_DECIMALS, RUN_STATES } from './config.js'
 import WalletButton from './components/WalletButton.jsx'
 import Hero from './components/Hero.jsx'
 import { LandingTop, LandingBottom, FaucetGuide, RoadmapSection, SiteFooter } from './components/Landing.jsx'
@@ -23,6 +23,7 @@ import TopMenu from './components/TopMenu.jsx'
 import { siteRoot, menuUrl } from './lib/sitePath.js'
 import { hasInjectedWallet, readVault, writeVault, readToken, writeToken, validateLiveVault } from './lib/chain.js'
 import { classifyVault, vaultContextKey } from './lib/vaultValidation.js'
+import { resolveInitialVaultSelection } from './lib/vaultSelection.js'
 import { encryptAmount, userDecryptHandle, publicDecryptWithProof } from './lib/decryption.js'
 import { Card, EncryptedAmount as Cipher, btn, btnPrimary, btnGhost, inputCls, fmt, short } from './components/ui.jsx'
 import EmployerPanel from './features/employer/EmployerPanel.jsx'
@@ -72,18 +73,22 @@ export default function App() {
   const [revealed, setRevealed] = useState({}) // key -> amount
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState(null) // {kind, text, href?}
-  const [tokenId, setTokenId] = useState('cpay')
+  // Vault selection: explicit deep link > saved explicit selection > default
+  // Official Current cPAY (see lib/vaultSelection.js; legacy deep links stay
+  // legacy and invalid/custom values are never silently replaced).
+  const initialSelection = resolveInitialVaultSelection({
+    search: typeof location !== 'undefined' ? location.search : '',
+    storedCustomVault: typeof localStorage !== 'undefined' ? (localStorage.getItem('cpay-custom-vault') ?? '') : '',
+  })
+  const [tokenId, setTokenId] = useState(initialSelection.tokenId)
   const tokenOpt = PAYROLL_TOKENS.find((t) => t.id === tokenId) ?? PAYROLL_TOKENS[0]
-  const [customVault, setCustomVaultState] = useState(() =>
-    typeof localStorage !== 'undefined' ? (localStorage.getItem('cpay-custom-vault') ?? '') : '')
-  // Empty custom vault = official vault for the selected token. A non-empty
-  // invalid/custom value is NEVER silently replaced by the official/example
-  // vault: validation blocks and the banner explains why.
+  const [customVault, setCustomVaultState] = useState(initialSelection.customVault)
   const vaultAddr = customVault.trim() ? customVault.trim() : tokenOpt.vault
   const vaultClassification = classifyVault({
     vaultAddress: vaultAddr, tokenAddress: tokenOpt.token,
-    officialVaults: PAYROLL_TOKENS.map((t) => ({ vault: t.vault, token: t.token, symbol: t.symbol })),
+    officialVaults: VAULT_REGISTRY,
   })
+  const vaultInfo = vaultRegistryEntry(vaultAddr)
   const symbol = mode === 'demo' ? AMOUNT_SYMBOL : tokenOpt.symbol
   const { address: connectedAddress, chainId: connectedChainId, isConnected } = useConnection()
   const { data: wagmiWalletClient } = useWalletClient({ chainId: CHAIN.id })
@@ -152,7 +157,7 @@ export default function App() {
     validateLiveVault({
       action: 'read', account: connectedAddress, chainId: CHAIN.id,
       vaultAddress: vaultAddr, tokenAddress: tokenOpt.token,
-      officialVaults: PAYROLL_TOKENS.map((t) => ({ vault: t.vault, token: t.token, symbol: t.symbol })),
+      officialVaults: VAULT_REGISTRY,
     }).then((result) => {
       if (!cancelled) setVaultValidation({ status: 'verified', result, error: null })
     }).catch((error) => {
@@ -191,7 +196,7 @@ export default function App() {
       const validation = await validateLiveVault({
         action, account: w.address, chainId: connectedChainId,
         vaultAddress: vaultAddr, tokenAddress: tokenOpt.token,
-        officialVaults: PAYROLL_TOKENS.map((t) => ({ vault: t.vault, token: t.token, symbol: t.symbol })),
+        officialVaults: VAULT_REGISTRY,
       })
       setVaultValidation({ status: 'verified', result: validation, error: null })
       return { wallet: w, validation }
@@ -209,7 +214,7 @@ export default function App() {
       if (isAddress(candidate) && /^0x0{40}$/i.test(candidate))
         throw new Error('Employee address cannot be the zero address.')
       if (isAddress(candidate) && currentAuditor && candidate.toLowerCase() === currentAuditor.toLowerCase())
-        throw new Error('The current auditor cannot become an employee. Use a fresh address; auditor ACL grants are irrevocable. Candidate contract enforcement is local-only until migration, so this UI check is defense-in-depth.')
+        throw new Error('The current auditor cannot become an employee. Use a fresh address; auditor ACL grants are irrevocable. On the Official Current vault the contract enforces this permanently; on legacy vaults this UI check is defense-in-depth only.')
       if (mode === 'demo') {
         if (!isAddress(forms.newAddr)) throw new Error('Enter a valid 0x address (demo roster is local only).')
         if (demo.roster.some((e) => e.address.toLowerCase() === forms.newAddr.trim().toLowerCase()))
@@ -287,7 +292,7 @@ export default function App() {
         ? demo.roster.map((e) => e.address)
         : (live?.roster ?? [])
       if (rosterAddresses.some((a) => a.toLowerCase() === candidate.toLowerCase()))
-        throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address. Candidate contract enforcement is local-only until migration, so this UI check is defense-in-depth.')
+        throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address. On the Official Current vault the contract enforces this permanently; on legacy vaults this UI check is defense-in-depth only.')
       if (mode === 'demo') {
         if (connectedAddress && candidate.toLowerCase() === connectedAddress.toLowerCase())
           throw new Error('The employer cannot become auditor. Choose an independent address.')
@@ -300,7 +305,7 @@ export default function App() {
         if (validation.roster.some((a) => a.toLowerCase() === candidate.toLowerCase()))
           throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address.')
         const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [candidate], vaultAddr, validation)
-        say('ok', 'Independent auditor granted totals/analytics-only decryption onchain. ACL grants are irrevocable; candidate role-separation enforcement is local-only until contract migration.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
+        say('ok', 'Independent auditor granted totals/analytics-only decryption onchain. ACL grants are irrevocable; permanent role separation is enforced by the Official Current vault contract (legacy vaults do not enforce it).', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
     finalizeRun: () => run('finalize', async () => {
@@ -493,7 +498,7 @@ export default function App() {
   // Wrong chain: every live transaction button locks (panels disable on
   // busy) with the banner in WalletButton explaining why. Demo stays usable.
   const wrongChain = isConnected && connectedChainId !== CHAIN.id
-  const ctx = { mode, demo, roster, forms, setF, actions, busy: busy || (mode === 'live' && (wrongChain || vaultValidation.status !== 'verified') ? 'vault-unvalidated' : ''), wrongChain, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, customVault, setCustomVault, vaultClassification, vaultValidation, retryVaultValidation: () => setValidationNonce((n) => n + 1), gaslessPayload, say, run }
+  const ctx = { mode, demo, roster, forms, setF, actions, busy: busy || (mode === 'live' && (wrongChain || vaultValidation.status !== 'verified') ? 'vault-unvalidated' : ''), wrongChain, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, vaultAddr, customVault, setCustomVault, vaultClassification, vaultInfo, vaultValidation, retryVaultValidation: () => setValidationNonce((n) => n + 1), gaslessPayload, say, run }
 
   // Standalone pages: each menu is its own page/UI at /sealedpay/<menu>/,
   // separate from the main payroll UI. Same top-right menu navigates.
@@ -585,29 +590,16 @@ export default function App() {
           </span>
         </nav>
         <Hero controls={<>
-            <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1 backdrop-blur" role="tablist" aria-label="Mode">
-              <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'text-slate-300'}`}>
-                <FlaskConical className="h-4 w-4" /> Demo — no wallet
-              </button>
-              <a href={`${menuUrl('employer')}?mode=live`} className={`${btn} text-slate-300 hover:text-white`}>
-                <Radio className="h-4 w-4" /> Live · BSC testnet
-              </a>
-            </div>
-            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-              {mode === 'live' && (
-                <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <span className="font-bold tracking-wider uppercase">Salary token</span>
-                  <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1" role="tablist" aria-label="Salary token">
-                    {PAYROLL_TOKENS.map((t) => (
-                      <button role="tab" aria-selected={tokenId === t.id} key={t.id} onClick={() => { setTokenId(t.id); setLive(null) }}
-                        className={`${btn} ${tokenId === t.id ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>
-                        {t.symbol}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <a href={menuUrl('playground')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-emerald-500 px-6 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400">
+              <FlaskConical className="h-5 w-5" /> Try Interactive Demo
+            </a>
+            <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-emerald-400/50 px-6 font-extrabold text-emerald-200 transition hover:bg-emerald-400/10">
+              <Radio className="h-5 w-5" /> Launch Testnet App
+            </a>
+            <a href={menuUrl('proofs')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-cyan-400/40 px-6 font-extrabold text-cyan-200 transition hover:bg-cyan-400/10">
+              <BadgeCheck className="h-5 w-5" /> Verify Onchain Proof
+            </a>
+            <span className="text-xs text-slate-400">Demo needs no wallet. Testnet app uses the Official Current cPAY vault by default; legacy records stay reachable by explicit deep link.</span>
         </>} />
         <LandingTop />
 

@@ -2,7 +2,17 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-Contract tests: **73/73 deployed version** and **93/93 local-only role-separation candidate** (`forge test` in `contracts/`; single source: [frontend/src/verification.json](frontend/src/verification.json)). The candidate is not deployed and is not deployed proof. CI workflow ready to enable:
+Contract tests: **93/93 current Official Current cPAY vault** (`eddf61e`,
+deployed on BSC testnet at `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`,
+Phase 3 E2E 15/15) and **73/73 Historical Proof analytics era** (`61a795b`)
+(`forge test` in `contracts/`; single source:
+[frontend/src/verification.json](frontend/src/verification.json)).
+Phase 4 frontend release: Live cPAY defaults to the Official Current vault;
+Official Legacy cPAY `0x893b79b266988Dd05931738809e741Db13751E0f` remains
+available only by explicit legacy deep link for existing records, and
+Official Legacy cUSDCMock `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` is
+unchanged. Dedicated compliance/analytics vaults are Historical Proof; the
+first-run vault is Example Only. CI workflow ready to enable:
 copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
 (the automation token lacks GitHub's `workflow` scope, so this one file needs a
 manual add — after that, GitHub Actions is the single source for the count).
@@ -36,9 +46,13 @@ Privacy Playground: https://sealedpay.cmd.page/playground/
   up to 6 hours, so if the QR is rejected for domain reasons, retry later
   or use a browser-extension / in-app wallet meanwhile.)
 - **Code**: https://github.com/Simplemon-41/sealedpay
-- **PayrollVault (BSC testnet, chain 97)**:
+- **Official Current PayrollVault (cPAY, BSC testnet, chain 97)**:
+  `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`
+  ([explorer](https://testnet.bscscan.com/address/0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6))
+  — confidential payroll, compliance and salary analytics; Phase 3 proof in
+  [PHASE3_CPAY_REPORT.md](PHASE3_CPAY_REPORT.md).
+- **Example Only PayrollVault (first live run, historical)**:
   `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea`
-  ([explorer](https://testnet.bscscan.com/address/0x61486F5C6B6e2ff65e55e251E15957C3caA47aea))
 - **cPAY + gasless vaults + swap** (16 Dec 2026): see
   [cPAY, gasless claims, and swap](#cpay-gasless-claims-and-swap-16-dec-2026) below.
 
@@ -113,8 +127,9 @@ decryptable even if the run is later Rejected/Cancelled/Expired — always
 also check `runState` is Active or Completed. Thresholds are literal:
 0 does not disable a rule (a partial policy with 0 budget/cap fails for
 any positive total/salary; 0 minimum wage passes vacuously), so set all
-three. This compliance run is on a dedicated vault, not the active Live
-cPAY vault.
+three. This 22 Dec compliance run is on the Historical Proof compliance
+vault; the same compliance capability is live on the Official Current cPAY
+vault (Phase 3, 4/4 publicly verified booleans).
 
 ## Confidential Salary Analytics + Privacy Transparency (22 Dec 2026)
 
@@ -146,7 +161,7 @@ grants onchain — nobody, including us, holds a plaintext copy to leak.
 
 A second salary token and three capabilities were added after the first
 live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
-73/73 deployed-version Foundry tests) and then deployed to BSC testnet:
+73/73 Historical Proof-era Foundry tests) and then deployed to BSC testnet:
 
 - **cPAY** (`ConfidentialPayrollToken`) — our own full ERC-7984 token:
   encrypted balances/total supply, time-bounded operators, transfers cap
@@ -190,8 +205,9 @@ live run, audited internally first ([SECURITY_AUDIT.md](SECURITY_AUDIT.md),
 | --- | --- |
 | cPAY — SealedPay cPAY (fixed supply 100M) | `0x03f858dAa54d72f3448051B221030757460F721f` |
 | PAY (public ERC-20) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
-| PayrollVault (cPAY, gasless) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
-| PayrollVault (cUSDCMock, gasless) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
+| PayrollVault (cPAY, Official Current, gasless sponsored claim) | `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6` |
+| PayrollVault (cPAY, Official Legacy, existing records only) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
+| PayrollVault (cUSDCMock, Official Legacy, gasless sponsored claim) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 | USDT mock | `0x7EaaCD8F2B8fF692a8B0cCD96D72dE438F87dA39` |
 | SimpleSwap | `0xc0E90EC0625226ae6e4453d4Ed65DAa4F77fAAc5` |
 
@@ -325,11 +341,13 @@ Auditor ACL grants cannot be revoked for handles already granted: rotating
 the auditor withholds future handles only, a previous auditor keeps the
 historical totals they were granted. Role separation is policy, not code —
 in the **deployed** vault, `grantAuditor` does not reject the employer or
-an employee as auditor. The Phase 2 candidate contract rejects both, rejects
-current/former auditors as employees, and does not grant a replacement
-auditor the cancelled run's total/analytics; it is **93/93 VERIFIED LOCAL,
-local-only until migration**. The frontend now validates auditor choice as
-defense-in-depth, but that does not make candidate enforcement live.
+an employee as auditor **in legacy vaults**. The Official Current cPAY
+contract (`eddf61e`, deployed Phase 3) rejects both, rejects current/former
+auditors as employees permanently, and does not grant a replacement auditor
+the cancelled/rejected run's total/analytics; it is **93/93 VERIFIED LOCAL**
+and **VERIFIED ON-CHAIN** for deployment/receipts/ACL/run (Phase 3 15/15).
+Legacy vaults do not enforce this in-contract; frontend validation there is
+defense-in-depth only.
 
 ## Threat model
 
@@ -398,8 +416,8 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 73/73 deployed-version Foundry tests and 93/93
-  local-only candidate tests incl. adversarial cases
+- **Mainnet readiness**: 93/93 current-contract Foundry tests incl. adversarial cases
+  (73/73 Historical Proof analytics era)
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext salary
   amount path (only unwrap/faucet amounts are public by design), official
@@ -425,21 +443,24 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 93/93 candidate PASS (73/73 deployed version)
+cd contracts && forge test   # 93/93 current PASS (73/73 Historical Proof analytics era)
 forge coverage --exclude-tests --report summary  # PayrollVault 99.06/97.25/88.14/100
 forge snapshot --check                          # .gas-snapshot regression tripwire (local mock gas, not BSC gas)
-node ../scripts/artifacts.mjs --check           # legacy/candidate ABI+bytecode drift check
+node ../scripts/artifacts.mjs --check           # legacy/current ABI+bytecode drift check
 node ../scripts/test-artifact-drift.mjs         # 5/5 incl. tamper/missing negative controls
 node ../frontend/scripts/test-vault-validation.mjs  # 16/16 mock vault validation, no signing
 ```
 
-Artifact versions are explicit: analytics-era Legacy ABI/bytecode (commit
-`61a795b`, 73/73, live only on the dedicated analytics vault; active Live
-vaults are older eras cPAY `f818576` / cUSDCMock `6da84d9`) vs candidate role-separation ABI/bytecode (source
-`eddf61e`, 93/93 local-only) under `artifacts/payroll-vault/` with SHA-256
-manifest. The frontend transacts with the Legacy ABI subset; the agent SDK
-deploys only the labelled candidate bytecode. Live vault identity is shown
-on every payroll surface: official Legacy vs **Unverified custom vault**,
+Artifact versions are explicit: analytics-era Historical Proof ABI/bytecode
+(commit `61a795b`, 73/73, live only on the Historical Proof analytics vault;
+Official Legacy vaults are older eras cPAY `f818576` / cUSDCMock `6da84d9`)
+vs current role-separation ABI/bytecode (source `eddf61e`, 93/93, deployed
+as Official Current cPAY vault; `artifacts/candidate/` path retained from
+Phase 3) under `artifacts/payroll-vault/` with SHA-256 manifest. Frontend
+and SDK select ABI by vault version; SDK `deploy-vault` creates a new custom
+instance from current bytecode and labels it as such. Live vault identity is
+shown on every payroll surface: Official Current vs Official Legacy vs
+Historical Proof vs Example Only vs **Unverified custom vault**,
 with chain/code/token-binding/employer/role validation before any
 transaction preparation and no example-vault fallback.
 
@@ -534,8 +555,8 @@ were promised for later publication; no specific URLs were shared live.
 ## Status
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
-- [x] Contracts + 73/73 deployed-version tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
-- [x] Phase 2 role-separation candidate + Phase 2.5 hardening: 93/93 local tests, PayrollVault coverage 99.06/97.25/88.14/100, gas snapshot, artifact drift check, custom-vault validation (candidate not deployed; migration pending owner approval)
+- [x] Contracts deployed BSC testnet; current suite 93/93, Historical Proof analytics era 73/73
+- [x] Phase 2 role-separation + Phase 2.5 hardening + Phase 3 deployment/E2E: Official Current cPAY vault `0xdC7B…Cea6`, 93/93 tests, PayrollVault coverage 99.06/97.25/88.14/100, gas snapshot, artifact drift check, custom-vault validation, 15/15 testnet transactions; Phase 4 frontend defaults Live cPAY to Official Current, legacy by explicit deep link
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes
@@ -556,4 +577,4 @@ hold at least 0.002 BNB on BSC mainnet (anti-bot check; the balance never
 moves) plus a captcha. If you have no mainnet BNB, a third-party alternative
 is https://faucet.zalalena.com/bsc (0.0005 tBNB per hour, no mainnet balance
 required) — that one is not run by BNB Chain. Employee salary claims are
-gasless (employer sponsors), so employees need no tBNB at all.
+sponsored (employer/relayer pays tBNB gas), so the claiming employee needs no tBNB for that claim. Gas is never zero for everyone: whoever submits a transaction pays it.

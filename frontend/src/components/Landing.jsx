@@ -8,7 +8,7 @@ import {
 import Logo from './Logo.jsx'
 import { menuUrl, siteRoot } from '../lib/sitePath.js'
 import PlaygroundPanel from '../features/playground/PlaygroundPanel.jsx'
-import { DEPLOYED_TESTS } from '../lib/verification.js'
+import { CURRENT_TESTS } from '../lib/verification.js'
 
 function Reveal({ children, delay = 0, className = '' }) {
   const reduce = useReducedMotion()
@@ -35,10 +35,10 @@ function SectionHead({ eyebrow, title, sub }) {
 
 const FEATURES = [
   [Lock, 'Encrypted salaries, end to end', 'Every salary is a Zama FHE ciphertext. The contract sums and verifies payroll it cannot read — no plaintext amount ever touches the chain.'],
-  [Fuel, 'Gasless claims', 'Employees claim with exactly zero tBNB. They sign offchain; the employer sponsors the gas. Proven live on BSC testnet.'],
+  [Fuel, 'Sponsored employee claims', 'In the Phase 3 test payroll Alice paid 0 tBNB gas: she signed offchain and the employer sponsored the claim transaction. Gas is always paid by whoever submits a transaction.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
-  [Scale, 'Confidential Payroll with Verifiable Compliance', 'Prove every salary meets minimum wage, the total fits the declared budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Live on testnet.'],
-  [SearchCheck, 'Confidential salary analytics', 'Average, count above threshold and remaining budget computed on ciphertexts — auditor-only, suppressed for groups under 5 so small teams cannot be re-identified.'],
+  [Scale, 'Confidential Payroll with Verifiable Compliance', 'Prove every salary meets minimum wage, the total fits the declared budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Verified 4/4 on the Official Current cPAY vault.'],
+  [SearchCheck, 'Confidential salary analytics', 'Average, count above threshold and remaining budget computed on ciphertexts on the Official Current cPAY vault — auditor-only, suppressed for groups under 5 so small teams cannot be re-identified.'],
   [Atom, 'Built with lattice-based FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
@@ -54,8 +54,8 @@ export function LandingTop() {
     <>
       <section aria-label="Features" className="mt-14">
         <SectionHead eyebrow="Why SealedPay"
-          title="Salaries encrypted, totals auditable"
-          sub="Onchain payroll today leaks every salary to coworkers and competitors. This one keeps amounts encrypted while staying fully verifiable." />
+          title="Private Salaries. Verifiable Payroll."
+          sub="Confidential payroll on BNB Chain with encrypted salaries, verifiable budget checks, and selective disclosure for auditors." />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([Icon, title, desc], i) => (
             <Reveal key={title} delay={(i % 3) * 0.08}>
@@ -109,9 +109,9 @@ export function LandingTop() {
         </Reveal>
         <Reveal className="mt-8 text-center">
           <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
-            Launch BSC Testnet <ArrowDown className="h-5 w-5" />
+            Launch Testnet App <ArrowDown className="h-5 w-5" />
           </a>
-          <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode runs on BSC testnet — no real funds.</p>
+          <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode defaults to the Official Current cPAY vault on BSC testnet — no real funds. Legacy cPAY records remain available by explicit deep link.</p>
         </Reveal>
       </section>
     </>
@@ -205,7 +205,7 @@ const ALLOC = [
 
 const FAQS = [
   ['Can anyone see my salary?', 'No. Salaries, claimable balances and token balances are FHE ciphertexts. Only you can decrypt your own pay; the auditor can decrypt the run total only, and that boundary is enforced by the FHE ACL — we verified live that an auditor decrypting an individual salary is denied.'],
-  ['Do employees need BNB for gas?', 'No. Employees sign a claim authorization offchain and the employer sponsors the tBNB gas (meta-transaction). We proved it live: an employee with exactly 0 tBNB claimed 100 cPAY.'],
+  ['Do employees need BNB for gas?', 'Not for a sponsored claim: the employee signs a claim authorization offchain and the employer submits claimFor and pays the tBNB gas. In the Phase 3 test payroll Alice paid 0 tBNB gas and received an authorized-decryption-proven 1,000 cPAY. A self-submitted claim still costs the submitter gas.'],
   ['What is cPAY?', 'Our ERC-7984 confidential salary token with a fixed supply of 100,000,000, minted once at genesis — there is no mint function after that. It is the token employees receive, never the gas token; gas is always tBNB. Testnet tokens have no monetary value and no return is promised.'],
   ['How do I cash out to BNB or USDT?', 'Unwrap cPAY 1:1 to public PAY, then swap on the built-in pool to tBNB or USDT, or transfer PAY to an exchange deposit address. The unwrapped amount becomes public; your remaining cPAY balance stays encrypted.'],
   ['Is it post-quantum?', 'The confidentiality layer uses post-quantum-family cryptography: Zama TFHE is lattice-based, from the post-quantum family, so recorded salary ciphertexts do not fall to Shor\'s algorithm. Approvals can be signed with ML-DSA. Wallet keys and BSC consensus are still ECDSA — we state that boundary plainly instead of claiming the whole chain is post-quantum.'],
@@ -278,7 +278,7 @@ export function LandingBottom() {
           sub="Internal self-audit (not an independent external audit): findings proven with a failing test first, then fixed and locked with regression tests. An external audit is still required before mainnet." />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[
-            [ShieldCheck, `${DEPLOYED_TESTS.label} deployed-version tests passing`, 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, budget mismatch, underfunding refunds, frozen rosters, compliance pass/fail per rule, analytics minimum-group suppression.'],
+            [ShieldCheck, `${CURRENT_TESTS.label} current contract tests passing`, 'Adversarial cases included: double claim, ACL violations, forged finalize proofs, replay, budget mismatch, underfunding refunds, frozen rosters, compliance pass/fail per rule, analytics minimum-group suppression.'],
             [KeyRound, 'ACL is the confidentiality', 'Not Solidity private — FHE access control decides who can decrypt. Individual salaries are never made publicly decryptable.'],
             [Eye, 'Honest boundaries', 'Addresses and timing are public metadata; amounts never are. Unwrapped swap amounts become public — stated plainly, in the UI.'],
           ].map(([Icon, title, desc], i) => (

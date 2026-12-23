@@ -45,7 +45,7 @@ Everything below is live on BSC testnet and checkable without trusting us
 
 - Permanent example run: Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock, Completed,
   every transaction on BscScan.
-- Gasless `claimFor` proven with an employee holding exactly 0 tBNB.
+- Sponsored `claimFor` proven with Alice holding exactly 0 tBNB in Phase 3; employer paid the gas (employee-paid gas 0 tBNB*, not zero gas for everyone).
 - Confidential Payroll Compliance: minimum-wage, budget and per-employee-cap
   rules proven on ciphertexts — four public pass/fail booleans, no salary or
   total revealed. Budget verification included: the total is proven within
@@ -55,7 +55,7 @@ Everything below is live on BSC testnet and checkable without trusting us
   only, suppressed for groups under 5 employees.
 - Privacy Transparency Panel: one page showing exactly what each role can
   and cannot decrypt, with live onchain checks.
-- 73/73 Foundry tests for the deployed version and 87/87 for the local-only Phase 2 auditor/employee role-separation candidate, run locally (candidate is not deployed proof; CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active).
+- 93/93 Foundry tests for the current Official Current cPAY contract and Phase 3 testnet E2E 15/15 (Historical Proof analytics era 73/73; CI workflow file ready in docs/ci-tests.yml, not yet enabled — automation token lacks GitHub workflow scope; CI is not claimed active). WalletConnect real-device PENDING; independent audit NOT AUDITED yet.
 - Internally tested. Independent audit pending — required before mainnet.
 
 ## 5. What companies get

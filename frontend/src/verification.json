@@ -5,7 +5,7 @@
     "driftNegativeControl": "node scripts/test-artifact-drift.mjs (5/5, tamper + missing must fail)",
     "legacyAbiEntries": 88,
     "manifest": "artifacts/payroll-vault/manifest.json",
-    "sdkBytecode": "candidate artifacts/candidate/PayrollVault.bytecode.txt; stale pre-analytics SDK bytecode removed"
+    "sdkBytecode": "candidate/current artifacts/candidate/PayrollVault.bytecode.txt (deployed Official Current cPAY vault; SDK deploy-vault creates a new custom instance)"
   },
   "candidateVersion": {
     "commit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
@@ -18,9 +18,9 @@
       "lines": "99.06% (316/319)",
       "note": "Coverage runs with optimizer disabled by Foundry; remaining gaps include optimizer-duplicated revert/modifier blocks that execute in tests but mis-attribute.",
       "statements": "97.25% (353/363)",
-      "targets": "lines >=95, statements >=95, branches >=80, functions >=90 — all met"
+      "targets": "lines >=95, statements >=95, branches >=80, functions >=90 \u2014 all met"
     },
-    "evidence": "VERIFIED LOCAL",
+    "evidence": "VERIFIED ON-CHAIN deployment/receipts/ACL/run + VERIFIED LOCAL 93/93 + AUTHORIZED DECRYPTION test values + PUBLICLY VERIFIED sum-check/compliance",
     "gasSnapshot": {
       "check": "forge snapshot --check passed 2026-12-24",
       "entries": 93,
@@ -28,21 +28,153 @@
       "note": "Local TestFhevm mock gas is a regression tripwire only; it is not BSC coprocessor gas.",
       "toolchain": "forge 1.9.0, solc 0.8.27, cancun, optimizer 800 runs"
     },
-    "status": "LOCAL-ONLY — not deployed; auditor separation pending deployment",
-    "testNote": "Candidate contract source is eddf61e. Phase 2.5 added 6 coverage tests (test files only, contract source unchanged), taking the local suite 87/87 to 93/93.",
+    "phase3": {
+      "authorizedDecryption": "total 15,000 / average 3,000 / above threshold 2 / remaining 5,000 / Alice salary+paid 1,000 cPAY (test payroll, not public on BscScan)",
+      "claimDeadline": 1800646985,
+      "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
+      "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
+      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
+      "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
+      "employees": 5,
+      "finalizationTx": "0xb19dae1fe8459cbb5481309d762f681e02caef141d344fc382c0dc5a99aa5381",
+      "fundingTx": "0x66c306980892e7ccc24d037cb6a92f64be12565db0f494b29bad4450da07dcd2",
+      "operatorUntil": 1798055771,
+      "runId": 1,
+      "sumCheck": "PASS \u2014 PUBLICLY VERIFIED",
+      "transactions": "15/15 success"
+    },
+    "status": "DEPLOYED as Official Current cPAY vault (formerly Phase 3 candidate); Phase 4 frontend release defaults Live cPAY to this vault",
+    "testNote": "Contract source eddf61e. 93/93 VERIFIED LOCAL; deployment, receipts, ACL and run state VERIFIED ON-CHAIN in Phase 3. Authorized-decryption amounts are test-payroll values, not public chain data.",
     "testedAt": "2026-12-24",
     "tests": {
       "label": "93/93",
       "passed": 93,
       "total": 93
-    }
+    },
+    "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6"
   },
   "chainId": 97,
+  "currentVersion": {
+    "commit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+    "contractVersion": "PayrollVault permanent auditor/employee/employer role separation",
+    "coverage": {
+      "branches": "88.14% (52/59)",
+      "command": "forge coverage --exclude-tests --report summary",
+      "contract": "src/PayrollVault.sol",
+      "functions": "100.00% (48/48)",
+      "lines": "99.06% (316/319)",
+      "note": "Coverage runs with optimizer disabled by Foundry; remaining gaps include optimizer-duplicated revert/modifier blocks that execute in tests but mis-attribute.",
+      "statements": "97.25% (353/363)",
+      "targets": "lines >=95, statements >=95, branches >=80, functions >=90 \u2014 all met"
+    },
+    "evidence": "VERIFIED ON-CHAIN deployment/receipts/ACL/run + VERIFIED LOCAL 93/93 + AUTHORIZED DECRYPTION test values + PUBLICLY VERIFIED sum-check/compliance",
+    "gasSnapshot": {
+      "check": "forge snapshot --check passed 2026-12-24",
+      "entries": 93,
+      "file": "contracts/.gas-snapshot",
+      "note": "Local TestFhevm mock gas is a regression tripwire only; it is not BSC coprocessor gas.",
+      "toolchain": "forge 1.9.0, solc 0.8.27, cancun, optimizer 800 runs"
+    },
+    "phase3": {
+      "authorizedDecryption": "total 15,000 / average 3,000 / above threshold 2 / remaining 5,000 / Alice salary+paid 1,000 cPAY (test payroll, not public on BscScan)",
+      "claimDeadline": 1800646985,
+      "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
+      "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
+      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
+      "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
+      "employees": 5,
+      "finalizationTx": "0xb19dae1fe8459cbb5481309d762f681e02caef141d344fc382c0dc5a99aa5381",
+      "fundingTx": "0x66c306980892e7ccc24d037cb6a92f64be12565db0f494b29bad4450da07dcd2",
+      "operatorUntil": 1798055771,
+      "runId": 1,
+      "sumCheck": "PASS \u2014 PUBLICLY VERIFIED",
+      "transactions": "15/15 success"
+    },
+    "status": "DEPLOYED \u2014 Official Current cPAY vault 0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6 (Phase 3 E2E 15/15); Phase 4 frontend release defaults Live cPAY to this vault; legacy cPAY remains explicit deep link only",
+    "testNote": "Contract source eddf61e. 93/93 VERIFIED LOCAL; deployment, receipts, ACL and run state VERIFIED ON-CHAIN in Phase 3. Authorized-decryption amounts are test-payroll values, not public chain data.",
+    "testedAt": "2026-12-24",
+    "tests": {
+      "label": "93/93",
+      "passed": 93,
+      "total": 93
+    },
+    "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6"
+  },
   "deployedVersion": {
+    "commit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+    "contractVersion": "PayrollVault permanent auditor/employee/employer role separation",
+    "coverage": {
+      "branches": "88.14% (52/59)",
+      "command": "forge coverage --exclude-tests --report summary",
+      "contract": "src/PayrollVault.sol",
+      "functions": "100.00% (48/48)",
+      "lines": "99.06% (316/319)",
+      "note": "Coverage runs with optimizer disabled by Foundry; remaining gaps include optimizer-duplicated revert/modifier blocks that execute in tests but mis-attribute.",
+      "statements": "97.25% (353/363)",
+      "targets": "lines >=95, statements >=95, branches >=80, functions >=90 \u2014 all met"
+    },
+    "evidence": "VERIFIED ON-CHAIN deployment/receipts/ACL/run + VERIFIED LOCAL 93/93 + AUTHORIZED DECRYPTION test values + PUBLICLY VERIFIED sum-check/compliance",
+    "gasSnapshot": {
+      "check": "forge snapshot --check passed 2026-12-24",
+      "entries": 93,
+      "file": "contracts/.gas-snapshot",
+      "note": "Local TestFhevm mock gas is a regression tripwire only; it is not BSC coprocessor gas.",
+      "toolchain": "forge 1.9.0, solc 0.8.27, cancun, optimizer 800 runs"
+    },
+    "phase3": {
+      "authorizedDecryption": "total 15,000 / average 3,000 / above threshold 2 / remaining 5,000 / Alice salary+paid 1,000 cPAY (test payroll, not public on BscScan)",
+      "claimDeadline": 1800646985,
+      "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
+      "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
+      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
+      "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
+      "employees": 5,
+      "finalizationTx": "0xb19dae1fe8459cbb5481309d762f681e02caef141d344fc382c0dc5a99aa5381",
+      "fundingTx": "0x66c306980892e7ccc24d037cb6a92f64be12565db0f494b29bad4450da07dcd2",
+      "operatorUntil": 1798055771,
+      "runId": 1,
+      "sumCheck": "PASS \u2014 PUBLICLY VERIFIED",
+      "transactions": "15/15 success"
+    },
+    "status": "DEPLOYED \u2014 Official Current cPAY vault 0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6 (Phase 3 E2E 15/15); Phase 4 frontend release defaults Live cPAY to this vault; legacy cPAY remains explicit deep link only",
+    "testNote": "Contract source eddf61e. 93/93 VERIFIED LOCAL; deployment, receipts, ACL and run state VERIFIED ON-CHAIN in Phase 3. Authorized-decryption amounts are test-payroll values, not public chain data.",
+    "testedAt": "2026-12-24",
+    "tests": {
+      "label": "93/93",
+      "passed": 93,
+      "total": 93
+    },
+    "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6"
+  },
+  "evidence": {
+    "aliceSalaryAndAuditorTotalAnalytics": "AUTHORIZED DECRYPTION (test payroll values; not public on BscScan)",
+    "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
+    "auditorSeparation": "VERIFIED ON-CHAIN on Official Current cPAY vault; not enforced on legacy vaults",
+    "ci": "Not active \u2014 workflow file ready in docs/ci-tests.yml, not enabled; no CI claim. Note: .github/workflows/pages.yml deploys Pages on push to main touching frontend/**, so Phase 4 release is local-commit only until cutover approval.",
+    "contractTests93": "93/93 VERIFIED LOCAL",
+    "currentDeploymentReceiptsAclRun": "VERIFIED ON-CHAIN",
+    "frontendCutover": "LOCAL RELEASE CANDIDATE \u2014 public Pages still serves previous bundle until owner approves one Pages deploy",
+    "independentAudit": "NOT AUDITED \u2014 internal self-audit only; external audit required before mainnet",
+    "legacyAnalyticsTests73": "73/73 VERIFIED LOCAL (Historical Proof 61a795b)",
+    "sumCheckAndCompliance": "PUBLICLY VERIFIED (booleans only)",
+    "walletConnectRealDevice": "PENDING owner verification"
+  },
+  "frontendTests": {
+    "artifactDrift": "5/5",
+    "cutover": "see frontend/scripts/test-cutover.mjs",
+    "gasCheckpoint": "8/8",
+    "note": "Mock/simulated/local tests only; Phase 4 cutover itself signs nothing and sends no blockchain transaction. WalletConnect real-device QR/deep-link remains PENDING owner verification.",
+    "vaultValidationMock": "16/16",
+    "walletConnectState": "12/12"
+  },
+  "legacyAnalyticsVersion": {
     "commit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
-    "contractVersion": "PayrollVault analytics-era Legacy (61a795b) — live on dedicated analytics vault 0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
+    "contractVersion": "PayrollVault analytics-era Legacy (61a795b) \u2014 live only on Historical Proof analytics vault 0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
     "evidence": "VERIFIED LOCAL",
-    "status": "LEGACY analytics era; active Live vaults run older Legacy code (see activeVaultCodeEras)",
+    "status": "Historical Proof analytics vault 0x2bc3ab4055eadb99c9b7716158594f1abe68ced2 only; not the default payroll vault",
     "testedAt": "2026-12-23",
     "tests": {
       "label": "73/73",
@@ -50,55 +182,42 @@
       "total": 73
     }
   },
-  "evidence": {
-    "analyticsAndComplianceState": "VERIFIED ON-CHAIN for run state, policy, handles, and ACL views",
-    "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
-    "analyticsValues": "RECORDED",
-    "auditorSeparation": "PENDING deployment (candidate local-only)",
-    "candidateContractTests": "93/93 VERIFIED LOCAL (local-only candidate, not deployed proof)",
-    "ci": "Not active — workflow file ready in docs/ci-tests.yml, not enabled; no CI claim",
-    "compliancePassValues": "RECORDED",
-    "deployedContractTests": "73/73 VERIFIED LOCAL (analytics-era Legacy 61a795b; active Live vaults are older code eras)",
-    "frontendLoads": "Phase 2.5 exact production bundle: 30/30 loads (10 routes x desktop/390/320), overflow 0, broken images 0, unexpected console 0, 2026-12-24. VM browser RPC fetch is proxy-blocked, so Live banner correctly showed Validation blocked + recovery; vault configuration itself verified read-only via cast (chain 97, employer/token/code eras). Live bundle identity rechecked after Pages redeploy.",
-    "independentAudit": "Not audited",
-    "walletConnectRealDevice": "PENDING owner verification"
-  },
-  "frontendTests": {
-    "artifactDrift": "5/5",
-    "note": "Mock/simulated only; no signing. WalletConnect real-device QR/deep-link remains PENDING owner verification.",
-    "vaultValidationMock": "16/16",
-    "walletConnectState": "12/12"
-  },
   "network": "BSC Testnet",
-  "schemaVersion": 2,
-  "activeVaultCodeEras": {
-    "cPAY": {
-      "vault": "0x893b79b266988Dd05931738809e741Db13751E0f",
-      "codeCommit": "f818576",
-      "runtimeBytes": 13444,
-      "note": "audit-fixed, pre-compliance/analytics, no role separation"
-    },
-    "cUSDCMock": {
-      "vault": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
-      "codeCommit": "6da84d9",
-      "runtimeBytes": 13018,
-      "note": "pre-audit-fix, pre-compliance/analytics, no role separation"
-    },
-    "compliance": {
-      "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e",
-      "codeCommit": "de346f0",
-      "runtimeBytes": 15282
-    },
-    "analytics": {
-      "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
-      "codeCommit": "61a795b",
-      "runtimeBytes": 16914
-    },
-    "example": {
-      "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea",
+  "schemaVersion": 3,
+  "vaultRegistry": {
+    "exampleOnly": {
       "codeCommit": "pre-6da84d9",
-      "runtimeBytes": 11304
+      "runtimeBytes": 11304,
+      "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea"
     },
-    "verifiedBy": "eth_getCode runtime size + immutable-masked match against forge builds, 2026-12-24"
+    "historicalAnalytics": {
+      "codeCommit": "61a795b",
+      "runtimeBytes": 16914,
+      "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2"
+    },
+    "historicalCompliance": {
+      "codeCommit": "de346f0",
+      "runtimeBytes": 15282,
+      "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e"
+    },
+    "officialCurrentCpay": {
+      "capabilities": "compliance + analytics + permanent role separation",
+      "codeCommit": "eddf61e",
+      "runtimeBytes": 17322,
+      "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6"
+    },
+    "officialLegacyCpay": {
+      "codeCommit": "f818576",
+      "note": "explicit legacy deep link ?mode=live&vault=legacy-cpay; existing records remain available",
+      "runtimeBytes": 13444,
+      "vault": "0x893b79b266988Dd05931738809e741Db13751E0f"
+    },
+    "officialLegacyCusdcMock": {
+      "codeCommit": "6da84d9",
+      "note": "address unchanged; some features only in current cPAY vault",
+      "runtimeBytes": 13018,
+      "vault": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA"
+    },
+    "verifiedBy": "Phase 3 deployment/receipt/ACL evidence + eth_getCode masked match; Phase 4 final read-only recheck recorded in PHASE4_PRE_CUTOVER_VERIFICATION.md"
   }
 }

@@ -1,9 +1,11 @@
-# SealedPay — confidential payroll on BNB Chain, sealed by Zama FHE
+# SealedPay — Private Salaries. Verifiable Payroll.
 
-> Salaries are encrypted onchain (euint64 ciphertexts). The contract
+> Confidential payroll on BNB Chain with encrypted salaries, verifiable
+> budget checks, and selective disclosure for auditors. The contract
 > sum-checks ciphertexts it cannot read; each employee decrypts only their
-> own pay; an auditor decrypts only the run total. Live on BSC testnet
-> (chain 97). Built for the Zama track of the BNB Privacy Hackathon.
+> own pay; an independent auditor decrypts only total/analytics. BSC testnet
+> (chain 97), Zama track of the BNB Privacy Hackathon. Independent external
+> audit: NOT AUDITED yet. WalletConnect real-device: PENDING.
 
 Machine-readable manifest: https://sealedpay.cmd.page/api/agent.json
 (same file at /.well-known/agent.json)
@@ -18,7 +20,7 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
 3. Clone the repo, `cd packages/agent-sdk && npm install`.
 4. `node sealedpay-agent.mjs info` — read-only, no key needed.
 5. Set SEALEDPAY_PRIVATE_KEY to your own testnet wallet key (never commit it),
-   then `faucet-claim` (10 cPAY / 24h), `deploy-vault` (candidate role-separation bytecode; you become employer),
+   then `faucet-claim` (10 cPAY / 24h), `deploy-vault` (new custom instance from current eddf61e bytecode; you become employer),
    `create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5`.
 6. Employees `claim --vault 0x.. --run N`; auditors `auditor-total --vault 0x..`.
 7. MCP hosts: run packages/agent-sdk/mcp-server.mjs (stdio) for read-only
@@ -31,24 +33,41 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
   Faucet: claimDemo() = 10 cPAY/address/24h; lastFaucetClaimAt(address) view (+86400 = next eligible).
   Encrypted balances: balanceOf reverts by design; use
   confidentialBalanceOf(address) handle + Zama EIP-712 decryption permit.
-- Official Legacy PayrollVault(cPAY) (code era f818576, pre-compliance/analytics): 0x893b79b266988Dd05931738809e741Db13751E0f
+- Official Current PayrollVault(cPAY) (eddf61e, compliance + analytics +
+  permanent role separation, 93/93, Phase 3 E2E 15/15):
+  0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6
+  Confidential payroll, compliance and salary analytics. Sum-check +
+  compliance 4/4 PUBLICLY VERIFIED; total/analytics/Alice salary are
+  AUTHORIZED DECRYPTION test values, not public on BscScan. Sponsored Alice
+  claim: employee gas paid 0 tBNB, employer paid gas.
   (only its employer can create runs; agents deploy their own vault)
+- Official Legacy PayrollVault(cPAY) (f818576, pre-compliance/analytics):
+  0x893b79b266988Dd05931738809e741Db13751E0f
+  Legacy deployment. Existing payroll records remain available in this vault
+  via explicit deep link ?mode=live&vault=legacy-cpay; not the default.
 - Public PAY token (unwrap target, ERC-20, 6 decimals):
   0x420c0D7ca289A1f85af50241e3e75Cc200FAC672
-- Official Legacy PayrollVault(cUSDCMock) (code era 6da84d9, pre-compliance/analytics): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
+- Official Legacy PayrollVault(cUSDCMock) (6da84d9, pre-compliance/analytics): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
   token 0xbD875FBC6048461f703691793049Da082CeF9e78
+  Legacy cUSDCMock deployment. Some features are available only in the
+  current cPAY vault. Address unchanged.
+- Historical Proof analytics 61a795b: 0x2bc3ab4055eadb99c9b7716158594f1abe68ced2
+- Historical Proof compliance de346f0: 0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e
+- Example Only: 0x61486F5C6B6e2ff65e55e251E15957C3caA47aea (never a default/fallback)
 
 ## Artifact versions + vault validation
 
-Legacy deployed ABI/bytecode vs candidate local-only role-separation
-ABI/bytecode (source eddf61e, 93/93, coverage lines 99.06% / statements
-97.25% / branches 88.14% / functions 100%) live in
+Legacy ABI/bytecode vs current deployed ABI/bytecode (artifacts/candidate/
+path retained from Phase 3; source eddf61e, 93/93 VERIFIED LOCAL, coverage
+lines 99.06% / statements 97.25% / branches 88.14% / functions 100%) live in
 artifacts/payroll-vault/ with a SHA-256 manifest; drift check:
-`node scripts/artifacts.mjs --check`. Frontend/SDK validate chain 97,
-contract code, token binding, and caller role before transaction
-preparation. Custom vaults are Unverified — a readable interface does not
-prove safety — and empty config never falls back to an example vault.
-Claim/auditor-total require an explicit --vault.
+`node scripts/artifacts.mjs --check`. Frontend/SDK select ABI by vault
+version and validate chain 97, contract code, token binding, and caller role
+before transaction preparation. Switching vault clears decrypted/pending
+state and revalidates. Custom vaults are Unverified — a readable interface
+does not prove safety — Historical Proof/Example Only are labelled, and
+empty config never falls back to an example vault. Claim/auditor-total
+require an explicit --vault.
 
 ## Payroll lifecycle
 
@@ -70,5 +89,5 @@ Decrypt: EIP-712 UserDecryptRequestVerification permit; KMS enforces ACL.
 
 Testnet only; cPAY has no market price and no promised return. Roster
 addresses, timing and claim events are public; salary amounts never appear in
-plaintext onchain. Gas is always tBNB. Faucet caps agent payrolls at
+plaintext onchain. Gas is always tBNB paid by the transaction submitter (sponsored claim: sponsor). Faucet caps agent payrolls at
 10 cPAY/day/address. Never send mainnet funds to these contracts.

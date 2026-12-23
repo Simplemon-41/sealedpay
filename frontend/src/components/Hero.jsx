@@ -1,25 +1,7 @@
-import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Atom, BadgeCheck, EyeOff, Fingerprint, Lock, Radio, ShieldCheck } from 'lucide-react'
 import Logo from './Logo.jsx'
-import { DEPLOYED_TESTS } from '../lib/verification.js'
-
-function Counter({ to, suffix = '', decimals = 0 }) {
-  const reduce = useReducedMotion()
-  const [v, setV] = useState(reduce ? to : 0)
-  useEffect(() => {
-    if (reduce) { setV(to); return }
-    let raf; const t0 = performance.now()
-    const tick = (t) => {
-      const p = Math.min(1, (t - t0) / 1400)
-      setV(to * (1 - Math.pow(1 - p, 3)))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [to, reduce])
-  return <>{v.toFixed(decimals)}{suffix}</>
-}
+import { PHASE3_PROOF } from '../config.js'
 
 const fade = (reduce, delay = 0) => ({
   initial: reduce ? false : { opacity: 0, y: 18 },
@@ -61,20 +43,22 @@ export default function Hero({ controls }) {
           <motion.h1 {...fade(reduce, 0.08)}
             className="mt-5 text-[2.65rem] leading-[0.98] font-extrabold tracking-tight text-white sm:text-6xl">
             Sealed<span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Pay</span><span className="text-emerald-400">.</span><br />
-            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Private salaries. Verifiable payroll.</span>
+            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Private Salaries. Verifiable Payroll.</span>
           </motion.h1>
 
           <motion.p {...fade(reduce, 0.16)} className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Confidential payroll on BNB Chain, sealed by FHE. Salaries are encrypted with Zama FHE. The contract adds and
+            Confidential payroll on BNB Chain with encrypted salaries, verifiable
+            budget checks, and selective disclosure for auditors. The contract adds and
             compares ciphertexts it cannot read — each employee decrypts only
-            their own pay, an auditor only the total.
+            their own pay, an independent auditor only the total and analytics.
           </motion.p>
 
-          <motion.dl {...fade(reduce, 0.24)} className="mt-6 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
+          <motion.dl {...fade(reduce, 0.24)} className="mt-6 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {[
-              [<Counter key="a" to={DEPLOYED_TESTS.passed} suffix={`/${DEPLOYED_TESTS.total}`} />, 'deployed-version tests passing'],
-              [<Counter key="b" to={100} suffix="M" />, 'cPAY fixed supply'],
-              [<Counter key="c" to={0} />, 'tBNB needed to claim'],
+              ['93/93', 'contract tests'],
+              ['15/15', 'testnet transactions'],
+              ['4/4', 'compliance checks'],
+              ['0 tBNB*', 'employee gas paid'],
             ].map(([num, label]) => (
               <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3 backdrop-blur transition hover:border-emerald-400/40 hover:bg-white/[0.07]">
                 <dt className="sr-only">{label}</dt>
@@ -83,6 +67,7 @@ export default function Hero({ controls }) {
               </div>
             ))}
           </motion.dl>
+          <p className="mt-2 max-w-xl text-[11px] leading-relaxed text-slate-500">{PHASE3_PROOF.employeeGasFootnote} Independent external audit: not audited yet.</p>
         </div>
 
         <motion.div {...fade(reduce, 0.2)} className="relative min-w-0" aria-label="Encrypted salary preview">
@@ -93,14 +78,14 @@ export default function Hero({ controls }) {
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
                   <Lock className="h-4.5 w-4.5" />
                 </span>
-                Payroll run #1
+                Phase 3 verified test run #1
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
                 <span className="relative flex h-2 w-2">
                   {!reduce && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                 </span>
-                Active
+                Active at Phase 3 verification
               </span>
             </div>
 
@@ -130,8 +115,8 @@ export default function Hero({ controls }) {
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
               Salary amounts stay encrypted onchain. Only the employee can reveal
-              their own salary; the auditor sees the run total and nothing else.
-              Addresses and timing are public.
+              their own salary; the independent auditor sees the total/analytics only.
+              Addresses and timing are public. Current run status is read live on /proofs/.
             </p>
           </div>
         </motion.div>

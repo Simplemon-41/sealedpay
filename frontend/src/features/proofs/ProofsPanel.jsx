@@ -1,8 +1,15 @@
+import { useEffect, useState } from 'react'
 import { BadgeCheck, ExternalLink, FileCheck2 } from 'lucide-react'
 import { Card, short } from '../../components/ui.jsx'
-import { CHAIN, COMPLIANCE, EXAMPLE_RUN, PAYROLL_TOKENS, PROOF_CONTRACTS, PROOF_TXS } from '../../config.js'
+import {
+  CHAIN, COMPLIANCE, EXAMPLE_RUN, LEGACY_CPAY_VAULT, OFFICIAL_CURRENT_CPAY_VAULT,
+  OFFICIAL_LEGACY_CUSDC_VAULT, PAYROLL_TOKENS, PHASE3_PROOF, PROOF_CONTRACTS, PROOF_TXS,
+  VAULT_REGISTRY,
+} from '../../config.js'
+import { readVault } from '../../lib/chain.js'
 import { menuUrl } from '../../lib/sitePath.js'
 import { VERIFICATION } from '../../lib/verification.js'
+import { liveRunStatusLabel, phase3HistoricalEvidence } from '../../lib/proofStatus.js'
 
 const txLink = (hash) => `${CHAIN.explorer}/tx/${hash}`
 const addrLink = (addr) => `${CHAIN.explorer}/address/${addr}`
@@ -18,101 +25,163 @@ function Row({ label, value, href, mono = true }) {
   )
 }
 
-// /proofs — everything a judge needs to verify SealedPay without trusting
-// this page: contracts, deploy txs, the permanent example payroll run,
-// sum-check, claims, auditor ACL evidence, and test results.
+function LinkButton({ label, href, external = true }) {
+  return (
+    <a href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-700/60 bg-emerald-950/50 px-3.5 py-2 text-sm font-extrabold text-emerald-200 hover:bg-emerald-900/60">
+      {label}{external && <ExternalLink className="h-3.5 w-3.5" />}
+    </a>
+  )
+}
+
+// /proofs — Verification Center. No wallet required. Historical Phase 3
+// evidence is separated from current network status (live read below), and
+// authorized-decryption amounts are never presented as public BscScan data.
 export default function ProofsPanel() {
+  const [liveStatus, setLiveStatus] = useState(null)
+  const historical = phase3HistoricalEvidence(Math.floor(Date.now() / 1000), PHASE3_PROOF)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const [state, openRunId, nextRunId, roster, auditor, aliceClaimed] = await Promise.all([
+          readVault('runState', [BigInt(PHASE3_PROOF.runId)], PHASE3_PROOF.vault),
+          readVault('openRunId', [], PHASE3_PROOF.vault),
+          readVault('nextRunId', [], PHASE3_PROOF.vault),
+          readVault('roster', [], PHASE3_PROOF.vault),
+          readVault('auditor', [], PHASE3_PROOF.vault),
+          readVault('claimedInRun', [BigInt(PHASE3_PROOF.runId), PHASE3_PROOF.alice], PHASE3_PROOF.vault),
+        ])
+        if (!cancelled) {
+          setLiveStatus({
+            rpcOk: true, stateIndex: Number(state),
+            detail: `openRunId ${openRunId} · nextRunId ${nextRunId} · roster ${roster.length} · auditor ${short(auditor)} · Alice claimed ${String(aliceClaimed)}`,
+          })
+        }
+      } catch {
+        if (!cancelled) setLiveStatus({ rpcOk: false })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
+
+  const auth = PHASE3_PROOF.authorizedDecryption
   return (
     <div className="grid gap-4">
-      <Card title="Verification Center — live Legacy vs local candidate" icon={BadgeCheck}>
+      <Card title="Verified Confidential Payroll Run — Phase 3 (Official Current cPAY)" icon={BadgeCheck}>
         <p className="text-sm leading-relaxed text-slate-300">
-          Read this first: the vaults Live mode opens today are <b>older Legacy code eras</b> on{' '}
-          <b>BSC Testnet (chain 97)</b> with <b>Zama FHE</b>. The permanent auditor/employee/employer
-          role-separation enforcement is a <b>candidate verified locally only</b> — it is not live until
-          the owner-approved migration deploys it. Nothing below mixes the two.
+          <b>Private Salaries. Verifiable Payroll.</b> Confidential payroll on BNB Chain with encrypted
+          salaries, verifiable budget checks, and selective disclosure for auditors. This card is the
+          Phase 3 test payroll on the <b>Official Current cPAY Vault · BSC Testnet</b>{' '}
+          <span className="font-mono">{short(OFFICIAL_CURRENT_CPAY_VAULT)}</span> — no wallet needed to
+          inspect it. Amounts labelled AUTHORIZED DECRYPTION were revealed only to Alice / the auditor
+          by permit; they are not public on BscScan. Only the sum-check and compliance booleans
+          are public.
         </p>
         <ul className="mt-3 space-y-2">
-          <Row label="LEGACY · Active cPAY vault (f818576, pre-compliance/analytics)" value={`${short(PAYROLL_TOKENS[0].vault)} · VERIFIED ON-CHAIN configuration`} href={addrLink(PAYROLL_TOKENS[0].vault)} />
-          <Row label="LEGACY · Active cUSDCMock vault (6da84d9, pre-compliance/analytics)" value={`${short(PAYROLL_TOKENS[1].vault)} · VERIFIED ON-CHAIN configuration`} href={addrLink(PAYROLL_TOKENS[1].vault)} />
-          <Row label="LEGACY · Analytics-era tests (61a795b, dedicated analytics vault)" value={`${VERIFICATION.deployedVersion.tests.label} · VERIFIED LOCAL · commit ${VERIFICATION.deployedVersion.commit.slice(0, 7)}`} mono={false} />
-          <Row label="PENDING · Candidate role separation" value={`${VERIFICATION.candidateVersion.tests.label} · VERIFIED LOCAL · source ${VERIFICATION.candidateVersion.commit.slice(0, 7)} · auditor separation pending deployment`} mono={false} />
-          <Row label="VERIFIED LOCAL · PayrollVault coverage" value={`lines ${VERIFICATION.candidateVersion.coverage.lines} · statements ${VERIFICATION.candidateVersion.coverage.statements} · branches ${VERIFICATION.candidateVersion.coverage.branches} · functions ${VERIFICATION.candidateVersion.coverage.functions}`} mono={false} />
-          <Row label="VERIFIED LOCAL · Gas snapshot" value={`${VERIFICATION.candidateVersion.gasSnapshot.entries} entries · forge snapshot --check passed · local mock gas, not BSC gas`} mono={false} />
-          <Row label="VERIFIED LOCAL · Artifact drift check" value="Legacy ABI 88 entries · candidate ABI 92 entries · manifest SHA-256 + negative-control tests 5/5" href="https://github.com/Simplemon-41/sealedpay/blob/main/artifacts/payroll-vault/manifest.json" mono={false} />
-          <Row label="VERIFIED LOCAL · Frontend state tests" value={`WalletConnect ${VERIFICATION.frontendTests.walletConnectState} · vault validation mock ${VERIFICATION.frontendTests.vaultValidationMock} · no signing`} mono={false} />
-          <Row label="RECORDED · Analytics/compliance values" value="Values recorded from live runs; run state, policy, handles and ACL views VERIFIED ON-CHAIN" mono={false} />
-          <Row label="PENDING · WalletConnect real device" value="QR/deep-link on a physical phone still needs owner verification" mono={false} />
-          <Row label="Independent audit" value="Not audited — internal self-audit only; external audit required before mainnet" mono={false} />
-          <Row label="CI" value="Not active — workflow ready in docs/ci-tests.yml, not enabled; test results are local records" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+          <Row label="Network" value="BSC Testnet · chain 97 · Zama FHE" mono={false} />
+          <Row label="Run" value={`#${PHASE3_PROOF.runId} · ${PHASE3_PROOF.employees} employees · historical status at Phase 3 verification: Active`} mono={false} />
+          <Row label="Current network status" value={liveStatus ? liveRunStatusLabel(liveStatus) : 'Reading current run status from BSC Testnet RPC…'} mono={false} />
+          {liveStatus?.detail && <Row label="Live read detail" value={liveStatus.detail} mono={false} />}
+          <Row label="Confidential funding" value="Verified — VERIFIED ON-CHAIN receipt + funded handle bound by sum-check" mono={false} />
+          <Row label="Sum-check" value="PASS — PUBLICLY VERIFIED boolean" mono={false} />
+          <Row label="Compliance (min wage / budget / cap / all)" value="4/4 PASS — PUBLICLY VERIFIED booleans" mono={false} />
+          <Row label="Salary analytics" value="Verified — AUTHORIZED DECRYPTION by auditor only (roster ≥ 5)" mono={false} />
+          <Row label="Employee claim" value="Successful — Alice sponsored claim, VERIFIED ON-CHAIN receipt" mono={false} />
+          <Row label="Employee gas paid" value={`${PHASE3_PROOF.employeeGasPaid} (sponsored Alice claim; employer paid gas)`} mono={false} />
+          <Row label="Transactions" value="15/15 successful · 0 failed · VERIFIED ON-CHAIN receipts" mono={false} />
+          <Row label={auth.label} value={`total ${auth.total} · average ${auth.average} · above threshold ${auth.aboveThreshold} · remaining ${auth.remainingBudget} · Alice salary/paid ${auth.aliceSalary}/${auth.alicePaid}`} mono={false} />
+          <Row label="Claim deadline (test run)" value={PHASE3_PROOF.claimDeadlineWib} mono={false} />
+          <Row label="Historical evidence after expiry" value={`${historical.operatorNote} ${historical.claimNote}`} mono={false} />
         </ul>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">{PHASE3_PROOF.employeeGasFootnote}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {[
-            ['View Contract', addrLink(PAYROLL_TOKENS[0].vault), true],
-            ['View Source Code', 'https://github.com/Simplemon-41/sealedpay', true],
-            ['View Test Results', 'https://github.com/Simplemon-41/sealedpay/blob/main/frontend/src/verification.json', true],
-            ['Privacy Model', menuUrl('security'), false],
-            ['Deployment History', 'https://github.com/Simplemon-41/sealedpay/blob/main/MIGRATION_READINESS.md', true],
-          ].map(([label, href, external]) => (
-            <a key={label} href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-700/60 bg-emerald-950/50 px-3.5 py-2 text-sm font-extrabold text-emerald-200 hover:bg-emerald-900/60">
-              {label}{external && <ExternalLink className="h-3.5 w-3.5" />}
-            </a>
-          ))}
+          <LinkButton label="View Candidate Contract" href={addrLink(OFFICIAL_CURRENT_CPAY_VAULT)} />
+          <LinkButton label="Deployment tx" href={txLink(PHASE3_PROOF.deploymentTx)} />
+          <LinkButton label="Funding tx" href={txLink(PHASE3_PROOF.fundingTx)} />
+          <LinkButton label="Finalization tx" href={txLink(PHASE3_PROOF.finalizationTx)} />
+          <LinkButton label="Gasless Employee Claim tx" href={txLink(PHASE3_PROOF.claimTx)} />
         </div>
       </Card>
-      <Card title="Network & example run" icon={BadgeCheck}>
+
+      <Card title="Verification Center — Official Current vs Legacy vs Historical Proof" icon={BadgeCheck}>
+        <p className="text-sm leading-relaxed text-slate-300">
+          Default Live cPAY in this release is the <b>Official Current</b> vault (eddf61e, compliance +
+          analytics + permanent role separation). The former cPAY vault stays reachable only by explicit
+          legacy deep link; cUSDCMock stays Official Legacy at the same address. Dedicated analytics /
+          compliance vaults are <b>Historical Proof</b>, and the first run vault is <b>Example Only</b>.
+          Nothing below mixes those categories.
+        </p>
+        <ul className="mt-3 space-y-2">
+          {VAULT_REGISTRY.map((v) => (
+            <Row key={v.id} label={`${v.label} — ${v.description}`}
+              value={`${short(v.vault)} · ${v.version}`} href={addrLink(v.vault)} mono={false} />
+          ))}
+          <Row label="VERIFIED ON-CHAIN · Deployment / receipts / ACL / run state" value="Phase 3 candidate deployment, 15/15 receipts, salary own-only, total/analytics auditor-only" mono={false} />
+          <Row label="PUBLICLY VERIFIED · Sum-check + compliance" value="Booleans only; no salary, total or analytics plaintext is public" mono={false} />
+          <Row label="AUTHORIZED DECRYPTION · Alice salary + auditor total/analytics" value="Test payroll values above; permit-gated, not BscScan-public" mono={false} />
+          <Row label="VERIFIED LOCAL · Contract tests" value={`${VERIFICATION.currentVersion.tests.label} current (eddf61e) · ${VERIFICATION.legacyAnalyticsVersion.tests.label} Historical Proof analytics era (61a795b)`} mono={false} />
+          <Row label="VERIFIED LOCAL · Analytics suppression below 5" value="Suppressed for roster < 5 in the 93/93 suite; Phase 3 roster-5 run does not re-prove suppression" mono={false} />
+          <Row label="VERIFIED LOCAL · Coverage" value={`lines ${VERIFICATION.currentVersion.coverage.lines} · statements ${VERIFICATION.currentVersion.coverage.statements} · branches ${VERIFICATION.currentVersion.coverage.branches} · functions ${VERIFICATION.currentVersion.coverage.functions}`} mono={false} />
+          <Row label="VERIFIED LOCAL · Gas snapshot + artifact drift" value={`${VERIFICATION.currentVersion.gasSnapshot.entries} gas entries · legacy ABI 88 / current ABI 92 · drift negative controls 5/5`} href="https://github.com/Simplemon-41/sealedpay/blob/main/artifacts/payroll-vault/manifest.json" mono={false} />
+          <Row label="VERIFIED LOCAL · Frontend state tests" value={`WalletConnect ${VERIFICATION.frontendTests.walletConnectState} · vault validation ${VERIFICATION.frontendTests.vaultValidationMock} · gas/checkpoint ${VERIFICATION.frontendTests.gasCheckpoint} · cutover tests local`} mono={false} />
+          <Row label="PENDING · WalletConnect real device" value="QR/deep-link on a physical phone still needs owner verification" mono={false} />
+          <Row label="Independent audit" value="NOT AUDITED — internal self-audit only; external audit required before mainnet" mono={false} />
+          <Row label="CI" value="Not active for contract tests — docs/ci-tests.yml ready, not enabled; no CI claim" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+          <Row label="Legacy cPAY deep link" value="?mode=live&vault=legacy-cpay stays on the Legacy vault; switching clears decrypted state and revalidates" href={`${menuUrl('employer')}?mode=live&vault=legacy-cpay`} mono={false} />
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <LinkButton label="View Contract" href={addrLink(OFFICIAL_CURRENT_CPAY_VAULT)} />
+          <LinkButton label="View Source Code" href="https://github.com/Simplemon-41/sealedpay" />
+          <LinkButton label="View Test Results" href="https://github.com/Simplemon-41/sealedpay/blob/main/frontend/src/verification.json" />
+          <LinkButton label="Privacy Model" href={menuUrl('security')} external={false} />
+          <LinkButton label="Deployment History" href="https://github.com/Simplemon-41/sealedpay/blob/main/PHASE3_CPAY_REPORT.md" />
+          <LinkButton label="Legacy cPAY Vault" href={addrLink(LEGACY_CPAY_VAULT)} />
+          <LinkButton label="Legacy cUSDCMock Vault" href={addrLink(OFFICIAL_LEGACY_CUSDC_VAULT)} />
+        </div>
+      </Card>
+
+      <Card title="Historical Proof & Example Only runs" icon={FileCheck2}>
         <ul className="space-y-2">
-          <Row label="Chain" value={`${CHAIN.name} · chain ID ${CHAIN.id}`} mono={false} />
-          <Row label="Example payroll vault (older-code deployment, permanent completed run #1 — not the active Live vault)" value={short(EXAMPLE_RUN.vault)} href={addrLink(EXAMPLE_RUN.vault)} />
-          <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed" mono={false} />
-          <Row label="Employer" value={short(EXAMPLE_RUN.employer)} href={addrLink(EXAMPLE_RUN.employer)} />
-          <Row label="Auditor (total only)" value={short(EXAMPLE_RUN.auditor)} href={addrLink(EXAMPLE_RUN.auditor)} />
-          <Row label="Foundry tests — deployed contract version" value={`${VERIFICATION.deployedVersion.tests.label} passing · ${VERIFICATION.deployedVersion.evidence} · tested ${VERIFICATION.deployedVersion.testedAt} · commit ${VERIFICATION.deployedVersion.commit.slice(0, 7)} (CI workflow ready in docs/ci-tests.yml but not yet enabled)`} href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
-          <Row label="Foundry tests — role-separation candidate" value={`${VERIFICATION.candidateVersion.tests.label} passing · ${VERIFICATION.candidateVersion.status} · ${VERIFICATION.candidateVersion.evidence} · tested ${VERIFICATION.candidateVersion.testedAt}; not deployed proof`} mono={false} />
-          <Row label="Evidence labels" value="Compliance PASS values RECORDED · analytics values RECORDED · analytics suppression below 5 VERIFIED LOCAL · WalletConnect real-device PENDING owner verification" mono={false} />
-          <Row label="Gasless claimFor tx (historical cPAY vault, employee 0 tBNB)" value="0x42cc6d8c…ab75" href={txLink('0x42cc6d8c4339d2a60350d7014bb2bb76fcd55600387043919433ebaba2beab75')} />
-          <Row label="Source / deployment commit" value="main branch (this page deploys from it)" href="https://github.com/Simplemon-41/sealedpay/commits/main" mono={false} />
-          <Row label="Contract verification checklist" value="CONTRACT_CHECKLIST.md" href="https://github.com/Simplemon-41/sealedpay/blob/main/CONTRACT_CHECKLIST.md" mono={false} />
-          <Row label="Audit status" value="Internal self-audit done; independent external audit still required before mainnet" mono={false} />
-          <Row label="Compliance vault (dedicated policy-proof vault, run #1 Active — not the active Live vault)" value={short(COMPLIANCE.vault)} href={addrLink(COMPLIANCE.vault)} />
-          <Row label="Compliance booleans (min wage / budget / cap / all)" value="PASS / PASS / PASS / PASS (recorded; re-verify live on /compliance) — publicly decryptable, no salary revealed" mono={false} />
-          <Row label="Compliance fundRun tx" value={short(COMPLIANCE.fundTx)} href={txLink(COMPLIANCE.fundTx)} />
+          <Row label="Example Only payroll vault (permanent completed run #1 — not current)" value={short(EXAMPLE_RUN.vault)} href={addrLink(EXAMPLE_RUN.vault)} />
+          <Row label="Example run" value="Alice 2,500 + Bob 3,500 = 6,000 cUSDCMock · Completed (historical)" mono={false} />
+          <Row label="Historical Proof compliance vault (de346f0)" value={short(COMPLIANCE.vault)} href={addrLink(COMPLIANCE.vault)} />
+          <Row label="Historical compliance booleans" value="PASS / PASS / PASS / PASS (recorded + public-decryptable on /compliance/)" mono={false} />
+          <Row label="Historical compliance fundRun tx" value={short(COMPLIANCE.fundTx)} href={txLink(COMPLIANCE.fundTx)} />
+          <Row label="Default salary tokens in this release" value={PAYROLL_TOKENS.map((t) => `${t.symbol}: ${t.label} ${short(t.vault)}`).join(' · ')} mono={false} />
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Which vault is which, plainly: the <b className="text-slate-300">active Live vaults</b> the app opens
-          are the cPAY vault 0x893b…1E0f and the cUSDCMock vault 0xeFa9…63dA (first two rows under
-          Contracts). The example run above is on an <b className="text-slate-300">older-code</b> cUSDCMock vault
-          (0x6148…7aea), kept permanent for inspection; compliance runs on its own{' '}
-          <b className="text-slate-300">dedicated compliance vault</b> (0x3389…22e6e), not on either Live vault;
-          and the gasless <span className="font-mono">claimFor</span> proof ran on an earlier cPAY vault —
-          same code path, labelled historical, not claimed as an active-vault run. Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token with a
-          demo faucet; <b className="text-slate-300">cUSDCMock</b> is Zama's official confidential wrapper used
-          for the first live run above. Live mode lets the employer pick either; demo amounts are labelled cPAY.
-          Gas is always tBNB.
+          Token naming, plainly: <b className="text-slate-300">cPAY</b> is our own ERC-7984 salary token
+          with a demo faucet; <b className="text-slate-300">cUSDCMock</b> is Zama's official confidential
+          wrapper. Gas is always tBNB paid by the transaction submitter (sponsored claims: the sponsor).
+          Explorer links use testnet.bscscan.com address/tx formats; if BscScan presents a bot check,
+          verify the same hashes through any BSC Testnet RPC instead — this page does not claim BscScan
+          rendered them.
         </p>
       </Card>
-      <Card title="Contracts (active Live stack first, then example/compliance)" icon={FileCheck2}>
+
+      <Card title="Contracts (Official Current first, then Legacy / Historical / Example)" icon={FileCheck2}>
         <ul className="space-y-2">
           {PROOF_CONTRACTS.map(([label, addr, deployTx]) => (
-            <Row key={addr} label={label} value={`${short(addr)} · deploy ${short(deployTx)}`} href={addrLink(addr)} />
+            <Row key={addr} label={label} value={deployTx ? `${short(addr)} · deploy ${short(deployTx)}` : short(addr)} href={addrLink(addr)} />
           ))}
         </ul>
       </Card>
-      <Card title="Example run transactions" icon={FileCheck2}>
+
+      <Card title="Example Only run transactions (historical)" icon={FileCheck2}>
         <ul className="space-y-2">
           {PROOF_TXS.map(([label, hash]) => (
             <Row key={hash} label={label} value={short(hash)} href={txLink(hash)} />
           ))}
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Verified live via the Zama relayer: sum-check boolean public-decrypted <span className="font-mono">true</span> with
-          KMS proof, Alice decrypted her own salary only, the auditor decrypted the run total only, and the
-          auditor attempting Alice's salary was denied by the ACL. Full table:{' '}
+          Full Phase 3 evidence:{' '}
+          <a className="font-bold text-emerald-300 underline" href="https://github.com/Simplemon-41/sealedpay/blob/main/PHASE3_CPAY_REPORT.md" target="_blank" rel="noreferrer">PHASE3_CPAY_REPORT.md</a>
+          {' '}· example-run evidence:{' '}
           <a className="font-bold text-emerald-300 underline" href="https://github.com/Simplemon-41/sealedpay/blob/main/E2E_LIVE.md" target="_blank" rel="noreferrer">E2E_LIVE.md</a>
-          {' '}· self-audit:{' '}
+          {' '}· internal self-audit:{' '}
           <a className="font-bold text-emerald-300 underline" href="https://github.com/Simplemon-41/sealedpay/blob/main/SELF_AUDIT_20261222.md" target="_blank" rel="noreferrer">SELF_AUDIT_20261222.md</a>
-          {' '}· source:{' '}
-          <a className="font-bold text-emerald-300 underline" href="https://github.com/Simplemon-41/sealedpay" target="_blank" rel="noreferrer">github.com/Simplemon-41/sealedpay</a>
         </p>
       </Card>
     </div>

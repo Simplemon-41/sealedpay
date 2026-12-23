@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, ExternalLink, Loader2, Scale, ShieldCheck, XCircle } from 'lucide-react'
 import { Card, btnPrimary, fmt, short } from '../../components/ui.jsx'
-import { ANALYTICS, CHAIN, COMPLIANCE } from '../../config.js'
+import { ANALYTICS, CHAIN, COMPLIANCE, OFFICIAL_CURRENT_CPAY_VAULT, PHASE3_PROOF } from '../../config.js'
 import { readVault } from '../../lib/chain.js'
 import { publicDecryptHandle } from '../../lib/decryption.js'
 import { menuUrl } from '../../lib/sitePath.js'
@@ -76,7 +76,18 @@ export default function CompliancePanel() {
 
   return (
     <div className="grid gap-4">
-      <Card title="Confidential Payroll Compliance" icon={Scale}>
+      <Card title="Official Current cPAY — Phase 3 compliance + analytics" icon={Scale}>
+        <p className="text-sm leading-relaxed text-slate-400">
+          The Official Current cPAY vault <span className="font-mono text-slate-200">{short(OFFICIAL_CURRENT_CPAY_VAULT)}</span>{' '}
+          runs confidential payroll, compliance and salary analytics in one contract. Phase 3 run #1:
+          sum-check <b className="text-emerald-300">PASS</b> and compliance <b className="text-emerald-300">4/4 PASS</b>{' '}
+          (PUBLICLY VERIFIED booleans); total/analytics values are AUTHORIZED DECRYPTION only and are
+          detailed on <a className="font-bold text-emerald-300 underline" href={menuUrl('proofs')}>/proofs/</a>.
+          Claim deadline for that test run: {PHASE3_PROOF.claimDeadlineWib}. The guided demo does not
+          depend on that deadline, and no operator renewal, new run or extra claim is implied here.
+        </p>
+      </Card>
+      <Card title="Historical Proof — Confidential Payroll Compliance (de346f0)" icon={Scale}>
         <p className="text-sm leading-relaxed text-slate-400">
           Prove payroll policy on <b className="text-slate-200">encrypted</b> salaries: every salary at or above
           the minimum wage, the run total within budget, and no salary above the per-employee cap — without
@@ -96,13 +107,13 @@ export default function CompliancePanel() {
           ))}
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Live example run #1 on the compliance vault (Alice + Bob, salaries encrypted): run state{' '}
+          Historical Proof run #1 on the compliance vault (Alice + Bob, salaries encrypted): run state{' '}
           {live ? ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled','Expired'][live.state] : '…'}
           {live ? ` · policy snapshot ${fmt(live.policy[0])} / ${fmt(live.policy[1])} / ${fmt(live.policy[2])} cPAY read from chain` : ''}.
           {verifiedLive
             ? 'Results above were just public-decrypted live in your browser from the compliance vault.'
             : 'Results above are the recorded values from the 22 Dec 2026 run, not a live read — press Verify to public-decrypt them yourself (no wallet needed).'}{' '}
-          This is a dedicated compliance vault, not the active Live vault the employer page opens.
+          This is a Historical Proof compliance vault, not the Official Current cPAY vault the employer page opens by default.
         </p>
         {error && <p className="mt-3 rounded-xl border border-red-800/70 bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -112,7 +123,7 @@ export default function CompliancePanel() {
           </button>
           <a href={`${CHAIN.explorer}/address/${COMPLIANCE.vault}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-200">
-            Vault {short(COMPLIANCE.vault)} on BscScan <ExternalLink className="h-4 w-4" />
+            Historical compliance vault {short(COMPLIANCE.vault)} on BscScan <ExternalLink className="h-4 w-4" />
           </a>
           <a href={`${CHAIN.explorer}/tx/${COMPLIANCE.fundTx}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-200">
@@ -124,7 +135,7 @@ export default function CompliancePanel() {
         </div>
       </Card>
 
-      <Card title="Confidential Salary Analytics" icon={Scale}>
+      <Card title="Historical Proof — Confidential Salary Analytics (61a795b)" icon={Scale}>
         <p className="text-sm leading-relaxed text-slate-400">
           Aggregates computed on <b className="text-slate-200">ciphertexts</b> at funding time and decryptable by the
           <b className="text-slate-200"> auditor only</b> — never the employer, never employees, never the public.
@@ -142,17 +153,16 @@ export default function CompliancePanel() {
           ))}
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Live 5-employee run #1 on the analytics vault: analytics available{' '}
+          Historical Proof 5-employee run #1 on the analytics vault: analytics available{' '}
           {analytics ? String(analytics.available) : '…'}, threshold{' '}
           {analytics ? `${fmt(analytics.threshold)} cPAY` : '…'} read from chain; ACL read live — auditor can
           decrypt: {analytics ? String(analytics.aud) : '…'}, employer: {analytics ? String(analytics.emp) : '…'},
-          employee: {analytics ? String(analytics.empl) : '…'}. Aggregate values above are the recorded
-          auditor-decrypted values from 22 Dec 2026; only the auditor's wallet can decrypt them live.
+          employee: {analytics ? String(analytics.empl) : '…'}. Aggregate values above are AUTHORIZED DECRYPTION values recorded from the 22 Dec 2026 historical run; only the auditor's wallet can decrypt them, and they are not public on BscScan. The same analytics capability is live on the Official Current cPAY vault.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <a href={`${CHAIN.explorer}/address/${ANALYTICS.vault}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-200">
-            Analytics vault {short(ANALYTICS.vault)} on BscScan <ExternalLink className="h-4 w-4" />
+            Historical analytics vault {short(ANALYTICS.vault)} on BscScan <ExternalLink className="h-4 w-4" />
           </a>
           <a href={`${CHAIN.explorer}/tx/${ANALYTICS.fundTx}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-200">

@@ -1,6 +1,6 @@
 // Minimal viem wiring for BSC testnet (chain 97) + injected wallet.
 import { createPublicClient, createWalletClient, custom, http, defineChain } from 'viem'
-import { CHAIN, LEGACY_PAYROLL_VAULT_ABI, TOKEN_ABI, isAllowedRpcUrl } from '../config.js'
+import { CHAIN, TOKEN_ABI, abiForVault, isAllowedRpcUrl } from '../config.js'
 import { assertValidationMatches, validateVaultForAction } from './vaultValidation.js'
 import { ensureBscTestnet } from './switchChain.js'
 import { emitFhe } from './fheStatus.js'
@@ -59,7 +59,7 @@ function requireExplicitAddress(address, label) {
 export const readVault = (functionName, args = [], vaultAddress) =>
   publicClient.readContract({
     address: requireExplicitAddress(vaultAddress, 'readVault'),
-    abi: LEGACY_PAYROLL_VAULT_ABI,
+    abi: abiForVault(vaultAddress),
     functionName,
     args,
   })
@@ -91,7 +91,7 @@ export async function writeVault(walletClient, account, functionName, args = [],
   })
   const sealed = ['setSalary', 'fundRun'].includes(functionName) ? 'Payroll sealed onchain' : 'Confirmed onchain'
   return submitAndConfirm(() => walletClient.writeContract({
-    address: vaultAddress, abi: LEGACY_PAYROLL_VAULT_ABI, functionName, args, account,
+    address: vaultAddress, abi: abiForVault(vaultAddress), functionName, args, account,
   }), sealed)
 }
 

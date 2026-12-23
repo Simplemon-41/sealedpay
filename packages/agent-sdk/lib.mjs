@@ -16,35 +16,59 @@ export const CHAIN = defineChain({
 
 export const CONTRACTS = {
   cpay: '0x03f858dAa54d72f3448051B221030757460F721f',
-  referenceVault: '0x893b79b266988Dd05931738809e741Db13751E0f',
+  // Official Current cPAY vault (eddf61e, Phase 3 E2E 15/15). This is the
+  // read-only default; transaction commands still require explicit --vault.
+  referenceVault: '0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6',
+  officialCurrentCpayVault: '0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6',
+  legacyCpayVault: '0x893b79b266988Dd05931738809e741Db13751E0f',
   pay: '0x420c0D7ca289A1f85af50241e3e75Cc200FAC672',
   cusdcVault: '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA',
   cusdcToken: '0xbD875FBC6048461f703691793049Da082CeF9e78',
+  historicalAnalyticsVault: '0x2bc3ab4055eadb99c9b7716158594f1abe68ced2',
+  historicalComplianceVault: '0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e',
+  exampleOnlyVault: '0x61486F5C6B6e2ff65e55e251E15957C3caA47aea',
 }
+export const VAULT_CLASSIFICATIONS = Object.freeze({
+  [CONTRACTS.officialCurrentCpayVault.toLowerCase()]: 'official-current',
+  [CONTRACTS.legacyCpayVault.toLowerCase()]: 'official-legacy',
+  [CONTRACTS.cusdcVault.toLowerCase()]: 'official-legacy',
+  [CONTRACTS.historicalAnalyticsVault.toLowerCase()]: 'historical-proof',
+  [CONTRACTS.historicalComplianceVault.toLowerCase()]: 'historical-proof',
+  [CONTRACTS.exampleOnlyVault.toLowerCase()]: 'example-only',
+})
+export const classifyVaultAddress = (vault) =>
+  VAULT_CLASSIFICATIONS[String(vault ?? '').toLowerCase()] ?? 'unverified-custom'
 export const DECIMALS = 6
 export const RUN_STATES = ['None', 'Draft', 'PendingVerification', 'Active', 'Rejected', 'Completed', 'Cancelled','Expired']
 
 // Artifact-versioned ABIs (see artifacts/payroll-vault/manifest.json in repo
 // root; drift check: node scripts/artifacts.mjs --check).
-// - LEGACY: analytics-era ABI, commit 61a795b, 73/73 (dedicated analytics
-//   vault). Active Live vaults are older eras (cPAY f818576, cUSDCMock
-//   6da84d9) sharing core selectors; compliance/analytics calls only work
-//   on the dedicated newer vaults.
-// - CANDIDATE: role-separation source, commit eddf61e, local-only until
-//   owner-approved migration. SDK deploy-vault deploys the CANDIDATE and
-//   labels it as such; interactions with existing vaults use the legacy ABI
-//   subset that both versions share.
+// - LEGACY: analytics-era ABI, commit 61a795b, 73/73 (Historical Proof
+//   analytics vault). Official Legacy vaults are older eras (cPAY f818576,
+//   cUSDCMock 6da84d9) sharing core selectors without compliance/analytics.
+// - CURRENT (artifacts/candidate/ path retained from Phase 3): role-
+//   separation source eddf61e, deployed as the Official Current cPAY vault
+//   and E2E-verified 15/15. SDK deploy-vault deploys this bytecode as a NEW
+//   custom instance owned by the caller — not the Official Current vault.
 const loadArtifactJson = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'))
 export const LEGACY_VAULT_ABI = loadArtifactJson('./artifacts/legacy/PayrollVault.abi.json')
 export const CANDIDATE_VAULT_ABI = loadArtifactJson('./artifacts/candidate/PayrollVault.abi.json')
 export const CANDIDATE_VAULT_BYTECODE = readFileSync(
   new URL('./artifacts/candidate/PayrollVault.bytecode.txt', import.meta.url), 'utf8').trim()
 export const VAULT_ARTIFACTS = Object.freeze({
-  legacy: { status: 'deployed analytics era (dedicated analytics vault); active vaults older f818576/6da84d9', sourceCommit: '61a795b6da2044e6dff646b29172e44bc8a9bddf', tests: '73/73' },
-  candidate: { status: 'local-only — not deployed by SealedPay', sourceCommit: 'eddf61ed2b1dfa637fd80613604bf109a22d1a89' },
+  legacy: { status: 'Historical Proof analytics era; Official Legacy vaults older f818576/6da84d9', sourceCommit: '61a795b6da2044e6dff646b29172e44bc8a9bddf', tests: '73/73 VERIFIED LOCAL' },
+  current: { status: 'deployed Official Current cPAY vault 0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6; Phase 3 E2E 15/15', sourceCommit: 'eddf61ed2b1dfa637fd80613604bf109a22d1a89', tests: '93/93 VERIFIED LOCAL' },
+  candidate: { status: 'alias of current (artifacts/candidate/ path retained from Phase 3)', sourceCommit: 'eddf61ed2b1dfa637fd80613604bf109a22d1a89', tests: '93/93 VERIFIED LOCAL' },
 })
-/** Back-compat alias: existing-vault interactions use the legacy ABI. */
-export const VAULT_ABI = LEGACY_VAULT_ABI
+export const CURRENT_VAULT_ABI = CANDIDATE_VAULT_ABI
+/** ABI per vault version: legacy/historical/example use legacy ABI; Official
+ * Current and unknown custom vaults use current ABI (superset + role errors). */
+export const abiForVault = (vault) =>
+  ['official-legacy', 'historical-proof', 'example-only'].includes(classifyVaultAddress(vault))
+    ? LEGACY_VAULT_ABI
+    : CURRENT_VAULT_ABI
+/** Back-compat alias: prefer abiForVault(vault) for version-correct calls. */
+export const VAULT_ABI = CURRENT_VAULT_ABI
 
 export const TOKEN_ABI = parseAbi([
   'function claimDemo()',
@@ -81,7 +105,7 @@ export function agentAccount() {
 export const walletClient = (account) => createWalletClient({ account, chain: CHAIN, transport: http() })
 
 export const readVault = (vault, functionName, args = []) =>
-  publicClient.readContract({ address: vault, abi: VAULT_ABI, functionName, args })
+  publicClient.readContract({ address: vault, abi: abiForVault(vault), functionName, args })
 export const readToken = (functionName, args = [], token = CONTRACTS.cpay) =>
   publicClient.readContract({ address: token, abi: TOKEN_ABI, functionName, args })
 
@@ -122,10 +146,10 @@ export async function validateVaultForAction({ action = 'read', account, vault, 
   let boundToken, employer, auditor, roster
   try {
     ;[boundToken, employer, auditor, roster] = await Promise.all([
-      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'token' }),
-      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'employer' }),
-      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'auditor' }),
-      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'roster' }),
+      reader.readContract({ address: vault, abi: abiForVault(vault), functionName: 'token' }),
+      reader.readContract({ address: vault, abi: abiForVault(vault), functionName: 'employer' }),
+      reader.readContract({ address: vault, abi: abiForVault(vault), functionName: 'auditor' }),
+      reader.readContract({ address: vault, abi: abiForVault(vault), functionName: 'roster' }),
     ])
   } catch {
     throw new Error('Vault does not expose expected PayrollVault configuration (token/employer/auditor/roster) or RPC reads failed; transaction preparation blocked.')
@@ -139,11 +163,11 @@ export async function validateVaultForAction({ action = 'read', account, vault, 
   if (role === 'employer' && !isEmployer) throw new Error(`Wallet ${account} is not the employer of vault ${vault} (employer is ${employer}); transaction preparation blocked.`)
   if (role === 'employee' && !isEmployee) throw new Error(`Wallet ${account} is not on the roster of vault ${vault}; claim preparation blocked.`)
   if (role === 'auditor' && !isAuditor) throw new Error(`Wallet ${account} is not the auditor of vault ${vault}; total decryption blocked (no public fallback).`)
-  const official = [CONTRACTS.referenceVault, CONTRACTS.cusdcVault].some((a) => norm(a) === norm(vault))
+  const classification = classifyVaultAddress(vault)
   return Object.freeze({
     ok: true, action, role, chainId: 97, vault, expectedToken, boundToken,
     employer, auditor, roster: [...roster], isEmployer, isEmployee, isAuditor,
-    classification: official ? 'official-legacy' : 'unverified-custom',
+    classification,
   })
 }
 
@@ -156,7 +180,7 @@ export async function writeVaultValidated(wc, account, vault, functionName, args
   const role = ROLE_BY_ACTION[functionName]
   if (role === 'employer' && !validation.isEmployer) throw new Error('Validation does not prove employer role; write blocked.')
   if (role === 'employee' && !validation.isEmployee) throw new Error('Validation does not prove employee role; write blocked.')
-  return write(wc, vault, LEGACY_VAULT_ABI, functionName, args)
+  return write(wc, vault, abiForVault(vault), functionName, args)
 }
 
 let fhevmPromise = null
@@ -221,7 +245,7 @@ export const fromRaw = (raw) => {
   return frac ? `${whole}.${frac}` : `${whole}`
 }
 
-/** Read-only snapshot: network, contracts, reference vault state. */
+/** Read-only snapshot: network, contracts, Official Current vault state. */
 export async function info() {
   const vault = CONTRACTS.referenceVault
   const [block, employer, auditor, openRunId, nextRunId, roster, symbol, decimals] = await Promise.all([
@@ -240,9 +264,10 @@ export async function info() {
     network: { name: CHAIN.name, chainId: 97, rpc: CHAIN.rpcUrls.default.http[0], block: String(block) },
     contracts: CONTRACTS,
     cpay: { symbol, decimals: Number(decimals), faucet: '10 cPAY per address per 24h via claimDemo()' },
-    referenceVault: { address: vault, employer, auditor, rosterSize: roster.length, currentRun, runState },
+    referenceVault: { address: vault, classification: classifyVaultAddress(vault), employer, auditor, rosterSize: roster.length, currentRun, runState },
+    legacyCpayVault: CONTRACTS.legacyCpayVault,
     artifacts: VAULT_ARTIFACTS,
-    note: 'Testnet only. Reference vault is official Legacy. deploy-vault deploys the candidate role-separation bytecode (local-only until SealedPay migration) and you become its employer; only a vault employer can create runs on it.',
+    note: 'Testnet only. Reference vault is the Official Current cPAY vault (Phase 3 E2E 15/15); legacy cPAY records remain at the explicit legacy address. deploy-vault deploys current eddf61e bytecode as a new custom instance and you become its employer; only a vault employer can create runs on it. Independent audit: NOT AUDITED yet.',
   }
 }
 

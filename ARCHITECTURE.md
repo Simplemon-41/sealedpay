@@ -65,18 +65,24 @@ aggregates. Average is integer division in token base units.
 
 ## Deployment guide (BSC testnet)
 
-1. Contracts: `cd contracts && forge test` (93/93 local-only candidate;
-   deployed Legacy version was 73/73), then `forge build`,
+1. Contracts: `cd contracts && forge test` (93/93 current Official Current
+   cPAY contract `eddf61e`; Historical Proof analytics era was 73/73), then `forge build`,
    `forge coverage --exclude-tests` (PayrollVault lines 99.06%, statements
    97.25%, branches 88.14%, functions 100%), and `forge snapshot --check`
    (local mock-gas tripwire, not BSC gas). Artifact ABI/bytecode versions
-   live in `artifacts/payroll-vault/` (analytics-era Legacy `61a795b`,
-   dedicated analytics vault only; active vaults older `f818576`/`6da84d9`,
-   vs candidate
-   `eddf61e`) with SHA-256 manifest; `node scripts/artifacts.mjs --check`
+   live in `artifacts/payroll-vault/` (Historical Proof analytics era
+   `61a795b`; Official Legacy vaults older `f818576`/`6da84d9`; current
+   `eddf61e` deployed as Official Current cPAY vault
+   `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`, Phase 3 E2E 15/15)
+   with SHA-256 manifest; `node scripts/artifacts.mjs --check`
    fails on drift. See `frontend/src/verification.json` for the single
-   deployed/candidate evidence source and `MIGRATION_READINESS.md` before
-   any redeploy. Frontend/SDK validate chain 97, contract code, token
+   evidence source and `MIGRATION_READINESS.md` before any redeploy.
+   Phase 4 frontend defaults Live cPAY to Official Current; Official Legacy
+   cPAY is explicit-deep-link only for existing records; cUSDCMock Official
+   Legacy address is unchanged; compliance/analytics dedicated vaults are
+   Historical Proof and the first-run vault is Example Only. ABI is selected
+   per vault version; switching vault clears decrypted/pending state and
+   revalidates, with no silent fallback. Frontend/SDK validate chain 97, contract code, token
    binding, and caller role before transaction preparation; custom vaults
    are labelled Unverified and empty config never falls back to an example
    vault.
@@ -108,10 +114,11 @@ aggregates. Average is integer division in token base units.
   Suppression below 5 is **VERIFIED LOCAL**; live analytics values are
   **RECORDED**, while run state/policy/handles/ACL are **VERIFIED ON-CHAIN**.
   Auditor ACL grants are irrevocable for already-granted handles (L-1),
-  including after cancellation. The local-only Phase 2 candidate permanently
-  separates employer/employee/auditor addresses and withholds a cancelled
-  run's total/analytics from a replacement auditor; deployed vaults do not
-  enforce that candidate rule yet.
+  including after cancellation. The Official Current cPAY contract
+  permanently separates employer/employee/auditor addresses and withholds a
+  cancelled/rejected run's total/analytics from a replacement auditor;
+  legacy vaults do not enforce that rule in-contract (UI/SDK check is
+  defense-in-depth only there).
 - **Employer cancel** before the first claim can front-run that claim
   (M-2, documented in the contract); after the first claim it cannot.
 - **Claim window**: 30 days from finalization; unclaimed escrow then

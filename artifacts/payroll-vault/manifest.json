@@ -10,48 +10,61 @@
     "forge": "1.9.0"
   },
   "deployedVaultCodeEras": {
-    "cPAYActive": {
+    "cPAYOfficialCurrent": {
+      "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "codeCommit": "eddf61e",
+      "runtimeBytes": 17322,
+      "note": "Official Current: compliance + analytics + permanent role separation; Phase 3 E2E 15/15"
+    },
+    "cPAYOfficialLegacy": {
       "vault": "0x893b79b266988Dd05931738809e741Db13751E0f",
       "codeCommit": "f818576",
       "runtimeBytes": 13444,
-      "note": "audit-fixed, pre-compliance/analytics"
+      "note": "Official Legacy: audit-fixed, pre-compliance/analytics; existing records via explicit legacy deep link"
     },
-    "cUSDCMockActive": {
+    "cUSDCMockOfficialLegacy": {
       "vault": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
       "codeCommit": "6da84d9",
       "runtimeBytes": 13018,
-      "note": "pre-audit-fix, pre-compliance/analytics"
+      "note": "Official Legacy: pre-audit-fix, pre-compliance/analytics; address unchanged"
     },
-    "compliance": {
+    "complianceHistoricalProof": {
       "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e",
       "codeCommit": "de346f0",
       "runtimeBytes": 15282
     },
-    "analytics": {
+    "analyticsHistoricalProof": {
       "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
       "codeCommit": "61a795b",
       "runtimeBytes": 16914
     },
-    "example": {
+    "exampleOnly": {
       "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea",
       "codeCommit": "pre-6da84d9",
       "runtimeBytes": 11304
     },
-    "verifiedBy": "eth_getCode runtime size + immutable-masked match vs forge builds, 2026-12-24"
+    "verifiedBy": "eth_getCode runtime size + immutable-masked match vs forge builds, 2026-12-24; Official Current deployment/receipts Phase 3"
   },
   "versions": {
     "legacy": {
-      "status": "deployed (analytics era; dedicated analytics vault only)",
+      "status": "Historical Proof analytics era (dedicated analytics vault only)",
       "sourceCommit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
       "tests": "73/73 VERIFIED LOCAL",
-      "note": "Active Live vaults are older legacy eras (see deployedVaultCodeEras), NOT 61a795b. Auditor separation is UI/SDK defense-in-depth only on all legacy vaults; candidate enforcement pending deployment."
+      "note": "Official Legacy vaults are older eras (see deployedVaultCodeEras), NOT 61a795b. Role separation is UI/SDK defense-in-depth only on legacy vaults."
+    },
+    "current": {
+      "status": "deployed Official Current cPAY vault; Phase 3 E2E 15/15",
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "tests": "93/93 VERIFIED LOCAL (see frontend/src/verification.json currentVersion)",
+      "officialCurrentVault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "note": "Permanent employer/employee/auditor role separation enforced on Official Current vault. artifacts/candidate/ path retained from Phase 3 evidence."
     },
     "candidate": {
-      "status": "local-only — not deployed",
+      "status": "alias of current (deployed Official Current cPAY vault)",
       "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
-      "tests": "see frontend/src/verification.json candidateVersion",
-      "activeVaults": null,
-      "note": "Permanent employer/employee/auditor role separation. No candidate address exists until owner-approved migration."
+      "tests": "93/93 VERIFIED LOCAL",
+      "officialCurrentVault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
+      "note": "Historical Phase 3 name for the now-deployed current bytecode."
     }
   },
   "artifacts": [
@@ -82,7 +95,7 @@
     {
       "id": "candidate-abi",
       "version": "candidate",
-      "status": "local-only",
+      "status": "deployed-official-current",
       "chainId": 97,
       "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
       "path": "artifacts/payroll-vault/candidate/PayrollVault.abi.json",
@@ -94,7 +107,7 @@
     {
       "id": "candidate-bytecode",
       "version": "candidate",
-      "status": "local-only",
+      "status": "deployed-official-current",
       "chainId": 97,
       "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
       "path": "artifacts/payroll-vault/candidate/PayrollVault.bytecode.txt",
@@ -118,7 +131,7 @@
     {
       "id": "sdk-candidate-abi",
       "version": "candidate",
-      "status": "local-only",
+      "status": "deployed-official-current",
       "chainId": 97,
       "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
       "path": "packages/agent-sdk/artifacts/candidate/PayrollVault.abi.json",
@@ -130,7 +143,7 @@
     {
       "id": "sdk-candidate-bytecode",
       "version": "candidate",
-      "status": "local-only",
+      "status": "deployed-official-current",
       "chainId": 97,
       "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
       "path": "packages/agent-sdk/artifacts/candidate/PayrollVault.bytecode.txt",
@@ -148,7 +161,7 @@
       "path": "frontend-abi.json",
       "sha256": "30d5c7382f11713f100a8d26f7da4a7dc4a4a923749fdac5f3205be134090d71",
       "bytes": 28601,
-      "generatedFrom": "historical example-vault (0x6148…7aea) address/ABI snapshot; NOT the active Live vault ABI",
+      "generatedFrom": "historical example-vault (0x6148\u20267aea) address/ABI snapshot; NOT the active Live vault ABI",
       "generatedBy": "node scripts/artifacts.mjs"
     }
   ]
