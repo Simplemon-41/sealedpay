@@ -110,7 +110,7 @@ export default function CompanyPanel({ ctx }) {
             Addresses are validated before anything is sent; salaries are encrypted in your browser.
           </p>
           <textarea rows={5} className={inputCls} value={csv} onChange={(e) => setCsv(e.target.value)}
-            placeholder={'Alice,0xA11ce…,2500\nBob,0xB0b…,3500'} aria-label="Roster CSV" />
+            placeholder={'Alice,0xA11ce…,2000\nBob,0xB0b…,4000'} aria-label="Roster CSV" />
           <input type="file" accept=".csv,text/csv,text/plain" className="mt-2 text-sm text-slate-400"
             aria-label="Upload roster CSV"
             onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()) }} />

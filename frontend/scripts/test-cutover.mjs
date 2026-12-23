@@ -112,7 +112,7 @@ await ok('no silent fallback: empty blocked, unknown custom stays unverified', a
 await ok('proofs page needs no wallet and carries Phase 3 evidence labels', () => {
   const src = readFileSync(new URL('../src/features/proofs/ProofsPanel.jsx', import.meta.url), 'utf8')
   for (const needle of [
-    'Verified Confidential Payroll Run', 'View Candidate Contract', 'Deployment tx',
+    'Verified Confidential Payroll Run', 'View Official Current Contract', 'Deployment tx',
     'Funding tx', 'Finalization tx', 'Gasless Employee Claim tx',
     'VERIFIED ON-CHAIN', 'PUBLICLY VERIFIED', 'AUTHORIZED DECRYPTION',
     'VERIFIED LOCAL', 'PENDING', 'NOT AUDITED', '15/15', '4/4',
@@ -157,6 +157,27 @@ await ok('release build sources contain no stale candidate-not-deployed claim', 
     const text = readFileSync(file, 'utf8')
     for (const re of forbidden) assert.ok(!re.test(text), `${file} matches stale claim ${re}`)
   }
+})
+
+await ok('phase5 judge fixes: demo amounts, finalize path, cPAY static page, 404, RPC timeout, labels', () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const app = read('../src/App.jsx')
+  assert.ok(app.includes('salary: 2000') && app.includes('salary: 4000'), 'demo seed must match playground 2,000/4,000')
+  assert.ok(!app.includes('salary: 2500') && !app.includes('salary: 3500'), 'demo seed must not mirror example cUSDCMock amounts')
+  assert.ok(app.includes('sealedpay-demo-state-v2'), 'demo state persists across role pages')
+  assert.ok(app.includes('Page not found'), 'unknown route renders explicit 404 view')
+  const employer = read('../src/features/employer/EmployerPanel.jsx')
+  assert.ok(employer.includes('actions.finalizeRun') && employer.includes('PendingVerification'), 'finalize action reachable from employer panel')
+  assert.ok(employer.includes('not proof the onchain roster is empty'), 'RPC-failed roster must not claim empty onchain')
+  const postbuild = read('../postbuild.mjs')
+  assert.ok(!/'cPAY',/.test(postbuild.split('for (const seg of')[1].split(')')[0]), 'postbuild must not overwrite static cPAY token page')
+  assert.ok(postbuild.includes("dist/404.html"), 'postbuild emits 404.html')
+  const compliance = read('../src/features/compliance/CompliancePanel.jsx')
+  assert.ok(compliance.includes('timed out after 15s') && compliance.includes('Retry verify'), 'compliance verify bounded with retry')
+  const proofs = read('../src/features/proofs/ProofsPanel.jsx')
+  assert.ok(!proofs.includes('View Candidate Contract') && !proofs.includes('candidate deployment'), 'no candidate/current label drift on proofs')
+  const banner = read('../src/components/VaultIdentityBanner.jsx')
+  assert.ok(banner.includes('Official Current cPAY Vault'), 'banner says Official Current')
 })
 
 console.log(`Cutover tests: ${passed}/${passed} passed`)

@@ -53,12 +53,14 @@ const demoHandle = (seed) => {
 }
 
 const DEMO_SEED = () => ({
-  // Demo roster mirrors the permanent example run: Alice 2,500 + Bob 3,500 = 6,000 (demo cPAY label)
+  // Demo roster matches homepage/playground demo numbers: Alice 2,000 + Bob
+  // 4,000 = 6,000 demo cPAY. Distinct from the historical example run
+  // (Alice 2,500 + Bob 3,500 cUSDCMock) and the Phase 3 run (5 employees).
   roster: [
-    { name: 'Alice — Engineering', address: '0xA11ce00000000000000000000000000000000A01', salary: 2500 },
-    { name: 'Bob — Design', address: '0xB0b0000000000000000000000000000000000B02', salary: 3500 },
+    { name: 'Alice — Engineering', address: '0xA11ce00000000000000000000000000000000A01', salary: 2000 },
+    { name: 'Bob — Design', address: '0xB0b0000000000000000000000000000000000B02', salary: 4000 },
   ],
-  claimable: { '0xA11ce00000000000000000000000000000000A01': 2500, '0xB0b0000000000000000000000000000000000B02': 3500 },
+  claimable: { '0xA11ce00000000000000000000000000000000A01': 2000, '0xB0b0000000000000000000000000000000000B02': 4000 },
   paid: {}, claimed: {},
   currentRun: 1, fundedTotal: 6000, runMatches: true, runStatus: 'Active', pendingMatches: null,
   auditor: '0xAud170r0000000000000000000000000000000D04'.replace('Aud170r', 'A0D1700'),
@@ -69,7 +71,19 @@ export default function App() {
   const pathSeg = typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '').split('/').pop() : ''
   const SUBPAGES_ALL = ['api','profile','wallet','settings','connect','roadmap','guide','security','cPAY','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs','compliance']
   const [role, setRole] = useState({ api: 'agents', connect: 'connect-x' }[pathSeg] ?? (['profile','wallet','settings','roadmap','guide','security'].includes(pathSeg) ? pathSeg : 'employer'))
-  const [demo, setDemo] = useState(DEMO_SEED)
+  // Demo state persists across role pages (employer fund -> employee claim)
+  // in this browser only; it is simulated dummy data, never onchain state.
+  const [demo, setDemo] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sealedpay-demo-state-v2') || 'null')
+      if (saved && Array.isArray(saved.roster) && saved.roster.every((e) => e && typeof e.address === 'string')
+        && typeof saved.runStatus === 'string' && saved.claimable && saved.claimed) return { ...DEMO_SEED(), ...saved }
+    } catch { /* private mode / corrupt state: fresh seed */ }
+    return DEMO_SEED()
+  })
+  useEffect(() => {
+    try { localStorage.setItem('sealedpay-demo-state-v2', JSON.stringify(demo)) } catch { /* optional */ }
+  }, [demo])
   const [revealed, setRevealed] = useState({}) // key -> amount
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState(null) // {kind, text, href?}
@@ -329,6 +343,10 @@ export default function App() {
         say('error', 'Demo: sum-check proof shows MISMATCH → run Rejected. Wrong-funded run pays nobody and leaks nothing. Fund the exact total to try again.')
       }
     }),
+    resetDemo: () => run('reset-demo', async () => {
+      setDemo(DEMO_SEED()); setRevealed({})
+      say('ok', 'Demo reset to the seed run (Alice 2,000 + Bob 4,000 = 6,000 demo cPAY, run Active). Simulated local state only.')
+    }),
     decryptOther: () => run('decrypt-other', async () => {
       throw new Error("Rejected: Alice cannot decrypt Bob's salary. The ACL allows Bob's handle to Bob + the vault only — the KMS refuses Alice's EIP-712 permit. (Failure demo)")
     }),
@@ -569,6 +587,29 @@ export default function App() {
             {['guide','security'].includes(pathSeg) && <GuidePanel section={pathSeg} />}
           </div>
           <p className="mt-10 text-sm text-slate-500"><a className="underline" href={siteRoot()}>← Back to SealedPay app</a> · Testnet only, no real funds.</p>
+        </main>
+      </div>
+    )
+  }
+
+  // Unknown route: explicit not-found view (GitHub Pages serves this shell
+  // as 404.html with a root base). Never a blank page, never silent landing.
+  if (pathSeg && !SUBPAGES.includes(pathSeg)) {
+    return (
+      <div className="min-h-screen bg-slate-950">
+        <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+          <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">SealedPay · 404</p>
+          <h1 className="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Page not found</h1>
+          <p className="mt-3 text-slate-400">
+            <span className="font-mono text-slate-200">/{pathSeg}/</span> is not a SealedPay page.
+            The confidential payroll app, interactive demo and onchain proofs are here:
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a href={siteRoot()} className="inline-flex min-h-[48px] items-center rounded-2xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Back to SealedPay home</a>
+            <a href={menuUrl('playground')} className="inline-flex min-h-[48px] items-center rounded-2xl border border-emerald-400/50 px-5 font-extrabold text-emerald-200 hover:bg-emerald-400/10">Try Interactive Demo</a>
+            <a href={menuUrl('proofs')} className="inline-flex min-h-[48px] items-center rounded-2xl border border-cyan-400/40 px-5 font-extrabold text-cyan-200 hover:bg-cyan-400/10">Verify Onchain Proof</a>
+          </div>
+          <p className="mt-8 text-sm text-slate-500">BSC testnet only, no real funds. Private Salaries. Verifiable Payroll.</p>
         </main>
       </div>
     )

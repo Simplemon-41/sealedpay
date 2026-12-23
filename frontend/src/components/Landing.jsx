@@ -213,20 +213,20 @@ const FAQS = [
 ]
 
 const ROADMAP = [
-  ['done', 'Selesai', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Confidential, not anonymous: addresses and timing stay public, amounts do not.'],
-  ['done', 'Selesai', 'Gasless employee claim', 'Employees sign an EIP-712 permit offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB. Decryption shows a loading state while the relayer responds.'],
-  ['done', 'Selesai', 'Auditor-only disclosure', 'The euint128 run-total handle is decryptable by the granted auditor only, and there is no public total proof; individual salaries are never publicly decryptable. The employer still knows the total they funded (the funded handle is ACL-granted to them as sender) — auditor-only describes the run-total handle, not employer ignorance.'],
-  ['now', 'Berjalan', 'Product hardening', 'Internal self-audit fixes applied, adversarial tests green, UX polish from real wallet testing. AI-assisted output is verified, never trusted blindly.'],
-  ['next', 'Berikutnya', 'External audit', 'Independent third-party contract audit. No mainnet payroll with real salaries before it passes.'],
-  ['next', 'Berikutnya', 'Mainnet readiness', 'Production relayer API key or self-hosted relayer, real liquidity, employer onboarding, compliance reporting for auditors.'],
-  ['long', 'Jangka panjang', 'HRIS integrations', 'Import rosters and salary bands from HR systems so companies run sealed payroll without spreadsheets.'],
-  ['long', 'Jangka panjang', 'Multi-chain payroll', 'Same sealed payroll on additional EVM chains where Zama FHE is available, one employer dashboard across chains.'],
+  ['done', 'Done', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Confidential, not anonymous: addresses and timing stay public, amounts do not.'],
+  ['done', 'Done', 'Gasless employee claim', 'Employees sign an EIP-712 permit offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB. Decryption shows a loading state while the relayer responds.'],
+  ['done', 'Done', 'Auditor-only disclosure', 'The euint128 run-total handle is decryptable by the granted auditor only, and there is no public total proof; individual salaries are never publicly decryptable. The employer still knows the total they funded (the funded handle is ACL-granted to them as sender) — auditor-only describes the run-total handle, not employer ignorance.'],
+  ['now', 'In progress', 'Product hardening', 'Internal self-audit fixes applied, adversarial tests green, UX polish from real wallet testing. AI-assisted output is verified, never trusted blindly.'],
+  ['next', 'Next', 'External audit', 'Independent third-party contract audit. No mainnet payroll with real salaries before it passes.'],
+  ['next', 'Next', 'Mainnet readiness', 'Production relayer API key or self-hosted relayer, real liquidity, employer onboarding, compliance reporting for auditors.'],
+  ['long', 'Long term', 'HRIS integrations', 'Import rosters and salary bands from HR systems so companies run sealed payroll without spreadsheets.'],
+  ['long', 'Long term', 'Multi-chain payroll', 'Same sealed payroll on additional EVM chains where Zama FHE is available, one employer dashboard across chains.'],
 ]
 export function RoadmapSection() {
   return (
       <section aria-label="Roadmap" className="mt-16">
         <SectionHead eyebrow="Roadmap" title="Where SealedPay is, and what is next"
-          sub="The SealedPay web product roadmap by phase — Selesai, Berjalan, Berikutnya, Jangka panjang. Honest status on every item: nothing is claimed before it ships." />
+          sub="The SealedPay web product roadmap by phase — Done, in progress, next, long term. Honest status on every item: nothing is claimed before it ships." />
         <ol className="mx-auto mt-8 max-w-3xl space-y-3">
           {ROADMAP.map(([status, date, title, desc]) => (
             <li key={title} className="flex gap-4 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">

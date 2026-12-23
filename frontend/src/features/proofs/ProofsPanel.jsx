@@ -97,7 +97,7 @@ export default function ProofsPanel() {
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">{PHASE3_PROOF.employeeGasFootnote}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <LinkButton label="View Candidate Contract" href={addrLink(OFFICIAL_CURRENT_CPAY_VAULT)} />
+          <LinkButton label="View Official Current Contract" href={addrLink(OFFICIAL_CURRENT_CPAY_VAULT)} />
           <LinkButton label="Deployment tx" href={txLink(PHASE3_PROOF.deploymentTx)} />
           <LinkButton label="Funding tx" href={txLink(PHASE3_PROOF.fundingTx)} />
           <LinkButton label="Finalization tx" href={txLink(PHASE3_PROOF.finalizationTx)} />
@@ -118,7 +118,7 @@ export default function ProofsPanel() {
             <Row key={v.id} label={`${v.label} — ${v.description}`}
               value={`${short(v.vault)} · ${v.version}`} href={addrLink(v.vault)} mono={false} />
           ))}
-          <Row label="VERIFIED ON-CHAIN · Deployment / receipts / ACL / run state" value="Phase 3 candidate deployment, 15/15 receipts, salary own-only, total/analytics auditor-only" mono={false} />
+          <Row label="VERIFIED ON-CHAIN · Deployment / receipts / ACL / run state" value="Phase 3 Official Current deployment, 15/15 receipts, salary own-only, total/analytics auditor-only" mono={false} />
           <Row label="PUBLICLY VERIFIED · Sum-check + compliance" value="Booleans only; no salary, total or analytics plaintext is public" mono={false} />
           <Row label="AUTHORIZED DECRYPTION · Alice salary + auditor total/analytics" value="Test payroll values above; permit-gated, not BscScan-public" mono={false} />
           <Row label="VERIFIED LOCAL · Contract tests" value={`${VERIFICATION.currentVersion.tests.label} current (eddf61e) · ${VERIFICATION.legacyAnalyticsVersion.tests.label} Historical Proof analytics era (61a795b)`} mono={false} />

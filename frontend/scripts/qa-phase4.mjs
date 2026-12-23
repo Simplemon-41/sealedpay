@@ -91,7 +91,7 @@ for (const vp of VIEWPORTS) {
         'Sum-check', 'PASS', '4/4 PASS', 'Salary analytics', 'Successful', '15/15',
         'VERIFIED ON-CHAIN', 'PUBLICLY VERIFIED', 'AUTHORIZED DECRYPTION', 'VERIFIED LOCAL',
         'PENDING', 'NOT AUDITED', 'Historical Proof', 'Example Only', 'Official Legacy',
-        'not public on BscScan', '23 Jan 2027', 'View Candidate Contract', 'Deployment tx',
+        'not public on BscScan', '23 Jan 2027', 'View Official Current Contract', 'Deployment tx',
         'Funding tx', 'Finalization tx', 'Gasless Employee Claim tx',
       ]) check(m.text.toLowerCase().includes(needle.toLowerCase()), `proofs missing: ${needle}`)
       const hrefs = m.links.map((l) => l.href)
@@ -131,7 +131,7 @@ const gotoBanner = async (url) => {
 await page.goto(`${base}/employer/?mode=live`, { waitUntil: 'domcontentloaded', timeout: 45000 })
 await page.evaluate(() => localStorage.removeItem('cpay-custom-vault'))
 let banner = await gotoBanner(`${base}/employer/?mode=live`)
-check(banner.includes('Official cPAY Vault · BSC Testnet'), 'default banner not Official Current label')
+check(banner.includes('Official Current cPAY Vault · BSC Testnet'), 'default banner not Official Current label')
 check(banner.includes(CURRENT) || banner.includes('0xdC7B…Cea6'), 'default banner missing candidate address')
 check(banner.includes('Confidential payroll, compliance and salary analytics'), 'default banner missing current description')
 check(banner.includes('Compliance yes') && banner.includes('Analytics yes') && banner.includes('Role separation enforced'), 'default banner capabilities wrong')
@@ -151,7 +151,7 @@ check(banner.includes('Legacy cUSDCMock deployment. Some features are available 
 await page.evaluate(() => localStorage.setItem('cpay-custom-vault', '0x61486F5C6B6e2ff65e55e251E15957C3caA47aea'))
 banner = await gotoBanner(`${base}/employer/?mode=live`)
 check(banner.includes('Example Only'), 'example vault not labelled Example Only')
-check(!banner.includes('Official cPAY Vault'), 'example vault silently treated as official current')
+check(!banner.includes('Official Current cPAY Vault'), 'example vault silently treated as official current')
 
 await page.evaluate(() => localStorage.setItem('cpay-custom-vault', '0x1111111111111111111111111111111111111111'))
 banner = await gotoBanner(`${base}/employer/?mode=live`)

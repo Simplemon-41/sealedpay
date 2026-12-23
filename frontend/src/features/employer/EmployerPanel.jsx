@@ -8,7 +8,9 @@ export default function EmployerPanel({ ctx }) {
 <>
   <Card title="Roster — addresses public, amounts encrypted" icon={Users}>
     <ul className="space-y-2">
-      {roster.length === 0 && <li className="text-sm text-slate-400">Roster is empty{mode === 'live' ? ' onchain' : ''}. Add the first employee below.</li>}
+      {roster.length === 0 && (mode === 'live' && !live
+        ? <li className="text-sm text-amber-300">Roster not loaded yet — the vault read is pending or failed (see banner above). This is not proof the onchain roster is empty; do not add employees until validation passes.</li>
+        : <li className="text-sm text-slate-400">Roster is empty{mode === 'live' ? ' onchain' : ''}. Add the first employee below.</li>)}
       {roster.map((e) => (
         <li key={e.address} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/60 px-3 py-2.5">
           <div>
@@ -60,6 +62,23 @@ export default function EmployerPanel({ ctx }) {
           {busy === 'fund' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Fund run #{(currentRun ?? 0) + 1}
         </button>
       </div>
+      {((mode === 'demo' && demo.runStatus === 'PendingVerification') || (mode === 'live' && live?.runStatus === 'PendingVerification')) && (
+        <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
+          <p className="text-sm text-amber-200">
+            Run #{currentRun} is <b>PendingVerification</b> — claims stay locked until the encrypted
+            sum-check is publicly decrypted and verified{mode === 'demo' ? ' (simulated in demo)' : ' with the KMS proof'}.
+          </p>
+          <button onClick={actions.finalizeRun} disabled={!!busy} className={`${btnPrimary} mt-2`}>
+            {busy === 'finalize' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />}
+            Finalize run #{currentRun}{mode === 'demo' ? ' (demo sum-check)' : ' with sum-check proof'}
+          </button>
+        </div>
+      )}
+      {mode === 'demo' && (
+        <button onClick={actions.resetDemo} disabled={!!busy} className={`${btnGhost} mt-3`}>
+          Reset demo (Alice 2,000 + Bob 4,000)
+        </button>
+      )}
     </Card>
 
     <Card title="Selective disclosure controls" icon={Scale}>

@@ -78,7 +78,7 @@ export default function Hero({ controls }) {
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
                   <Lock className="h-4.5 w-4.5" />
                 </span>
-                Phase 3 verified test run #1
+                Encrypted payroll preview
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
                 <span className="relative flex h-2 w-2">
@@ -114,9 +114,11 @@ export default function Hero({ controls }) {
 
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-              Salary amounts stay encrypted onchain. Only the employee can reveal
-              their own salary; the independent auditor sees the total/analytics only.
-              Addresses and timing are public. Current run status is read live on /proofs/.
+              Illustrative handles above — not Phase 3 data. The verified Phase 3
+              test run had 5 employees; its evidence is on /proofs/. Salary amounts
+              stay encrypted onchain: only the employee can reveal their own salary,
+              the independent auditor sees the total/analytics only. Addresses and
+              timing are public.
             </p>
           </div>
         </motion.div>

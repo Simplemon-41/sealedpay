@@ -4,7 +4,7 @@ import { menuUrl } from '../lib/sitePath.js'
 import { short } from './ui.jsx'
 
 const KIND_LABEL = {
-  'official-current': 'Official cPAY Vault · BSC Testnet',
+  'official-current': 'Official Current cPAY Vault · BSC Testnet',
   'official-legacy': 'Official Legacy vault',
   'historical-proof': 'Historical Proof vault',
   'example-only': 'Example Only vault',

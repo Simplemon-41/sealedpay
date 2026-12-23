@@ -59,18 +59,26 @@ export default function CompliancePanel() {
 
   async function verifyLive() {
     setBusy(true); setError('')
+    // Bounded wait: a dead RPC/relayer must re-enable the button with a
+    // retryable error instead of spinning forever over recorded values.
+    const withTimeout = (promise, label) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(
+        () => reject(new Error(`${label} timed out after 15s — RPC/relayer unreachable. Recorded values above are unchanged; check your connection and retry.`)), 15000)),
+    ])
     try {
-      const [state, handles] = await Promise.all([
+      const [state, handles] = await withTimeout(Promise.all([
         readVault('runState', [1n], COMPLIANCE.vault),
         live?.handles ?? readVault('runCompliance', [1n], COMPLIANCE.vault),
-      ])
+      ]), 'Compliance vault read')
       setLive((l) => ({ ...l, state: Number(state), handles }))
       const keys = ['minWageOk', 'budgetOk', 'capOk', 'allOk']
       const next = {}
-      for (let i = 0; i < 4; i++) next[keys[i]] = Boolean(await publicDecryptHandle(handles[i]))
+      for (let i = 0; i < 4; i++) next[keys[i]] = Boolean(await withTimeout(publicDecryptHandle(handles[i]), 'Public decryption'))
       setResults(next); setVerifiedLive(true)
     } catch (e) {
-      setError(`Public decryption failed: ${e.shortMessage || e.message}`)
+      setVerifiedLive(false)
+      setError(`Live verification failed: ${e.shortMessage || e.message} Values above remain labelled recorded, not live.`)
     } finally { setBusy(false) }
   }
 
@@ -119,7 +127,7 @@ export default function CompliancePanel() {
         <div className="mt-4 flex flex-wrap gap-2">
           <button onClick={verifyLive} disabled={busy} className={btnPrimary}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            Verify booleans live (no wallet)
+            {busy ? 'Verifying live… (15s timeout)' : error ? 'Retry verify booleans live (no wallet)' : 'Verify booleans live (no wallet)'}
           </button>
           <a href={`${CHAIN.explorer}/address/${COMPLIANCE.vault}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-200">

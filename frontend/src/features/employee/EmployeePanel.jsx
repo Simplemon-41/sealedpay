@@ -28,8 +28,8 @@ export default function EmployeePanel({ ctx }) {
               <button onClick={() => actions.decryptOwn(e.address)} disabled={!!busy} className={btnGhost}>
                 <Eye className="h-4 w-4" /> Decrypt mine
               </button>
-              <button onClick={() => actions.claim(e.address)} disabled={!!busy} className={btnPrimary}>
-                <Coins className="h-4 w-4" /> Claim run #{demo.currentRun}
+              <button onClick={() => actions.claim(e.address)} disabled={!!busy || !!demo.claimed[e.address]} className={btnPrimary}>
+                <Coins className="h-4 w-4" /> {demo.claimed[e.address] ? `Claimed run #${demo.currentRun}` : `Claim run #${demo.currentRun}`}
               </button>
             </div>
           </li>

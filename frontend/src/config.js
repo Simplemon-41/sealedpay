@@ -188,7 +188,7 @@ export const PAYROLL_TOKENS = [
     faucet: true, gasless: true,
     version: 'Official Current · eddf61e · compliance + analytics + role separation',
     status: 'official-current',
-    label: 'Official cPAY Vault · BSC Testnet',
+    label: 'Official Current cPAY Vault · BSC Testnet',
     description: 'Confidential payroll, compliance and salary analytics',
   },
   {
@@ -210,7 +210,7 @@ export const VAULT_REGISTRY = [
   {
     id: 'cpay-current', vault: OFFICIAL_CURRENT_CPAY_VAULT,
     token: PAYROLL_TOKENS[0].token, symbol: 'cPAY',
-    classification: 'official-current', label: 'Official cPAY Vault · BSC Testnet',
+    classification: 'official-current', label: 'Official Current cPAY Vault · BSC Testnet',
     description: 'Confidential payroll, compliance and salary analytics',
     version: 'eddf61e · 93/93 · Phase 3 E2E 15/15', abiVersion: 'current',
     capabilities: { compliance: true, analytics: true, roleSeparation: true, gaslessClaim: true },
