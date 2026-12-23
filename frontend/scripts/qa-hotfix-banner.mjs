@@ -276,7 +276,7 @@ await runScenario('stale-session', { initialChain: 1, switchBehavior: '4902', ad
   await page.evaluate(() => window.__mockSetChain(97, false))
   await page.getByTestId('wrong-chain-redetect').click()
   await page.waitForFunction(
-    () => document.querySelector('[data-testid="wrong-chain-banner"]')?.innerText.includes('sesi WalletConnect masih terbaca'),
+    () => document.querySelector('[data-testid="wrong-chain-banner"]')?.innerText.includes('Your wallet connection needs refreshing'),
     null, { timeout: 10000 },
   )
 })
