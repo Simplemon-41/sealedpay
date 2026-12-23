@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "contract": "PayrollVault",
+  "chainId": 97,
+  "generatedAt": "2026-12-24",
+  "compiler": {
+    "solc": "0.8.27",
+    "evmVersion": "cancun",
+    "optimizerRuns": 800,
+    "forge": "1.9.0"
+  },
+  "deployedVaultCodeEras": {
+    "cPAYActive": {
+      "vault": "0x893b79b266988Dd05931738809e741Db13751E0f",
+      "codeCommit": "f818576",
+      "runtimeBytes": 13444,
+      "note": "audit-fixed, pre-compliance/analytics"
+    },
+    "cUSDCMockActive": {
+      "vault": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
+      "codeCommit": "6da84d9",
+      "runtimeBytes": 13018,
+      "note": "pre-audit-fix, pre-compliance/analytics"
+    },
+    "compliance": {
+      "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e",
+      "codeCommit": "de346f0",
+      "runtimeBytes": 15282
+    },
+    "analytics": {
+      "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
+      "codeCommit": "61a795b",
+      "runtimeBytes": 16914
+    },
+    "example": {
+      "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea",
+      "codeCommit": "pre-6da84d9",
+      "runtimeBytes": 11304
+    },
+    "verifiedBy": "eth_getCode runtime size + immutable-masked match vs forge builds, 2026-12-24"
+  },
+  "versions": {
+    "legacy": {
+      "status": "deployed (analytics era; dedicated analytics vault only)",
+      "sourceCommit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "tests": "73/73 VERIFIED LOCAL",
+      "note": "Active Live vaults are older legacy eras (see deployedVaultCodeEras), NOT 61a795b. Auditor separation is UI/SDK defense-in-depth only on all legacy vaults; candidate enforcement pending deployment."
+    },
+    "candidate": {
+      "status": "local-only — not deployed",
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "tests": "see frontend/src/verification.json candidateVersion",
+      "activeVaults": null,
+      "note": "Permanent employer/employee/auditor role separation. No candidate address exists until owner-approved migration."
+    }
+  },
+  "artifacts": [
+    {
+      "id": "legacy-abi",
+      "version": "legacy",
+      "status": "deployed",
+      "chainId": 97,
+      "sourceCommit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "path": "artifacts/payroll-vault/legacy/PayrollVault.abi.json",
+      "sha256": "96d703d793fa0bc203a078d91014fb3c7572cb97abfd1345c93f77de619ce055",
+      "bytes": 25252,
+      "generatedFrom": "forge build of contracts/src/PayrollVault.sol at 61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "legacy-bytecode",
+      "version": "legacy",
+      "status": "deployed",
+      "chainId": 97,
+      "sourceCommit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "path": "artifacts/payroll-vault/legacy/PayrollVault.bytecode.txt",
+      "sha256": "97db1cccaae8bb23f95264867d886831b5a6122208c584b33097c89c7cf61603",
+      "bytes": 37241,
+      "generatedFrom": "forge build creation bytecode at 61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "candidate-abi",
+      "version": "candidate",
+      "status": "local-only",
+      "chainId": 97,
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "path": "artifacts/payroll-vault/candidate/PayrollVault.abi.json",
+      "sha256": "a893697a24a22f823a6088b75575d6169f391bc5dbfba5c8c55f07e72fd391a2",
+      "bytes": 25838,
+      "generatedFrom": "forge build of contracts/src/PayrollVault.sol at eddf61ed2b1dfa637fd80613604bf109a22d1a89 (source unchanged since)",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "candidate-bytecode",
+      "version": "candidate",
+      "status": "local-only",
+      "chainId": 97,
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "path": "artifacts/payroll-vault/candidate/PayrollVault.bytecode.txt",
+      "sha256": "517d363cbd69a2c98f515b925e2a2cf20287193754bc6521df4f4f6b2a331233",
+      "bytes": 38071,
+      "generatedFrom": "forge build creation bytecode at eddf61ed2b1dfa637fd80613604bf109a22d1a89 (source unchanged since)",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "sdk-legacy-abi",
+      "version": "legacy",
+      "status": "deployed",
+      "chainId": 97,
+      "sourceCommit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "path": "packages/agent-sdk/artifacts/legacy/PayrollVault.abi.json",
+      "sha256": "96d703d793fa0bc203a078d91014fb3c7572cb97abfd1345c93f77de619ce055",
+      "bytes": 25252,
+      "generatedFrom": "byte-identical copy of artifacts/payroll-vault/legacy/PayrollVault.abi.json",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "sdk-candidate-abi",
+      "version": "candidate",
+      "status": "local-only",
+      "chainId": 97,
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "path": "packages/agent-sdk/artifacts/candidate/PayrollVault.abi.json",
+      "sha256": "a893697a24a22f823a6088b75575d6169f391bc5dbfba5c8c55f07e72fd391a2",
+      "bytes": 25838,
+      "generatedFrom": "byte-identical copy of artifacts/payroll-vault/candidate/PayrollVault.abi.json",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "sdk-candidate-bytecode",
+      "version": "candidate",
+      "status": "local-only",
+      "chainId": 97,
+      "sourceCommit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "path": "packages/agent-sdk/artifacts/candidate/PayrollVault.bytecode.txt",
+      "sha256": "517d363cbd69a2c98f515b925e2a2cf20287193754bc6521df4f4f6b2a331233",
+      "bytes": 38071,
+      "generatedFrom": "byte-identical copy of artifacts/payroll-vault/candidate/PayrollVault.bytecode.txt; used by SDK deploy-vault",
+      "generatedBy": "node scripts/artifacts.mjs"
+    },
+    {
+      "id": "frontend-abi-historical",
+      "version": "historical-example",
+      "status": "deployed-example-only",
+      "chainId": 97,
+      "sourceCommit": null,
+      "path": "frontend-abi.json",
+      "sha256": "30d5c7382f11713f100a8d26f7da4a7dc4a4a923749fdac5f3205be134090d71",
+      "bytes": 28601,
+      "generatedFrom": "historical example-vault (0x6148…7aea) address/ABI snapshot; NOT the active Live vault ABI",
+      "generatedBy": "node scripts/artifacts.mjs"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import { CONTRACTS, info, faucetStatus, runTotal } from './lib.mjs'
 const TOOLS = [
   {
     name: 'sealedpay_info',
-    description: 'SealedPay network, contracts and reference PayrollVault state on BSC testnet (chain 97). Start here to discover how to run confidential payroll sealed by Zama FHE.',
+    description: 'SealedPay network, contracts and official Legacy PayrollVault state on BSC testnet (chain 97). Start here to discover how to run confidential payroll sealed by Zama FHE.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => info(),
   },
@@ -33,7 +33,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        vault: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$', description: `PayrollVault address (default reference vault ${CONTRACTS.referenceVault})` },
+        vault: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$', description: `PayrollVault address (default official Legacy cPAY vault, read-only only — never a transaction fallback ${CONTRACTS.referenceVault})` },
         run: { type: 'number', description: 'Run id (default: current run)' },
       },
       additionalProperties: false,

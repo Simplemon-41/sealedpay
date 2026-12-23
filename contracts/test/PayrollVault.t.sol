@@ -5,6 +5,8 @@ import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
 import {PayrollVault} from "../src/PayrollVault.sol";
 import {MockConfidentialToken} from "./mocks/MockConfidentialToken.sol";
 import {ebool, euint64, euint128, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
+import {FHE} from "@fhevm/solidity/lib/FHE.sol";
+import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// Demo scenario (also the hackathon demo script): Alice 2,500 + Bob 3,500
 /// = total 6,000 (token base units in tests; on testnet multiply by 1e6).
@@ -817,5 +819,212 @@ contract PayrollVaultTest is TestFhevm {
         assertFalse(vault.canDecryptAnalytics(rejectedRunId, replacement.addr));
         // Historical ACL for the auditor present at funding remains.
         assertTrue(vault.canDecryptAnalytics(rejectedRunId, auditor.addr));
+    }
+
+    // ---- Phase 2.5 coverage hardening (meaningful behavior pins) -----------
+
+    function test_viewsDomainSeparatorAndClaimDigestNonce() public {
+        _setupSalaries();
+        address[] memory rosterNow = vault.roster();
+        assertEq(rosterNow.length, 2);
+        assertEq(rosterNow[0], alice.addr);
+        assertEq(rosterNow[1], bob.addr);
+        uint256 runId = _fundRun(TOTAL);
+        address[] memory runEmployees = vault.runEmployees(runId);
+        assertEq(runEmployees.length, 2);
+        assertEq(runEmployees[1], bob.addr);
+        assertEq(decrypt(vault.runSalaryOf(runId, alice.addr), vaultAddress, alice.key), ALICE_SALARY);
+        assertTrue(_finalize(runId));
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        assertEq(decrypt(vault.tokenBalanceOf(alice.addr), address(token), alice.key), ALICE_SALARY);
+        assertEq(
+            euint64.unwrap(vault.vaultTokenBalance()),
+            euint64.unwrap(token.confidentialBalanceOf(vaultAddress))
+        );
+        bytes32 expected = keccak256(abi.encode(
+            keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+            keccak256(bytes("PayrollVault")),
+            keccak256(bytes("1")),
+            block.chainid,
+            vaultAddress
+        ));
+        assertEq(vault.domainSeparator(), expected);
+        uint256 deadline = block.timestamp + 1 hours;
+        assertEq(
+            vault.claimDigestWithNonce(runId, alice.addr, vault.claimNonces(alice.addr), deadline),
+            vault.claimDigest(runId, alice.addr, deadline)
+        );
+        assertTrue(
+            vault.claimDigestWithNonce(runId, alice.addr, 99, deadline)
+                != vault.claimDigest(runId, alice.addr, deadline)
+        );
+        uint256 chainId = block.chainid;
+        vm.chainId(chainId + 1);
+        assertTrue(vault.domainSeparator() != expected);
+        vm.chainId(chainId);
+        assertEq(vault.domainSeparator(), expected);
+    }
+
+    function test_grantAuditorDuringOpenAnalyticsRunGetsScopedAcl() public {
+        _setupFiveSalaries(); // total 15,000, average 3,000, threshold 3,000
+        uint256 runId = _fundRun(15_000); // Pending, analytics live, no auditor yet
+        vm.prank(employer.addr);
+        vault.grantAuditor(auditor.addr);
+        assertEq(decrypt(vault.runTotal(runId), vaultAddress, auditor.key), 15_000);
+        assertEq(decrypt(vault.runFunded(runId), vaultAddress, auditor.key), 15_000);
+        (bool available, uint64 threshold, euint128 average, euint64 above, euint128 remaining) =
+            vault.runAnalytics(runId);
+        assertTrue(available);
+        assertEq(threshold, 3_000);
+        assertEq(decrypt(average, vaultAddress, auditor.key), 3_000);
+        assertEq(decrypt(above, vaultAddress, auditor.key), 2);
+        assertEq(decrypt(remaining, vaultAddress, auditor.key), 5_000);
+        assertTrue(vault.canDecryptAnalytics(runId, auditor.addr));
+        assertFalse(vault.canDecryptSalary(alice.addr, auditor.addr));
+        assertTrue(_finalize(runId));
+    }
+
+    function test_guardRevertsZeroTokenZeroAddressNotEmployeeEmptyRoster() public {
+        vm.expectRevert(PayrollVault.ZeroToken.selector);
+        new PayrollVault(address(0));
+
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.ZeroAddress.selector);
+        vault.addEmployee(address(0));
+
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(100, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.NotEmployee.selector);
+        vault.setSalary(auditor.addr, enc, proof);
+
+        vm.prank(employer.addr);
+        PayrollVault fresh = new PayrollVault(address(token));
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.EmptyRoster.selector);
+        fresh.createRun();
+
+        (externalEuint64 encZero, bytes memory proofZero) = encryptUint64(0, vaultAddress, employer.addr);
+        vm.prank(employer.addr);
+        vm.expectRevert(
+            abi.encodeWithSelector(PayrollVault.InvalidRunState.selector, 999, PayrollVault.RunState.None)
+        );
+        vault.fundRun(999, encZero, proofZero);
+
+        _setupSalaries();
+        _fundRun(TOTAL);
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.setAnalyticsThreshold(1_234);
+        address[] memory extra = new address[](1);
+        extra[0] = auditor.addr;
+        vm.prank(employer.addr);
+        vm.expectRevert(PayrollVault.RosterOrSalaryFrozen.selector);
+        vault.addEmployees(extra);
+    }
+
+    function test_fundRunWithNoSalariesSetCompletesAtZero() public {
+        uint256 runId = _fundRun(0);
+        assertTrue(_finalize(runId));
+        assertEq(decrypt(vault.runSalaryOf(runId, alice.addr), vaultAddress, alice.key), 0);
+        vm.prank(alice.addr);
+        vault.claim(runId);
+        vm.prank(bob.addr);
+        vault.claim(runId);
+        assertEq(uint256(vault.runState(runId)), uint256(PayrollVault.RunState.Completed));
+        assertEq(_tokenBalance(alice.addr, alice.key), 0);
+    }
+
+    function test_malformedClaimForSignaturesRevertWithoutBurningNonce() public {
+        uint256 runId = _activeRun();
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 digest = vault.claimDigest(runId, alice.addr, deadline);
+        (uint8 v, bytes32 r, bytes32 sigS) = vm.sign(alice.key, digest);
+        bytes memory good = abi.encodePacked(r, sigS, v);
+
+        vm.expectRevert(PayrollVault.InvalidClaimSignature.selector);
+        vault.claimFor(runId, alice.addr, deadline, new bytes(64));
+        vm.expectRevert(PayrollVault.InvalidClaimSignature.selector);
+        vault.claimFor(runId, alice.addr, deadline, abi.encodePacked(r, bytes32(type(uint256).max), v));
+        vm.expectRevert(PayrollVault.InvalidClaimSignature.selector);
+        vault.claimFor(runId, alice.addr, deadline, abi.encodePacked(r, sigS, uint8(29)));
+        vm.expectRevert(PayrollVault.InvalidClaimSignature.selector);
+        vault.claimFor(runId, alice.addr, deadline, abi.encodePacked(bytes32(0), bytes32(uint256(1)), uint8(27)));
+
+        assertEq(vault.claimNonces(alice.addr), 0);
+        vault.claimFor(runId, alice.addr, deadline, good);
+        assertEq(vault.claimNonces(alice.addr), 1);
+        assertEq(_tokenBalance(alice.addr, alice.key), ALICE_SALARY);
+    }
+
+    function test_reentrantTokenCannotReenterDuringClaim() public {
+        ReentrantToken hostile = new ReentrantToken();
+        vm.prank(employer.addr);
+        PayrollVault hostileVault = new PayrollVault(address(hostile));
+        hostile.setVault(hostileVault);
+        vm.prank(employer.addr);
+        hostileVault.addEmployee(alice.addr);
+        (externalEuint64 enc, bytes memory proof) =
+            encryptUint64(ALICE_SALARY, address(hostileVault), employer.addr);
+        vm.prank(employer.addr);
+        hostileVault.setSalary(alice.addr, enc, proof);
+        vm.prank(employer.addr);
+        uint256 runId = hostileVault.createRun();
+        (externalEuint64 encTotal, bytes memory proofTotal) =
+            encryptUint64(ALICE_SALARY, address(hostileVault), employer.addr);
+        vm.prank(employer.addr);
+        hostileVault.fundRun(runId, encTotal, proofTotal);
+        (bool matches, bytes memory decryptProof) =
+            decryptPublicWithSignatures(hostileVault.runMatches(runId));
+        assertTrue(matches);
+        hostileVault.finalizeRun(runId, matches, decryptProof);
+        hostile.arm();
+        vm.prank(alice.addr);
+        hostileVault.claim(runId);
+        assertEq(hostile.reentryError(), PayrollVault.Reentrant.selector);
+        assertEq(uint256(hostileVault.runState(runId)), uint256(PayrollVault.RunState.Completed));
+    }
+}
+
+/// Hostile-token probe: ERC-7984 has no transfer hooks, but the vault's
+/// reentrancy guard must still hold if a bound token ever calls back.
+contract ReentrantToken is ZamaMultiChainConfig {
+    PayrollVault public vault;
+    bool public armed;
+    bytes4 public reentryError;
+    euint64 private _balance;
+
+    function setVault(PayrollVault vault_) external {
+        vault = vault_;
+        _balance = FHE.asEuint64(0);
+        FHE.allowThis(_balance);
+    }
+
+    function arm() external {
+        armed = true;
+    }
+
+    function isOperator(address, address) external pure returns (bool) {
+        return true;
+    }
+
+    function confidentialBalanceOf(address) external view returns (euint64) {
+        return _balance;
+    }
+
+    function confidentialTransferFrom(address, address, euint64 amount) external returns (euint64) {
+        FHE.allowTransient(amount, msg.sender);
+        return amount;
+    }
+
+    function confidentialTransfer(address, euint64 amount) external returns (euint64) {
+        if (armed) {
+            armed = false;
+            try vault.finalizeRun(1, false, "") {} catch (bytes memory err) {
+                reentryError = bytes4(err);
+            }
+        }
+        FHE.allowTransient(amount, msg.sender);
+        return amount;
     }
 }

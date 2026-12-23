@@ -25,7 +25,11 @@
   "scripts": {
     "build": "vite build && node postbuild.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173",
-    "preview": "vite preview --host 127.0.0.1 --port 4173"
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test:vault-validation": "node scripts/test-vault-validation.mjs",
+    "test:walletconnect": "node scripts/test-walletconnect-state.mjs",
+    "test:artifacts": "node ../scripts/test-artifact-drift.mjs && node ../scripts/artifacts.mjs --check --no-build",
+    "test:frontend": "npm run test:vault-validation && npm run test:walletconnect && npm run test:artifacts"
   },
   "type": "module",
   "version": "0.1.0",

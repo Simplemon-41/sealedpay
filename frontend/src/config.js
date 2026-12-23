@@ -1,14 +1,24 @@
 // ============================================================================
-// SINGLE SWAP POINT — contract address + ABI + Zama network config.
-// When the confidential-token integration lands (see ../frontend-abi.json),
-// update ONLY this file: PAYROLL_VAULT_ADDRESS and PAYROLL_VAULT_ABI.
+// Contract addresses + legacy ABI + Zama network config.
+// Active Live vaults are older LEGACY code eras, verified by on-chain code
+// size/masked match 24 Dec 2026: cPAY vault = f818576 (audit-fixed,
+// pre-compliance/analytics), cUSDCMock vault = 6da84d9 (pre-audit-fix,
+// pre-compliance/analytics). The 61a795b analytics-era code (73/73) is live
+// only on the dedicated analytics vault; compliance code (de346f0) on the
+// dedicated compliance vault. The role-separation candidate (eddf61e,
+// 93/93) is local-only until owner-approved migration: do not point
+// PAYROLL_TOKENS at candidate addresses before then. Compliance/analytics
+// ABI entries below target those dedicated vaults, not the active vaults.
+// Artifact manifest/drift check: artifacts/payroll-vault/manifest.json +
+// `node scripts/artifacts.mjs --check` from the repo root.
 // ============================================================================
 import { parseAbi } from 'viem'
 
-// PayrollVault FINAL (confidential-token integrated) on BSC testnet, 16 Dec 2026.
-// Source of truth: ../frontend-abi.json. Employer = hackathon testnet wallet. Explorer:
-// https://testnet.bscscan.com/address/0x61486F5C6B6e2ff65e55e251E15957C3caA47aea
-export const PAYROLL_VAULT_ADDRESS = '0x61486F5C6B6e2ff65e55e251E15957C3caA47aea'
+// Older-code EXAMPLE vault (first live run, 16 Dec 2026). Read-only proof
+// surface only — never a transaction default or fallback. Active Live vaults
+// are PAYROLL_TOKENS[].vault below. frontend-abi.json is the historical
+// snapshot for this example vault, not the active-vault ABI source.
+export const EXAMPLE_VAULT_ADDRESS = '0x61486F5C6B6e2ff65e55e251E15957C3caA47aea'
 
 export const CHAIN = {
   id: 97,
@@ -39,13 +49,16 @@ export function isAllowedRpcUrl(value) {
 // token (cPAY or Zama's cUSDCMock) — the two are never mixed in one view.
 export const AMOUNT_DECIMALS = 6
 export const AMOUNT_SYMBOL = 'cPAY'
-export const TOKEN_ADDRESS = '0xbD875FBC6048461f703691793049Da082CeF9e78' // Zama cUSDCMock (ERC-7984)
+export const CUSDC_TOKEN_ADDRESS = '0xbD875FBC6048461f703691793049Da082CeF9e78' // Zama cUSDCMock (ERC-7984)
 export const UNDERLYING_ADDRESS = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC' // USDCMock, 6 decimals
 export const RUN_STATES = ['None','Draft','PendingVerification','Active','Rejected','Completed','Cancelled','Expired']
 
-// ABI of contracts/src/PayrollVault.sol (current deployment).
+// Legacy PayrollVault ABI subset used by the active deployed vaults.
+// Full legacy/candidate ABIs: artifacts/payroll-vault/{legacy,candidate}/.
+// Candidate additions (hasBeenAuditor + role errors) are intentionally NOT
+// here: adding them would not make legacy vaults enforce candidate rules.
 // externalEuint64 is bytes32 on the wire.
-export const PAYROLL_VAULT_ABI = parseAbi([
+export const LEGACY_PAYROLL_VAULT_ABI = parseAbi([
   'function employer() view returns (address)',
   'function auditor() view returns (address)',
   'function token() view returns (address)',
@@ -87,6 +100,30 @@ export const PAYROLL_VAULT_ABI = parseAbi([
   'function setAnalyticsThreshold(uint64 threshold)',
   'function runAnalytics(uint256 runId) view returns (bool, uint64, bytes32, bytes32, bytes32)',
   'function canDecryptAnalytics(uint256 runId, address who) view returns (bool)',
+  // Error decoding: legacy errors + candidate role-separation errors
+  // (candidate errors simply never emit on legacy vaults).
+  'error AlreadyClaimed()',
+  'error AlreadyEmployee()',
+  'error AuditorCannotBeEmployee()',
+  'error AuditorCannotBeEmployer()',
+  'error ClaimExpired(uint256 deadline)',
+  'error ClaimWindowClosed(uint256 runId,uint256 claimDeadline)',
+  'error ClaimWindowStillOpen(uint256 runId,uint256 claimDeadline)',
+  'error EmployeeCannotBeAuditor()',
+  'error EmptyRoster()',
+  'error InvalidClaimSignature()',
+  'error InvalidKMSSignatures()',
+  'error InvalidRunState(uint256 runId,uint8 state)',
+  'error NotEmployee()',
+  'error NotEmployer()',
+  'error OperatorNotSet()',
+  'error Reentrant()',
+  'error RosterOrSalaryFrozen()',
+  'error RunAlreadyOpen(uint256 runId)',
+  'error SenderNotAllowedToUseHandle(bytes32 handle,address sender)',
+  'error ZamaProtocolUnsupported()',
+  'error ZeroAddress()',
+  'error ZeroToken()',
 ])
 
 export const TOKEN_ABI = parseAbi([
@@ -134,13 +171,13 @@ export const PAYROLL_TOKENS = [
     id: 'cpay', symbol: 'cPAY', name: 'SealedPay cPAY (ours)',
     token: '0x03f858dAa54d72f3448051B221030757460F721f',
     vault: '0x893b79b266988Dd05931738809e741Db13751E0f',
-    faucet: true, gasless: true,
+    faucet: true, gasless: true, version: 'Legacy f818576 · pre-compliance/analytics', status: 'official',
   },
   {
     id: 'cusdc', symbol: 'cUSDCMock', name: "Zama official cUSDCMock",
-    token: TOKEN_ADDRESS,
+    token: CUSDC_TOKEN_ADDRESS,
     vault: '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', // gasless-enabled instance
-    faucet: false, gasless: true,
+    faucet: false, gasless: true, version: 'Legacy 6da84d9 · pre-compliance/analytics', status: 'official',
   },
 ]
 
@@ -168,7 +205,7 @@ export const ERC20_ABI = parseAbi([
 // Draft -> PendingVerification -> Active -> Completed. This vault/run stays
 // on BSC testnet permanently for judges to inspect.
 export const EXAMPLE_RUN = {
-  vault: PAYROLL_VAULT_ADDRESS,
+  vault: EXAMPLE_VAULT_ADDRESS,
   employer: '0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF',
   alice: '0xb99A3A557719fb33cda66F42777174B6B60fd667',
   bob: '0xc92Fc184546a0129694BFcC0c4416A3bd16260ea',
@@ -177,9 +214,9 @@ export const EXAMPLE_RUN = {
 export const PROOF_CONTRACTS = [
   ['PayrollVault (cPAY, gasless — active Live vault)', '0x893b79b266988Dd05931738809e741Db13751E0f', '0xa3d7700049d400ff0372392c8c5cb33380e91740cf6f76399bb1435104e586bb'],
   ['PayrollVault (cUSDCMock, gasless — active Live vault)', '0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA', '0x21d0b76c3385b9a40b07a637d5c9629e762a367eae4e720091f1ca70fb4dcf2d'],
-  ['PayrollVault (cUSDCMock, older-code example run)', PAYROLL_VAULT_ADDRESS, '0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9'],
+  ['PayrollVault (cUSDCMock, older-code example run)', EXAMPLE_VAULT_ADDRESS, '0x780a9bdfbe43023be0d0ff37013c177e425d3da98e6ff69c566a7e76bd2bded9'],
   ['cPAY (ConfidentialPayrollToken, fixed 100M)', '0x03f858dAa54d72f3448051B221030757460F721f', '0xef9493045c725fc129bd5882038fd618b3670657abe74160ee0dd4ac50a24db6'],
-  ['cUSDCMock (Zama official wrapper)', TOKEN_ADDRESS, ''],
+  ['cUSDCMock (Zama official wrapper)', CUSDC_TOKEN_ADDRESS, ''],
   ['PayrollVault (cPAY, dedicated compliance vault)', '0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e', '0xb0f9d8136a23f2899ed437525801c68862ecc9918a0c706afa37021f1ae9dee8'],
 ]
 export const PROOF_TXS = [

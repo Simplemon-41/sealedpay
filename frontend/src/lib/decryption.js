@@ -1,6 +1,6 @@
 // Zama relayer SDK wrapper: input encryption + authorized (EIP-712) decryption.
 // Loaded lazily so the demo mode never pays the WASM cost.
-import { ZAMA_BSC_TESTNET_CONFIG, PAYROLL_VAULT_ADDRESS, CHAIN } from '../config.js'
+import { ZAMA_BSC_TESTNET_CONFIG, CHAIN } from '../config.js'
 import { emitFhe, setDecryptSession } from './fheStatus.js'
 
 let instancePromise = null
@@ -26,7 +26,8 @@ const toHex = (bytes) =>
   '0x' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Encrypt one euint64 amount bound to (vault, sender). Returns {handle, inputProof} hex. */
-export async function encryptAmount(amountRaw, senderAddress, contractAddress = PAYROLL_VAULT_ADDRESS) {
+export async function encryptAmount(amountRaw, senderAddress, contractAddress) {
+  if (!contractAddress) throw new Error('encryptAmount requires an explicit vault/token contract address; there is no example-vault fallback.')
   emitFhe('Preparing payroll', 'loading Zama SDK (WASM + relayer config, chain 97)', 1)
   try {
     const fhevm = await getFhevmInstance()
@@ -45,7 +46,8 @@ export async function encryptAmount(amountRaw, senderAddress, contractAddress = 
  * Only succeeds if the ACL allows `userAddress` for that handle — that check
  * is enforced by the Zama KMS/relayer, not by this UI.
  */
-export async function userDecryptHandle(handle, userAddress, signTypedData, contractAddress = PAYROLL_VAULT_ADDRESS) {
+export async function userDecryptHandle(handle, userAddress, signTypedData, contractAddress) {
+  if (!contractAddress) throw new Error('userDecryptHandle requires an explicit contract address; there is no example-vault fallback.')
   try { return await userDecryptInner(handle, userAddress, signTypedData, contractAddress) } catch (e) { emitFhe(null); throw e }
 }
 async function userDecryptInner(handle, userAddress, signTypedData, contractAddress) {

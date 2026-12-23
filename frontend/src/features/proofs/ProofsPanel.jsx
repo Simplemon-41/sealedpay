@@ -1,6 +1,7 @@
 import { BadgeCheck, ExternalLink, FileCheck2 } from 'lucide-react'
 import { Card, short } from '../../components/ui.jsx'
-import { CHAIN, COMPLIANCE, EXAMPLE_RUN, PROOF_CONTRACTS, PROOF_TXS } from '../../config.js'
+import { CHAIN, COMPLIANCE, EXAMPLE_RUN, PAYROLL_TOKENS, PROOF_CONTRACTS, PROOF_TXS } from '../../config.js'
+import { menuUrl } from '../../lib/sitePath.js'
 import { VERIFICATION } from '../../lib/verification.js'
 
 const txLink = (hash) => `${CHAIN.explorer}/tx/${hash}`
@@ -23,6 +24,42 @@ function Row({ label, value, href, mono = true }) {
 export default function ProofsPanel() {
   return (
     <div className="grid gap-4">
+      <Card title="Verification Center — live Legacy vs local candidate" icon={BadgeCheck}>
+        <p className="text-sm leading-relaxed text-slate-300">
+          Read this first: the vaults Live mode opens today are <b>older Legacy code eras</b> on{' '}
+          <b>BSC Testnet (chain 97)</b> with <b>Zama FHE</b>. The permanent auditor/employee/employer
+          role-separation enforcement is a <b>candidate verified locally only</b> — it is not live until
+          the owner-approved migration deploys it. Nothing below mixes the two.
+        </p>
+        <ul className="mt-3 space-y-2">
+          <Row label="LEGACY · Active cPAY vault (f818576, pre-compliance/analytics)" value={`${short(PAYROLL_TOKENS[0].vault)} · VERIFIED ON-CHAIN configuration`} href={addrLink(PAYROLL_TOKENS[0].vault)} />
+          <Row label="LEGACY · Active cUSDCMock vault (6da84d9, pre-compliance/analytics)" value={`${short(PAYROLL_TOKENS[1].vault)} · VERIFIED ON-CHAIN configuration`} href={addrLink(PAYROLL_TOKENS[1].vault)} />
+          <Row label="LEGACY · Analytics-era tests (61a795b, dedicated analytics vault)" value={`${VERIFICATION.deployedVersion.tests.label} · VERIFIED LOCAL · commit ${VERIFICATION.deployedVersion.commit.slice(0, 7)}`} mono={false} />
+          <Row label="PENDING · Candidate role separation" value={`${VERIFICATION.candidateVersion.tests.label} · VERIFIED LOCAL · source ${VERIFICATION.candidateVersion.commit.slice(0, 7)} · auditor separation pending deployment`} mono={false} />
+          <Row label="VERIFIED LOCAL · PayrollVault coverage" value={`lines ${VERIFICATION.candidateVersion.coverage.lines} · statements ${VERIFICATION.candidateVersion.coverage.statements} · branches ${VERIFICATION.candidateVersion.coverage.branches} · functions ${VERIFICATION.candidateVersion.coverage.functions}`} mono={false} />
+          <Row label="VERIFIED LOCAL · Gas snapshot" value={`${VERIFICATION.candidateVersion.gasSnapshot.entries} entries · forge snapshot --check passed · local mock gas, not BSC gas`} mono={false} />
+          <Row label="VERIFIED LOCAL · Artifact drift check" value="Legacy ABI 88 entries · candidate ABI 92 entries · manifest SHA-256 + negative-control tests 5/5" href="https://github.com/Simplemon-41/sealedpay/blob/main/artifacts/payroll-vault/manifest.json" mono={false} />
+          <Row label="VERIFIED LOCAL · Frontend state tests" value={`WalletConnect ${VERIFICATION.frontendTests.walletConnectState} · vault validation mock ${VERIFICATION.frontendTests.vaultValidationMock} · no signing`} mono={false} />
+          <Row label="RECORDED · Analytics/compliance values" value="Values recorded from live runs; run state, policy, handles and ACL views VERIFIED ON-CHAIN" mono={false} />
+          <Row label="PENDING · WalletConnect real device" value="QR/deep-link on a physical phone still needs owner verification" mono={false} />
+          <Row label="Independent audit" value="Not audited — internal self-audit only; external audit required before mainnet" mono={false} />
+          <Row label="CI" value="Not active — workflow ready in docs/ci-tests.yml, not enabled; test results are local records" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[
+            ['View Contract', addrLink(PAYROLL_TOKENS[0].vault), true],
+            ['View Source Code', 'https://github.com/Simplemon-41/sealedpay', true],
+            ['View Test Results', 'https://github.com/Simplemon-41/sealedpay/blob/main/frontend/src/verification.json', true],
+            ['Privacy Model', menuUrl('security'), false],
+            ['Deployment History', 'https://github.com/Simplemon-41/sealedpay/blob/main/MIGRATION_READINESS.md', true],
+          ].map(([label, href, external]) => (
+            <a key={label} href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-700/60 bg-emerald-950/50 px-3.5 py-2 text-sm font-extrabold text-emerald-200 hover:bg-emerald-900/60">
+              {label}{external && <ExternalLink className="h-3.5 w-3.5" />}
+            </a>
+          ))}
+        </div>
+      </Card>
       <Card title="Network & example run" icon={BadgeCheck}>
         <ul className="space-y-2">
           <Row label="Chain" value={`${CHAIN.name} · chain ID ${CHAIN.id}`} mono={false} />

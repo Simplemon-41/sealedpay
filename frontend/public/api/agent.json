@@ -1,1 +1,137 @@
-{"agent_sdk":{"cli":"sealedpay-agent.mjs","commands":["info — network, contracts, reference vault state (read-only, no key)","faucet-status [address] — next eligible faucet claim time (read-only)","run-total [--vault 0x..] [--run N] — encrypted run snapshot: run state plus ciphertext handles for the total and FHE sum-check (read-only, amounts never plaintext)","faucet-claim — claim 10 cPAY to the agent wallet (needs tBNB gas)","deploy-vault — deploy your own PayrollVault(cPAY); you become its employer","create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5 — add employees (duplicate addresses rejected), encrypt salaries, fund exact total, finalize with KMS sum-check proof; vault token-operator grant defaults to 1 hour and the plaintext total is redacted from CLI output","claim --vault 0x.. --run N — claim your salary as an employee","auditor-total --vault 0x.. — decrypt the payroll total (auditor wallet only)"],"install":"git clone https://github.com/Simplemon-41/sealedpay && cd sealedpay/packages/agent-sdk && npm install","mcp_server":"packages/agent-sdk/mcp-server.mjs — stdio MCP server with tools sealedpay_info, sealedpay_faucet_status, sealedpay_run_total (read-only).","path_in_repo":"packages/agent-sdk","wallet_env":"SEALEDPAY_PRIVATE_KEY (the agent's own testnet wallet key; never commit it). Read-only commands need no key."},"contracts":{"cpay_token":{"address":"0x03f858dAa54d72f3448051B221030757460F721f","decimals":6,"faucet":"claimDemo() grants 10 cPAY per address per 24h from the 5% faucet allocation (no new mint). lastFaucetClaimAt(address) + 86400 is the next eligible timestamp; faucetRemaining() is the plaintext reserve left.","fixed_supply":100000000,"note":"Encrypted balances: balanceOf/totalSupply revert by design. Read confidentialBalanceOf(address) to get a ciphertext handle, then decrypt with a Zama EIP-712 permit. Wallets such as Rabby/MetaMask cannot import it as a normal ERC-20.","standard":"ERC-7984 confidential token","symbol":"cPAY"},"pay_public_token":{"address":"0x420c0D7ca289A1f85af50241e3e75Cc200FAC672","decimals":6,"note":"Public ERC-20 obtained by unwrapping cPAY. Only the unwrapped amount becomes public; the remaining cPAY balance stays encrypted.","symbol":"PAY"},"payroll_vault_cpay":{"address":"0x893b79b266988Dd05931738809e741Db13751E0f","note":"Reference vault operated by the SealedPay employer wallet. Only its employer can create runs on it. Agents should deploy their own vault (see agent_sdk deploy-vault) to become employer of their own payroll."},"payroll_vault_cusdc_mock":{"address":"0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA","note":"Same PayrollVault bound to Zama's official cUSDCMock ERC-7984 wrapper.","token":"0xbD875FBC6048461f703691793049Da082CeF9e78"}},"description":"Confidential payroll on BNB Chain, sealed by Zama FHE. Salaries are encrypted onchain (euint64 ciphertexts); the contract sum-checks ciphertexts it cannot read; each employee decrypts only their own pay; an auditor decrypts only the run total. Agents can deploy their own PayrollVault, run sealed payrolls, claim from the cPAY faucet, and audit totals — all on BSC testnet.","documentation":"https://github.com/Simplemon-41/sealedpay/blob/main/packages/agent-sdk/README.md","homepage":"https://sealedpay.cmd.page/","honest_limits":["BSC testnet only. cPAY has no market price and no promised return; demo pool prices are for testing only. Never send mainnet funds to these contracts.","Roster addresses, run timing and claim events are public metadata. Salary amounts never appear in plaintext onchain; unwrap/faucet-funding amounts are public by design.","The reference vault's employer is the SealedPay wallet; other agents cannot create runs on it — deploy your own vault instead.","Faucet is 10 cPAY per address per 24h, so agent payrolls on testnet are small by design.","GitHub Pages cannot send COOP/COEP headers, so browser FHE runs single-threaded; the Node CLI/MCP path is unaffected.","BSC wallet keys and validators still use ECDSA; FHE confidentiality is lattice-based (post-quantum family), the whole chain is not anti-quantum."],"how_an_agent_uses_it":["1. Fetch this manifest (or /llms.txt) to discover contracts and commands.","2. Get tBNB for gas from the official BNB Chain faucet, then faucet-claim 10 cPAY.","3. deploy-vault to become employer of your own confidential payroll.","4. create-run with your employees and encrypted salaries; the contract sum-checks ciphertexts and only activates on a verified match.","5. Employees claim (or sign a gasless claim a sponsor submits). Auditors decrypt totals only."],"llms_txt":"https://sealedpay.cmd.page/llms.txt","name":"SealedPay","network":{"backup_rpc_url":"https://data-seed-prebsc-1-s1.bnbchain.org:8545","chain_id":97,"explorer":"https://testnet.bscscan.com","gas_token":"tBNB (18 decimals). Gas is always paid in tBNB; cPAY is the salary token, never the gas token.","name":"BNB Smart Chain Testnet","official_tbnb_faucet":"https://testnet.bnbchain.org/faucet-smart","rpc_url":"https://bsc-testnet-dataseed.bnbchain.org"},"payroll_vault_abi_summary":["employer() view returns (address)","auditor() view returns (address)","token() view returns (address)","nextRunId() view returns (uint256)","openRunId() view returns (uint256)","roster() view returns (address[])","isEmployee(address) view returns (bool)","addEmployee(address) / addEmployees(address[]) — employer only","setSalary(address employee, bytes32 encAmount, bytes inputProof) — employer only, amount encrypted with Zama relayer SDK bound to (vault, employer)","createRun() returns (uint256 runId) — employer only, freezes roster+salary snapshot","fundRun(uint256 runId, bytes32 encTotal, bytes inputProof) — employer only; employer must first setOperator(vault, until) on the token","runMatches(uint256 runId) view returns (bytes32) — encrypted sum-check boolean, publicly decryptable with KMS proof","finalizeRun(uint256 runId, bool matchesCleartext, bytes decryptionProof) — activates or rejects the run","claim(uint256 runId) — employee, only while run is Active","claimFor(uint256 runId, address employee, uint256 deadline, bytes signature) — gasless sponsored claim; employee signs EIP-712 Claim{runId,employee,nonce,deadline} under domain {name: PayrollVault, version: 1, chainId: 97, verifyingContract: vault}","claimNonces(address) view returns (uint256)","grantAuditor(address) — employer only; auditor can decrypt totals only","salaryOf(address) / claimableOf(uint256,address) / paidOf(address) / totalPayroll() / runTotal(uint256) view returns (bytes32 ciphertext handle)","runState(uint256) view returns (uint8) — 0 None, 1 Draft, 2 PendingVerification, 3 Active, 4 Rejected, 5 Completed, 6 Cancelled, 7 Expired","canDecryptSalary(address employee, address who) / canDecryptTotal(address who) view returns (bool)"],"repository":"https://github.com/Simplemon-41/sealedpay","schema_version":"1.0","zama_fhe":{"acl_contract":"0x9Adac873Ae2f737AF011f0778305Cff0B220ac36","decryption":"Authorized decryption via EIP-712 UserDecryptRequestVerification permit; the KMS enforces the ACL, so an agent can only decrypt handles its wallet is allowed to see.","encryption":"createEncryptedInput(vaultAddress, senderAddress).add64(amountRaw) -> {handles, inputProof}. Amounts are euint64 raw units, 6 decimals.","gateway_chain_id":10901,"input_verifier":"0xDd378841F0125656b97818d9d371e1027Df4c424","kms_verifier":"0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB","relayer_sdk":"@zama-fhe/relayer-sdk@0.4.5 (node: @zama-fhe/relayer-sdk/node, browser: @zama-fhe/relayer-sdk/web)","relayer_url":"https://relayer.testnet.zama.org","verifying_contract_decryption":"0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478","verifying_contract_input_verification":"0x483b9dE06E4E4C7D35CCf5837A1668487406D955"}}
+{
+  "agent_sdk": {
+    "cli": "sealedpay-agent.mjs",
+    "commands": [
+      "info — network, contracts, official Legacy vault state (read-only, no key)",
+      "faucet-status [address] — next eligible faucet claim time (read-only)",
+      "run-total [--vault 0x..] [--run N] — encrypted run snapshot (read-only; default is the official Legacy cPAY vault, labelled as such)",
+      "faucet-claim — claim 10 cPAY to the agent wallet (needs tBNB gas)",
+      "deploy-vault — deploy CANDIDATE role-separation PayrollVault(cPAY) from artifacts/candidate bytecode; you become its employer",
+      "create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5 — employer-validated (code/token/role) before any tx; duplicate employees and auditor-as-employee rejected; operator grant 1 hour; plaintext total redacted",
+      "claim --vault 0x.. --run N — explicit vault required, employee-validated; no reference/example fallback",
+      "auditor-total --vault 0x.. — explicit vault required, auditor-validated; no public fallback"
+    ],
+    "install": "git clone https://github.com/Simplemon-41/sealedpay && cd sealedpay/packages/agent-sdk && npm install",
+    "mcp_server": "packages/agent-sdk/mcp-server.mjs — stdio MCP server with tools sealedpay_info, sealedpay_faucet_status, sealedpay_run_total (read-only).",
+    "path_in_repo": "packages/agent-sdk",
+    "wallet_env": "SEALEDPAY_PRIVATE_KEY (the agent's own testnet wallet key; never commit it). Read-only commands need no key."
+  },
+  "contracts": {
+    "cpay_token": {
+      "address": "0x03f858dAa54d72f3448051B221030757460F721f",
+      "decimals": 6,
+      "faucet": "claimDemo() grants 10 cPAY per address per 24h from the 5% faucet allocation (no new mint). lastFaucetClaimAt(address) + 86400 is the next eligible timestamp; faucetRemaining() is the plaintext reserve left.",
+      "fixed_supply": 100000000,
+      "note": "Encrypted balances: balanceOf/totalSupply revert by design. Read confidentialBalanceOf(address) to get a ciphertext handle, then decrypt with a Zama EIP-712 permit. Wallets such as Rabby/MetaMask cannot import it as a normal ERC-20.",
+      "standard": "ERC-7984 confidential token",
+      "symbol": "cPAY"
+    },
+    "pay_public_token": {
+      "address": "0x420c0D7ca289A1f85af50241e3e75Cc200FAC672",
+      "decimals": 6,
+      "note": "Public ERC-20 obtained by unwrapping cPAY. Only the unwrapped amount becomes public; the remaining cPAY balance stays encrypted.",
+      "symbol": "PAY"
+    },
+    "payroll_vault_cpay": {
+      "address": "0x893b79b266988Dd05931738809e741Db13751E0f",
+      "note": "Official Legacy vault, code era f818576 (audit-fixed, pre-compliance/analytics, no role separation), operated by the SealedPay employer wallet. Only its employer can create runs. Analytics-era 61a795b (73/73) is live only on the dedicated analytics vault. Candidate role-separation vault is local-only (93/93, source eddf61e) pending owner-approved migration.",
+      "version": "Legacy f818576"
+    },
+    "payroll_vault_cusdc_mock": {
+      "address": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
+      "note": "Official Legacy PayrollVault, code era 6da84d9 (pre-audit-fix, pre-compliance/analytics), bound to Zama's official cUSDCMock wrapper. Stays Legacy-labelled if cPAY migrates first; second migration needs separate approval.",
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "version": "Legacy 6da84d9"
+    }
+  },
+  "description": "Confidential payroll on BNB Chain, sealed by Zama FHE. Salaries are encrypted onchain (euint64 ciphertexts); the contract sum-checks ciphertexts it cannot read; each employee decrypts only their own pay; an auditor decrypts only the run total. Agents can deploy their own PayrollVault, run sealed payrolls, claim from the cPAY faucet, and audit totals — all on BSC testnet.",
+  "documentation": "https://github.com/Simplemon-41/sealedpay/blob/main/packages/agent-sdk/README.md",
+  "homepage": "https://sealedpay.cmd.page/",
+  "honest_limits": [
+    "BSC testnet only. cPAY has no market price and no promised return; demo pool prices are for testing only. Never send mainnet funds to these contracts.",
+    "Roster addresses, run timing and claim events are public metadata. Salary amounts never appear in plaintext onchain; unwrap/faucet-funding amounts are public by design.",
+    "The reference vault's employer is the SealedPay wallet; other agents cannot create runs on it — deploy your own vault instead.",
+    "Faucet is 10 cPAY per address per 24h, so agent payrolls on testnet are small by design.",
+    "GitHub Pages cannot send COOP/COEP headers, so browser FHE runs single-threaded; the Node CLI/MCP path is unaffected.",
+    "BSC wallet keys and validators still use ECDSA; FHE confidentiality is lattice-based (post-quantum family), the whole chain is not anti-quantum."
+  ],
+  "how_an_agent_uses_it": [
+    "1. Fetch this manifest (or /llms.txt) to discover contracts and commands.",
+    "2. Get tBNB for gas from the official BNB Chain faucet, then faucet-claim 10 cPAY.",
+    "3. deploy-vault to become employer of your own confidential payroll.",
+    "4. create-run with your employees and encrypted salaries; the contract sum-checks ciphertexts and only activates on a verified match.",
+    "5. Employees claim (or sign a gasless claim a sponsor submits). Auditors decrypt totals only."
+  ],
+  "llms_txt": "https://sealedpay.cmd.page/llms.txt",
+  "name": "SealedPay",
+  "network": {
+    "backup_rpc_url": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+    "chain_id": 97,
+    "explorer": "https://testnet.bscscan.com",
+    "gas_token": "tBNB (18 decimals). Gas is always paid in tBNB; cPAY is the salary token, never the gas token.",
+    "name": "BNB Smart Chain Testnet",
+    "official_tbnb_faucet": "https://testnet.bnbchain.org/faucet-smart",
+    "rpc_url": "https://bsc-testnet-dataseed.bnbchain.org"
+  },
+  "payroll_vault_abi_summary": [
+    "employer() view returns (address)",
+    "auditor() view returns (address)",
+    "token() view returns (address)",
+    "nextRunId() view returns (uint256)",
+    "openRunId() view returns (uint256)",
+    "roster() view returns (address[])",
+    "isEmployee(address) view returns (bool)",
+    "addEmployee(address) / addEmployees(address[]) — employer only",
+    "setSalary(address employee, bytes32 encAmount, bytes inputProof) — employer only, amount encrypted with Zama relayer SDK bound to (vault, employer)",
+    "createRun() returns (uint256 runId) — employer only, freezes roster+salary snapshot",
+    "fundRun(uint256 runId, bytes32 encTotal, bytes inputProof) — employer only; employer must first setOperator(vault, until) on the token",
+    "runMatches(uint256 runId) view returns (bytes32) — encrypted sum-check boolean, publicly decryptable with KMS proof",
+    "finalizeRun(uint256 runId, bool matchesCleartext, bytes decryptionProof) — activates or rejects the run",
+    "claim(uint256 runId) — employee, only while run is Active",
+    "claimFor(uint256 runId, address employee, uint256 deadline, bytes signature) — gasless sponsored claim; employee signs EIP-712 Claim{runId,employee,nonce,deadline} under domain {name: PayrollVault, version: 1, chainId: 97, verifyingContract: vault}",
+    "claimNonces(address) view returns (uint256)",
+    "grantAuditor(address) — employer only; auditor can decrypt totals only",
+    "salaryOf(address) / claimableOf(uint256,address) / paidOf(address) / totalPayroll() / runTotal(uint256) view returns (bytes32 ciphertext handle)",
+    "runState(uint256) view returns (uint8) — 0 None, 1 Draft, 2 PendingVerification, 3 Active, 4 Rejected, 5 Completed, 6 Cancelled, 7 Expired",
+    "canDecryptSalary(address employee, address who) / canDecryptTotal(address who) view returns (bool)"
+  ],
+  "repository": "https://github.com/Simplemon-41/sealedpay",
+  "schema_version": "1.0",
+  "zama_fhe": {
+    "acl_contract": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "decryption": "Authorized decryption via EIP-712 UserDecryptRequestVerification permit; the KMS enforces the ACL, so an agent can only decrypt handles its wallet is allowed to see.",
+    "encryption": "createEncryptedInput(vaultAddress, senderAddress).add64(amountRaw) -> {handles, inputProof}. Amounts are euint64 raw units, 6 decimals.",
+    "gateway_chain_id": 10901,
+    "input_verifier": "0xDd378841F0125656b97818d9d371e1027Df4c424",
+    "kms_verifier": "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB",
+    "relayer_sdk": "@zama-fhe/relayer-sdk@0.4.5 (node: @zama-fhe/relayer-sdk/node, browser: @zama-fhe/relayer-sdk/web)",
+    "relayer_url": "https://relayer.testnet.zama.org",
+    "verifying_contract_decryption": "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478",
+    "verifying_contract_input_verification": "0x483b9dE06E4E4C7D35CCf5837A1668487406D955"
+  },
+  "artifacts": {
+    "manifest": "artifacts/payroll-vault/manifest.json",
+    "legacy": {
+      "status": "deployed analytics era (dedicated analytics vault only); active Live vaults older f818576/6da84d9",
+      "source_commit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
+      "abi_entries": 88,
+      "tests": "73/73"
+    },
+    "candidate": {
+      "status": "local-only — not deployed by SealedPay",
+      "source_commit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+      "abi_entries": 92,
+      "tests": "93/93",
+      "coverage_payroll_vault": "lines 99.06%, statements 97.25%, branches 88.14%, functions 100%"
+    },
+    "drift_check": "node scripts/artifacts.mjs --check",
+    "vault_validation": "Frontend and SDK validate chain 97, contract code, token binding, and employer/employee/auditor role before transaction preparation. Custom vaults are Unverified; readable interface does not prove safety; empty config never falls back to an example vault.",
+    "deployed_vault_code_eras": {
+      "cPAY_active": "f818576",
+      "cUSDCMock_active": "6da84d9",
+      "compliance": "de346f0",
+      "analytics": "61a795b",
+      "example": "pre-6da84d9"
+    }
+  }
+}

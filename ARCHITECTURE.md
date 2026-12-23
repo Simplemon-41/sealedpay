@@ -65,10 +65,21 @@ aggregates. Average is integer division in token base units.
 
 ## Deployment guide (BSC testnet)
 
-1. Contracts: `cd contracts && forge test` (87/87 local-only candidate;
-   deployed version was 73/73), then `forge build`. See
-   `frontend/src/verification.json` for the single deployed/candidate
-   evidence source and `MIGRATION_READINESS.md` before any redeploy.
+1. Contracts: `cd contracts && forge test` (93/93 local-only candidate;
+   deployed Legacy version was 73/73), then `forge build`,
+   `forge coverage --exclude-tests` (PayrollVault lines 99.06%, statements
+   97.25%, branches 88.14%, functions 100%), and `forge snapshot --check`
+   (local mock-gas tripwire, not BSC gas). Artifact ABI/bytecode versions
+   live in `artifacts/payroll-vault/` (analytics-era Legacy `61a795b`,
+   dedicated analytics vault only; active vaults older `f818576`/`6da84d9`,
+   vs candidate
+   `eddf61e`) with SHA-256 manifest; `node scripts/artifacts.mjs --check`
+   fails on drift. See `frontend/src/verification.json` for the single
+   deployed/candidate evidence source and `MIGRATION_READINESS.md` before
+   any redeploy. Frontend/SDK validate chain 97, contract code, token
+   binding, and caller role before transaction preparation; custom vaults
+   are labelled Unverified and empty config never falls back to an example
+   vault.
 2. Deploy `PayrollVault(confidentialToken)` — one vault per token (token is
    immutable per vault). Scripts: `frontend/scripts/e2e-live.mjs`
    (cUSDCMock run), `e2e-compliance.mjs` (compliance proof),

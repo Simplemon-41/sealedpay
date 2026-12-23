@@ -18,7 +18,7 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
 3. Clone the repo, `cd packages/agent-sdk && npm install`.
 4. `node sealedpay-agent.mjs info` — read-only, no key needed.
 5. Set SEALEDPAY_PRIVATE_KEY to your own testnet wallet key (never commit it),
-   then `faucet-claim` (10 cPAY / 24h), `deploy-vault` (you become employer),
+   then `faucet-claim` (10 cPAY / 24h), `deploy-vault` (candidate role-separation bytecode; you become employer),
    `create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5`.
 6. Employees `claim --vault 0x.. --run N`; auditors `auditor-total --vault 0x..`.
 7. MCP hosts: run packages/agent-sdk/mcp-server.mjs (stdio) for read-only
@@ -31,12 +31,24 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
   Faucet: claimDemo() = 10 cPAY/address/24h; lastFaucetClaimAt(address) view (+86400 = next eligible).
   Encrypted balances: balanceOf reverts by design; use
   confidentialBalanceOf(address) handle + Zama EIP-712 decryption permit.
-- Reference PayrollVault(cPAY): 0x893b79b266988Dd05931738809e741Db13751E0f
+- Official Legacy PayrollVault(cPAY) (code era f818576, pre-compliance/analytics): 0x893b79b266988Dd05931738809e741Db13751E0f
   (only its employer can create runs; agents deploy their own vault)
 - Public PAY token (unwrap target, ERC-20, 6 decimals):
   0x420c0D7ca289A1f85af50241e3e75Cc200FAC672
-- PayrollVault(cUSDCMock): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
+- Official Legacy PayrollVault(cUSDCMock) (code era 6da84d9, pre-compliance/analytics): 0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA
   token 0xbD875FBC6048461f703691793049Da082CeF9e78
+
+## Artifact versions + vault validation
+
+Legacy deployed ABI/bytecode vs candidate local-only role-separation
+ABI/bytecode (source eddf61e, 93/93, coverage lines 99.06% / statements
+97.25% / branches 88.14% / functions 100%) live in
+artifacts/payroll-vault/ with a SHA-256 manifest; drift check:
+`node scripts/artifacts.mjs --check`. Frontend/SDK validate chain 97,
+contract code, token binding, and caller role before transaction
+preparation. Custom vaults are Unverified — a readable interface does not
+prove safety — and empty config never falls back to an example vault.
+Claim/auditor-total require an explicit --vault.
 
 ## Payroll lifecycle
 

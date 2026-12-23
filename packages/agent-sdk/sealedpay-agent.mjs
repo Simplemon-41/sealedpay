@@ -18,10 +18,11 @@
 // grant is refreshed (and any longer pre-existing grant shortened) on every
 // create-run; re-run create-run if funding is delayed past the hour. The
 // plaintext payroll total is never printed: create-run output redacts it.
-import { readFileSync } from 'node:fs'
 import {
-  CONTRACTS, VAULT_ABI, TOKEN_ABI, RUN_STATES, publicClient, agentAccount,
-  walletClient, readVault, write, encryptAmount, userDecrypt,
+  CONTRACTS, CANDIDATE_VAULT_ABI, CANDIDATE_VAULT_BYTECODE, VAULT_ARTIFACTS,
+  TOKEN_ABI, RUN_STATES, publicClient, agentAccount,
+  walletClient, readVault, write, writeVaultValidated, validateVaultForAction,
+  encryptAmount, userDecrypt,
   publicDecryptWithProof, toRaw, fromRaw, info, faucetStatus, runTotal,
 } from './lib.mjs'
 
@@ -64,12 +65,15 @@ async function main() {
 
     case 'deploy-vault': {
       const account = agentAccount()
-      const bytecode = readFileSync(new URL('./PayrollVault.bytecode.txt', import.meta.url), 'utf8').trim()
       const wc = walletClient(account)
-      const hash = await wc.deployContract({ abi: VAULT_ABI, bytecode, args: [CONTRACTS.cpay] })
+      // Candidate role-separation bytecode (eddf61e). This is NOT the legacy
+      // bytecode of the active SealedPay vaults; label it in output.
+      const hash = await wc.deployContract({
+        abi: CANDIDATE_VAULT_ABI, bytecode: CANDIDATE_VAULT_BYTECODE, args: [CONTRACTS.cpay],
+      })
       const receipt = await publicClient.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new Error(`Deploy reverted: ${hash}`)
-      return out({ ok: true, vault: receipt.contractAddress, employer: account.address,
+      return out({ ok: true, vault: receipt.contractAddress, employer: account.address, version: 'candidate role-separation', artifact: VAULT_ARTIFACTS.candidate,
         token: CONTRACTS.cpay, tx: hash,
         next: `node sealedpay-agent.mjs create-run --vault ${receipt.contractAddress} --employees 0xEmployee:1.5` })
     }
@@ -95,36 +99,47 @@ async function main() {
         seen.add(key)
       }
       const totalRaw = employees.reduce((s, e) => s + e.raw, 0n)
-      const employer = await readVault(vault, 'employer')
-      if (employer.toLowerCase() !== account.address.toLowerCase())
-        throw new Error(`Wallet ${account.address} is not the employer of vault ${vault} (employer is ${employer}). Deploy your own vault.`)
+      // Fresh configuration + employer-role validation before any tx prep.
+      // create-run amounts/operator grant are cPAY-specific.
+      const validation = await validateVaultForAction({
+        action: 'createRun', account: account.address, vault, expectedToken: CONTRACTS.cpay,
+      })
+      const auditor = flag('auditor')
+      if (auditor) {
+        if (!isAddress(auditor)) throw new Error('--auditor must be a 0x address')
+        if (auditor.toLowerCase() === account.address.toLowerCase())
+          throw new Error('Employer cannot become auditor. Choose an independent address.')
+        if (employees.some((e) => e.address.toLowerCase() === auditor.toLowerCase())
+          || validation.roster.some((a) => a.toLowerCase() === auditor.toLowerCase()))
+          throw new Error('An employee cannot become auditor. Choose an independent address.')
+      }
+      if (employees.some((e) => e.address.toLowerCase() === validation.auditor.toLowerCase()))
+        throw new Error('Employee list contains the current auditor. An auditor cannot become an employee.')
       const wc = walletClient(account)
       const txs = []
       const fresh = []
       for (const e of employees)
         if (!(await readVault(vault, 'isEmployee', [e.address]))) fresh.push(e.address)
-      if (fresh.length) txs.push(await write(wc, vault, VAULT_ABI, 'addEmployees', [fresh]))
+      if (fresh.length) txs.push(await writeVaultValidated(wc, account.address, vault, 'addEmployees', [fresh], validation))
       for (const e of employees) {
         const { handle, inputProof } = await encryptAmount(e.raw, account.address, vault)
-        txs.push(await write(wc, vault, VAULT_ABI, 'setSalary', [e.address, handle, inputProof]))
+        txs.push(await writeVaultValidated(wc, account.address, vault, 'setSalary', [e.address, handle, inputProof], validation))
       }
-      const auditor = flag('auditor')
       if (auditor) {
-        if (!isAddress(auditor)) throw new Error('--auditor must be a 0x address')
-        txs.push(await write(wc, vault, VAULT_ABI, 'grantAuditor', [auditor]))
+        txs.push(await writeVaultValidated(wc, account.address, vault, 'grantAuditor', [auditor], validation))
       }
       // Always (re)set the operator grant to the short 1-hour default, even
       // if the vault is already an operator: this also shortens any longer
       // pre-existing grant instead of leaving it standing.
       txs.push(await write(wc, CONTRACTS.cpay, TOKEN_ABI, 'setOperator',
         [vault, Math.floor(Date.now() / 1000) + OPERATOR_TTL_SECONDS]))
-      txs.push(await write(wc, vault, VAULT_ABI, 'createRun'))
+      txs.push(await writeVaultValidated(wc, account.address, vault, 'createRun', [], validation))
       const runId = await readVault(vault, 'openRunId')
       const enc = await encryptAmount(totalRaw, account.address, vault)
-      txs.push(await write(wc, vault, VAULT_ABI, 'fundRun', [runId, enc.handle, enc.inputProof]))
+      txs.push(await writeVaultValidated(wc, account.address, vault, 'fundRun', [runId, enc.handle, enc.inputProof], validation))
       const matchesHandle = await readVault(vault, 'runMatches', [runId])
       const { value, decryptionProof } = await publicDecryptWithProof(matchesHandle)
-      txs.push(await write(wc, vault, VAULT_ABI, 'finalizeRun', [runId, Boolean(value), decryptionProof]))
+      txs.push(await writeVaultValidated(wc, account.address, vault, 'finalizeRun', [runId, Boolean(value), decryptionProof], validation))
       const state = RUN_STATES[Number(await readVault(vault, 'runState', [runId]))]
       return out({ ok: state === 'Active', vault, runId: String(runId), runState: state,
         employees: employees.map((e) => e.address),
@@ -139,27 +154,35 @@ async function main() {
 
     case 'claim': {
       const account = agentAccount()
-      const vault = flag('vault') || CONTRACTS.referenceVault
-      if (!isAddress(vault)) throw new Error('--vault must be a 0x address')
+      const vault = flag('vault')
+      if (!isAddress(vault)) throw new Error('--vault 0x.. required for claim (no reference/example-vault fallback for transactions)')
+      const boundToken = await readVault(vault, 'token')
+      const validation = await validateVaultForAction({
+        action: 'claim', account: account.address, vault, expectedToken: boundToken,
+      })
       const runId = flag('run') ? BigInt(flag('run')) : await readVault(vault, 'openRunId')
       if (!runId) throw new Error('No open run; pass --run N')
       const state = RUN_STATES[Number(await readVault(vault, 'runState', [runId]))]
       if (state !== 'Active') throw new Error(`Claim locked: run ${runId} is ${state}, claims only while Active`)
-      const hash = await write(walletClient(account), vault, VAULT_ABI, 'claim', [runId])
-      return out({ ok: true, vault, runId: String(runId), employee: account.address, tx: hash,
-        note: 'Salary paid as encrypted cPAY; amount never appeared in plaintext.' })
+      const hash = await writeVaultValidated(walletClient(account), account.address, vault, 'claim', [runId], validation)
+      return out({ ok: true, vault, vaultClassification: validation.classification, runId: String(runId), employee: account.address, tx: hash,
+        note: 'Salary paid as encrypted token balance; amount never appeared in plaintext.' })
     }
 
     case 'auditor-total': {
       const account = agentAccount()
-      const vault = flag('vault') || CONTRACTS.referenceVault
-      if (!isAddress(vault)) throw new Error('--vault must be a 0x address')
+      const vault = flag('vault')
+      if (!isAddress(vault)) throw new Error('--vault 0x.. required for auditor-total (no reference/example-vault fallback)')
+      const boundToken = await readVault(vault, 'token')
+      const validation = await validateVaultForAction({
+        action: 'auditorTotal', account: account.address, vault, expectedToken: boundToken,
+      })
       if (!(await readVault(vault, 'canDecryptTotal', [account.address])))
         throw new Error(`${account.address} cannot decrypt totals of ${vault} (auditor only, enforced by the Zama KMS ACL)`)
       const handle = await readVault(vault, 'totalPayroll')
       if (/^0x0+$/.test(handle)) throw new Error('No encrypted total yet (no salaries set)')
       const value = await userDecrypt(handle, account, vault)
-      return out({ ok: true, vault, totalCpay: fromRaw(value), decryptedBy: account.address,
+      return out({ ok: true, vault, vaultClassification: validation.classification, total: fromRaw(value), decryptedBy: account.address,
         note: 'Total only — individual salaries stay sealed.' })
     }
 
@@ -170,13 +193,13 @@ Commands:
   faucet-status [0xAddress]              next eligible 10 cPAY faucet claim
   run-total [--vault 0x..] [--run N]     encrypted run snapshot (read-only)
   faucet-claim                           claim 10 cPAY (SEALEDPAY_PRIVATE_KEY, needs tBNB)
-  deploy-vault                           deploy your own PayrollVault(cPAY), you become employer
+  deploy-vault                           deploy CANDIDATE role-separation PayrollVault(cPAY), you become employer
   create-run --vault 0x.. --employees 0xA:2.5,0xB:3.5 [--auditor 0x..]
                                          duplicate employee addresses are rejected;
                                          vault token-operator grant defaults to 1 hour;
                                          plaintext total is redacted from output
-  claim --vault 0x.. [--run N]           claim your salary as an employee
-  auditor-total --vault 0x..             decrypt payroll total (auditor only)
+  claim --vault 0x.. [--run N]           claim salary (explicit vault required, employee-validated)
+  auditor-total --vault 0x..             decrypt payroll total (explicit vault, auditor-validated)
 Manifest: https://sealedpay.cmd.page/api/agent.json`)
       process.exit(cmd ? 1 : 0)
   }

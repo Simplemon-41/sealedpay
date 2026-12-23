@@ -52,12 +52,12 @@ export function parseRosterCsv(text) {
 }
 
 export default function CompanyPanel({ ctx }) {
-  const { mode, actions, busy, live, vaultAddr, tokenOpt, symbol, revealed, say } = ctx
+  const { mode, actions, busy, live, vaultAddr, tokenOpt, symbol, revealed, say, customVault: savedCustomVault, setCustomVault: saveCustomVault, vaultClassification, vaultValidation } = ctx
   const [csv, setCsv] = useState('')
   const [runs, setRuns] = useState(null)
   const [payday, setPayday] = useState(() => localStorage.getItem('cpay-payday') ?? '25')
   const [limit, setLimit] = useState(() => localStorage.getItem('cpay-approval-limit') ?? '')
-  const [customVault, setCustomVault] = useState(() => localStorage.getItem('cpay-custom-vault') ?? '')
+  const [customVault, setCustomVault] = useState(() => savedCustomVault ?? '')
 
   useEffect(() => { localStorage.setItem('cpay-payday', payday) }, [payday])
   useEffect(() => { localStorage.setItem('cpay-approval-limit', limit) }, [limit])
@@ -129,18 +129,26 @@ export default function CompanyPanel({ ctx }) {
         <Card title="Company vault — multi-employer" icon={Building2}>
           <p className="mb-3 text-sm text-slate-400">
             Every company runs its own PayrollVault instance; the employer address is immutable per vault.
-            Paste your company's vault to operate it here, or leave empty for the demo vault.
+            Paste your company's vault to operate it here, or leave empty for the official Legacy vault
+            for the selected token. A custom vault is unverified until you confirm its address out-of-band:
+            readable configuration never proves a contract is safe.
           </p>
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <input className={inputCls} placeholder="0x your company PayrollVault (optional)"
               value={customVault} onChange={(e) => setCustomVault(e.target.value)} />
             <button className={btnGhost} onClick={() => {
-              if (customVault && !isAddress(customVault)) { say('error', 'Invalid vault address.'); return }
-              localStorage.setItem('cpay-custom-vault', customVault.trim())
-              say('ok', customVault ? `Company vault set to ${short(customVault)} — reload to apply.` : 'Back to the demo vault — reload to apply.')
+              if (customVault.trim() && !isAddress(customVault)) { say('error', 'Invalid vault address. Nothing saved; the previous vault stays active.'); return }
+              saveCustomVault(customVault)
+              say('ok', customVault.trim()
+                ? `Unverified custom vault set to ${short(customVault.trim())}. Validation is running; transactions stay blocked until it passes.`
+                : `Back to the official Legacy ${tokenOpt.symbol} vault ${short(tokenOpt.vault)}.`)
             }}>Save vault</button>
           </div>
-          <p className="mt-2 font-mono text-xs text-slate-500">Active vault: {short(vaultAddr)} · token {symbol}</p>
+          <p className="mt-2 font-mono text-xs text-slate-500">
+            Active vault: {short(vaultAddr)} · token {symbol} ·{' '}
+            {vaultClassification?.kind === 'official' ? 'Official Legacy' : 'Unverified custom'} ·{' '}
+            validation {vaultValidation?.status ?? 'idle'}
+          </p>
         </Card>
       </div>
 

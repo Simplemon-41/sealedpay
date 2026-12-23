@@ -1,21 +1,48 @@
 {
+  "artifacts": {
+    "candidateAbiEntries": 92,
+    "driftCheck": "node scripts/artifacts.mjs --check",
+    "driftNegativeControl": "node scripts/test-artifact-drift.mjs (5/5, tamper + missing must fail)",
+    "legacyAbiEntries": 88,
+    "manifest": "artifacts/payroll-vault/manifest.json",
+    "sdkBytecode": "candidate artifacts/candidate/PayrollVault.bytecode.txt; stale pre-analytics SDK bytecode removed"
+  },
   "candidateVersion": {
-    "commit": null,
-    "contractVersion": "PayrollVault permanent auditor/employee role separation",
+    "commit": "eddf61ed2b1dfa637fd80613604bf109a22d1a89",
+    "contractVersion": "PayrollVault permanent auditor/employee/employer role separation",
+    "coverage": {
+      "branches": "88.14% (52/59)",
+      "command": "forge coverage --exclude-tests --report summary",
+      "contract": "src/PayrollVault.sol",
+      "functions": "100.00% (48/48)",
+      "lines": "99.06% (316/319)",
+      "note": "Coverage runs with optimizer disabled by Foundry; remaining gaps include optimizer-duplicated revert/modifier blocks that execute in tests but mis-attribute.",
+      "statements": "97.25% (353/363)",
+      "targets": "lines >=95, statements >=95, branches >=80, functions >=90 — all met"
+    },
     "evidence": "VERIFIED LOCAL",
-    "status": "LOCAL-ONLY \u2014 not deployed",
+    "gasSnapshot": {
+      "check": "forge snapshot --check passed 2026-12-24",
+      "entries": 93,
+      "file": "contracts/.gas-snapshot",
+      "note": "Local TestFhevm mock gas is a regression tripwire only; it is not BSC coprocessor gas.",
+      "toolchain": "forge 1.9.0, solc 0.8.27, cancun, optimizer 800 runs"
+    },
+    "status": "LOCAL-ONLY — not deployed; auditor separation pending deployment",
+    "testNote": "Candidate contract source is eddf61e. Phase 2.5 added 6 coverage tests (test files only, contract source unchanged), taking the local suite 87/87 to 93/93.",
     "testedAt": "2026-12-24",
     "tests": {
-      "label": "87/87",
-      "passed": 87,
-      "total": 87
+      "label": "93/93",
+      "passed": 93,
+      "total": 93
     }
   },
   "chainId": 97,
   "deployedVersion": {
     "commit": "61a795b6da2044e6dff646b29172e44bc8a9bddf",
-    "contractVersion": "PayrollVault with confidential compliance and salary analytics (deployed 22 Dec 2026)",
+    "contractVersion": "PayrollVault analytics-era Legacy (61a795b) — live on dedicated analytics vault 0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
     "evidence": "VERIFIED LOCAL",
+    "status": "LEGACY analytics era; active Live vaults run older Legacy code (see activeVaultCodeEras)",
     "testedAt": "2026-12-23",
     "tests": {
       "label": "73/73",
@@ -27,11 +54,51 @@
     "analyticsAndComplianceState": "VERIFIED ON-CHAIN for run state, policy, handles, and ACL views",
     "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
     "analyticsValues": "RECORDED",
-    "candidateContractTests": "87/87 VERIFIED LOCAL (local-only candidate, not deployed proof)",
+    "auditorSeparation": "PENDING deployment (candidate local-only)",
+    "candidateContractTests": "93/93 VERIFIED LOCAL (local-only candidate, not deployed proof)",
+    "ci": "Not active — workflow file ready in docs/ci-tests.yml, not enabled; no CI claim",
     "compliancePassValues": "RECORDED",
-    "deployedContractTests": "73/73 VERIFIED LOCAL",
-    "frontendLoads": "30 loads passed on exact Phase 2 production bundle (10 routes x desktop/390/320) on 2026-12-24; live route and bundle identity checked after redeploy",
+    "deployedContractTests": "73/73 VERIFIED LOCAL (analytics-era Legacy 61a795b; active Live vaults are older code eras)",
+    "frontendLoads": "Phase 2.5 exact production bundle: 30/30 loads (10 routes x desktop/390/320), overflow 0, broken images 0, unexpected console 0, 2026-12-24. VM browser RPC fetch is proxy-blocked, so Live banner correctly showed Validation blocked + recovery; vault configuration itself verified read-only via cast (chain 97, employer/token/code eras). Live bundle identity rechecked after Pages redeploy.",
+    "independentAudit": "Not audited",
     "walletConnectRealDevice": "PENDING owner verification"
   },
-  "schemaVersion": 1
+  "frontendTests": {
+    "artifactDrift": "5/5",
+    "note": "Mock/simulated only; no signing. WalletConnect real-device QR/deep-link remains PENDING owner verification.",
+    "vaultValidationMock": "16/16",
+    "walletConnectState": "12/12"
+  },
+  "network": "BSC Testnet",
+  "schemaVersion": 2,
+  "activeVaultCodeEras": {
+    "cPAY": {
+      "vault": "0x893b79b266988Dd05931738809e741Db13751E0f",
+      "codeCommit": "f818576",
+      "runtimeBytes": 13444,
+      "note": "audit-fixed, pre-compliance/analytics, no role separation"
+    },
+    "cUSDCMock": {
+      "vault": "0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA",
+      "codeCommit": "6da84d9",
+      "runtimeBytes": 13018,
+      "note": "pre-audit-fix, pre-compliance/analytics, no role separation"
+    },
+    "compliance": {
+      "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e",
+      "codeCommit": "de346f0",
+      "runtimeBytes": 15282
+    },
+    "analytics": {
+      "vault": "0x2bc3ab4055eadb99c9b7716158594f1abe68ced2",
+      "codeCommit": "61a795b",
+      "runtimeBytes": 16914
+    },
+    "example": {
+      "vault": "0x61486F5C6B6e2ff65e55e251E15957C3caA47aea",
+      "codeCommit": "pre-6da84d9",
+      "runtimeBytes": 11304
+    },
+    "verifiedBy": "eth_getCode runtime size + immutable-masked match against forge builds, 2026-12-24"
+  }
 }

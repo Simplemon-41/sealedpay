@@ -1,4 +1,4 @@
-# SealedPay Phase 2 migration readiness — no broadcast
+# SealedPay Phase 2.5 migration readiness — no broadcast
 
 Date: 24 Dec 2026. Status: **candidate local-only**. This document does not
 authorize contract deployment, wallet signing, spending, HackQuest edits, or
@@ -23,9 +23,13 @@ PayrollVault permanently separates employer, employee, and auditor addresses:
 
 Evidence source: `frontend/src/verification.json`.
 
-- Deployed version: **73/73 VERIFIED LOCAL**, commit
-  `61a795b6da2044e6dff646b29172e44bc8a9bddf`.
-- Candidate version: **87/87 VERIFIED LOCAL**, local-only, not deployed proof.
+- Analytics-era Legacy: **73/73 VERIFIED LOCAL**, commit
+  `61a795b6da2044e6dff646b29172e44bc8a9bddf`, live only on the dedicated
+  analytics vault. Active Live vaults are older code eras verified by
+  `eth_getCode` 24 Dec 2026: cPAY `f818576` (13,444 runtime bytes,
+  pre-compliance/analytics), cUSDCMock `6da84d9` (13,018 bytes,
+  pre-audit-fix/compliance/analytics). Compliance vault is `de346f0`.
+- Candidate version: **93/93 VERIFIED LOCAL**, local-only, not deployed proof.
 - Compliance PASS values: **RECORDED**.
 - Analytics values: **RECORDED**.
 - Analytics/compliance run state, policy, handles, ACL views:
@@ -99,30 +103,70 @@ Pure arithmetic estimator (no network/key/transaction):
 node scripts/migration-estimate.mjs 0.001126592
 ```
 
-## Gas and refill estimate
+## Gas and refill estimate (Phase 2.5, read-only, 24 Dec 2026)
 
-Assumptions: legacy gas price 0.1 gwei (`100000000` wei), recorded employer
-balance **0.001126592 tBNB**, one-vault simulation gas 5,077,603, and
-historical five-employee analytics e2e gas excluding deploy 5,848,336 from
-`analytics-state.json` receipts. Re-check balance and gas price immediately
-before any approved broadcast.
+Observed read-only on BSC Testnet (chain 97, block 150201485):
 
-| Scope | Gas | Cost | Cost + 30% buffer | Refill needed |
-| --- | ---: | ---: | ---: | ---: |
-| One candidate vault deploy | 5,077,603 | 0.0005077603 tBNB | 0.00066008839 tBNB | 0 |
-| Two candidate vault deploys | 10,155,206 | 0.0010155206 tBNB | 0.00132017678 tBNB | 0.00019358478 tBNB |
-| One deploy + analytics e2e | 10,925,939 | 0.0010925939 tBNB | 0.00142037207 tBNB | 0.00029378007 tBNB |
-| Two deploys + analytics e2e | 16,003,542 | 0.0016003542 tBNB | 0.00208046046 tBNB | 0.00095386846 tBNB |
+- Employer (both active vaults): `0xe46B81f57A9A6Ab05Aef116b5EBF56D7ee8F70bF`
+- Employer balance: **0.001126592073758155 tBNB**
+- Gas price: **0.1 gwei** (`100000000` wei)
+- Candidate deploy `eth_estimateGas` from employer with candidate artifact
+  bytecode + cPAY constructor arg: **3,938,015 gas** (no broadcast). The
+  earlier Foundry script simulation reported 5,077,603 including script
+  execution overhead; the budget below uses the higher script number
+  conservatively.
+- Historical receipts at 0.1 gwei: legacy deploy 3,067,967 gas,
+  `setSalary` 423,436, `fundRun` 1,002,492, gasless `claimFor` 788,977.
+- Historical five-employee analytics E2E excluding deploy: 5,848,336 gas
+  (`analytics-state.json` receipts). Local `.gas-snapshot` mock gas is a
+  regression tripwire only and is **not** used as BSC gas.
 
-Practical refill recommendation: **at least 0.0012 tBNB additional** for two
-candidate vaults plus one analytics e2e, claims/smoke checks, and buffer.
-For one cPAY candidate plus analytics e2e, refill **at least 0.0005 tBNB**.
+### Strategy: one cPAY candidate first
+
+Migrate **one cPAY candidate vault first**. The cUSDCMock vault stays
+active and explicitly labelled Legacy; a second migration needs separate
+owner approval. No token redeployment.
+
+### Complete one-cPAY-candidate E2E (15 transactions)
+
+| Step | Txs | Gas basis |
+| --- | ---: | --- |
+| Deploy candidate PayrollVault(cPAY) | 1 | 5,077,603 conservative script simulation (eth_estimateGas: 3,938,015) |
+| Setup: addEmployees batch, setSalary x5, setPolicy, setAnalyticsThreshold, grantAuditor, setOperator | 10 | inside historical analytics E2E |
+| createRun + fundRun + finalizeRun (sum-check + compliance booleans) | 3 | inside historical analytics E2E |
+| Employee claim (own-salary decrypt proof is off-chain) | 1 | 788,977 historical claimFor |
+| Auditor total/analytics decrypt, employee/auditor denial checks | 0 | off-chain ACL reads/decrypts |
+| Frontend cutover verification | 0 | build/QA/Pages only, no chain tx |
+| **Total** | **15** | **11,714,916 gas** |
+
+Cost at 0.1 gwei: **0.0011714916 tBNB**; with +30% buffer:
+**0.00152293808 tBNB**. Against the observed balance, minimum refill is
+**0.00039634608 tBNB** (round to **0.0004 tBNB**). Recommended maximum
+spend cap for this scope: **0.0016 tBNB**. Operational target **0.005 tBNB**
+only if obtained from a free faucet (refill 0.003873408 tBNB); never buy
+testnet gas for this.
+
+### Optional suppression (<5) proof on a separate vault (11 more txs)
+
+Analytics suppression cannot be re-proven on the migrated five-employee
+vault because the roster cannot shrink. A separate disposable candidate
+vault with 2 employees needs: deploy, addEmployees, setSalary x2,
+setPolicy, setAnalyticsThreshold, grantAuditor, setOperator, createRun,
+fundRun, finalizeRun = **11 txs**, allowance 8,077,603 gas (conservative
+deploy + 3,000,000 setup/run allowance). Combined with the complete E2E:
+26 txs, 19,792,519 gas, 0.0019792519 tBNB at 0.1 gwei, **0.00257302747
+tBNB with +30% buffer**, minimum refill **0.00144643547 tBNB** (round to
+**0.0015 tBNB**), recommended maximum cap **0.0026 tBNB**. Suppression is
+already VERIFIED LOCAL (93/93); this on-chain repeat is optional and needs
+its own owner approval.
+
+Re-check balance and gas price immediately before any approved broadcast.
 These are estimates, not spending authorization.
 
 ## Approved-migration checklist (future, owner-gated)
 
-1. Owner explicitly approves contract deployment scope: one cPAY vault or
-   both active-token vaults; confirm employer/auditor/employee addresses are
+1. Owner explicitly approves contract deployment scope: one cPAY candidate
+   vault first (cUSDCMock stays Legacy; second migration = separate approval); confirm employer/auditor/employee addresses are
    pairwise independent.
 2. Re-run `forge fmt --check`, `forge build`, and `forge test -vvv` twice;
    record candidate commit and test count in `verification.json` only after
@@ -160,7 +204,9 @@ After approved deployment and verification only:
 - Change `PAYROLL_TOKENS[].vault` in `frontend/src/config.js` to candidate
   addresses.
 - Add candidate rows to `PROOF_CONTRACTS`; keep old vaults labelled legacy.
-- Add `hasBeenAuditor` and candidate errors to `PAYROLL_VAULT_ABI`.
+- Switch the frontend ABI from `LEGACY_PAYROLL_VAULT_ABI` to the candidate
+  artifact ABI (`artifacts/payroll-vault/candidate/PayrollVault.abi.json`)
+  only for the migrated vault; keep Legacy labelling for cUSDCMock.
 - Update `frontend/src/verification.json` deployed/candidate sections with
   real commit, address, tx, and test evidence.
 - Build, QA, commit, then deploy GitHub Pages.

@@ -2,7 +2,7 @@
 
 # SealedPay — Confidential payroll on BNB Chain, sealed by FHE
 
-Contract tests: **73/73 deployed version** and **87/87 local-only role-separation candidate** (`forge test` in `contracts/`; single source: [frontend/src/verification.json](frontend/src/verification.json)). The candidate is not deployed and is not deployed proof. CI workflow ready to enable:
+Contract tests: **73/73 deployed version** and **93/93 local-only role-separation candidate** (`forge test` in `contracts/`; single source: [frontend/src/verification.json](frontend/src/verification.json)). The candidate is not deployed and is not deployed proof. CI workflow ready to enable:
 copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
 (the automation token lacks GitHub's `workflow` scope, so this one file needs a
 manual add — after that, GitHub Actions is the single source for the count).
@@ -327,7 +327,7 @@ historical totals they were granted. Role separation is policy, not code —
 in the **deployed** vault, `grantAuditor` does not reject the employer or
 an employee as auditor. The Phase 2 candidate contract rejects both, rejects
 current/former auditors as employees, and does not grant a replacement
-auditor the cancelled run's total/analytics; it is **87/87 VERIFIED LOCAL,
+auditor the cancelled run's total/analytics; it is **93/93 VERIFIED LOCAL,
 local-only until migration**. The frontend now validates auditor choice as
 defense-in-depth, but that does not make candidate enforcement live.
 
@@ -398,7 +398,7 @@ therefore slower/untested, not blocked by design.
   the same contract does not re-prompt. Client-side encryption + input
   proof takes a few seconds in the browser, so encrypt/decrypt actions
   show a busy state instead of appearing stuck.
-- **Mainnet readiness**: 73/73 deployed-version Foundry tests and 87/87
+- **Mainnet readiness**: 73/73 deployed-version Foundry tests and 93/93
   local-only candidate tests incl. adversarial cases
   (double claim, ACL violations, forged finalize, replay, underfunding
   refund, frozen roster), documented threat model, no plaintext salary
@@ -425,8 +425,23 @@ Contract tests (Foundry required):
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-cd contracts && forge test   # 87/87 candidate PASS (73/73 deployed version)
+cd contracts && forge test   # 93/93 candidate PASS (73/73 deployed version)
+forge coverage --exclude-tests --report summary  # PayrollVault 99.06/97.25/88.14/100
+forge snapshot --check                          # .gas-snapshot regression tripwire (local mock gas, not BSC gas)
+node ../scripts/artifacts.mjs --check           # legacy/candidate ABI+bytecode drift check
+node ../scripts/test-artifact-drift.mjs         # 5/5 incl. tamper/missing negative controls
+node ../frontend/scripts/test-vault-validation.mjs  # 16/16 mock vault validation, no signing
 ```
+
+Artifact versions are explicit: analytics-era Legacy ABI/bytecode (commit
+`61a795b`, 73/73, live only on the dedicated analytics vault; active Live
+vaults are older eras cPAY `f818576` / cUSDCMock `6da84d9`) vs candidate role-separation ABI/bytecode (source
+`eddf61e`, 93/93 local-only) under `artifacts/payroll-vault/` with SHA-256
+manifest. The frontend transacts with the Legacy ABI subset; the agent SDK
+deploys only the labelled candidate bytecode. Live vault identity is shown
+on every payroll surface: official Legacy vs **Unverified custom vault**,
+with chain/code/token-binding/employer/role validation before any
+transaction preparation and no example-vault fallback.
 
 Deploy your own vault to BSC testnet (legacy txs; testnet rejects
 EIP-1559 tips below 0.1 gwei):
@@ -520,7 +535,7 @@ were promised for later publication; no specific URLs were shared live.
 
 - [x] HackQuest registered (GitHub Simplemon-41; Zama track chosen at submission)
 - [x] Contracts + 73/73 deployed-version tests, deployed BSC testnet, employer funded 10,000 cUSDCMock
-- [x] Phase 2 role-separation candidate + 87/87 local tests (not deployed; migration pending owner approval)
+- [x] Phase 2 role-separation candidate + Phase 2.5 hardening: 93/93 local tests, PayrollVault coverage 99.06/97.25/88.14/100, gas snapshot, artifact drift check, custom-vault validation (candidate not deployed; migration pending owner approval)
 - [x] cPAY fixed-supply token + gasless `claimFor` vaults + unwrap/PAY/SimpleSwap, internal audit ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)), live gasless + swap proof ([E2E_LIVE.md](E2E_LIVE.md))
 - [x] [WHITEPAPER.md](WHITEPAPER.md) + [docs/GUIDES.md](docs/GUIDES.md)
 - [x] Frontend employer/employee/auditor, demo + live modes

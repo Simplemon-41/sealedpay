@@ -2,7 +2,7 @@
 
 Verified against `contracts/src/PayrollVault.sol` and
 `contracts/src/ConfidentialPayrollToken.sol`, and locked by the Foundry suite
-(73/73 deployed version and 87/87 local-only role-separation candidate,
+(73/73 deployed version and 93/93 local-only role-separation candidate,
 run locally; single source `frontend/src/verification.json`. CI workflow
 file ready in `docs/ci-tests.yml` but not yet enabled — automation token
 lacks GitHub `workflow` scope, so CI is not claimed active). Internal
@@ -43,7 +43,7 @@ amount becomes public; the remaining balance stays encrypted). Nothing else.
   does not reject the employer or an employee. The Phase 2 candidate
   rejects employer/employee auditors, rejects current/former auditors as
   employees (single and batch), and does not grant a replacement auditor a
-  cancelled/rejected funded run's exact total handle or analytics, including during a later Draft. It is 87/87
+  cancelled/rejected funded run's exact total handle or analytics, including during a later Draft. It is 93/93
   VERIFIED LOCAL and **not deployed**. Grants already made remain
   irrevocable, including historical ACL after cancellation; rotation only
   withholds future handles.

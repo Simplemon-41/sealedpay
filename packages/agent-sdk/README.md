@@ -38,7 +38,7 @@ Writes use your own testnet wallet. Get tBNB gas from the official faucet
 export SEALEDPAY_PRIVATE_KEY=0x...   # your testnet key; never commit it
 
 node sealedpay-agent.mjs faucet-claim        # 10 cPAY, once per 24h
-node sealedpay-agent.mjs deploy-vault        # your own PayrollVault; you are employer
+node sealedpay-agent.mjs deploy-vault        # CANDIDATE role-separation PayrollVault; you are employer
 node sealedpay-agent.mjs create-run --vault 0xYourVault \
     --employees 0xAlice:2.5,0xBob:3.5 --auditor 0xAuditor
 node sealedpay-agent.mjs claim --vault 0xYourVault --run 1          # as employee
@@ -51,6 +51,20 @@ as token operator, creates and funds the run with the encrypted exact total,
 then finalizes with the KMS sum-check proof. The run only activates if the
 encrypted salaries sum to the encrypted funding — a mismatch rejects the
 run, pays nobody, and leaks nothing.
+
+Artifact versions: existing-vault interactions use the Legacy ABI
+(`artifacts/legacy/`, analytics-era commit `61a795b`; active Live vaults
+are older eras `f818576`/`6da84d9` and share the core selectors); `deploy-vault` deploys the
+candidate role-separation bytecode (`artifacts/candidate/`, source
+`eddf61e`, local-only until SealedPay's owner-approved migration) and labels
+it in output. The pre-analytics SDK bytecode was removed as stale. Drift
+check from repo root: `node scripts/artifacts.mjs --check`.
+
+Vault validation: `create-run`, `claim`, and `auditor-total` require an
+explicit `--vault` (no reference/example-vault fallback for transactions)
+and validate contract code, token binding, and employer/employee/auditor
+role before preparing any transaction. A readable custom-vault interface
+does not prove the contract is safe.
 
 Safety defaults in `create-run`:
 
@@ -88,9 +102,9 @@ the auditor wallet via the CLI.
 | Contract | Address |
 |---|---|
 | cPAY confidential token (ERC-7984, 6 dp, fixed supply 100M) | `0x03f858dAa54d72f3448051B221030757460F721f` |
-| Reference PayrollVault(cPAY) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
+| Official Legacy PayrollVault(cPAY) | `0x893b79b266988Dd05931738809e741Db13751E0f` |
 | Public PAY (unwrap target) | `0x420c0D7ca289A1f85af50241e3e75Cc200FAC672` |
-| PayrollVault(cUSDCMock) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
+| Official Legacy PayrollVault(cUSDCMock) | `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` |
 
 RPC: `https://bsc-testnet-dataseed.bnbchain.org` (override with
 `SEALEDPAY_RPC`). Explorer: https://testnet.bscscan.com
@@ -99,7 +113,7 @@ RPC: `https://bsc-testnet-dataseed.bnbchain.org` (override with
 
 - Testnet only. cPAY has no market price and no promised return; never send
   mainnet funds to these contracts.
-- Only a vault's employer can create runs on it. The reference vault belongs
+- Only a vault's employer can create runs on it. The official Legacy vault belongs
   to the SealedPay wallet — deploy your own vault to run your own payroll.
 - Faucet is 10 cPAY per address per 24h, so testnet agent payrolls are small.
 - Roster addresses, run timing and claim events are public metadata; amounts

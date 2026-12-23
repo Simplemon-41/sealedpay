@@ -1,6 +1,7 @@
 // Minimal viem wiring for BSC testnet (chain 97) + injected wallet.
 import { createPublicClient, createWalletClient, custom, http, defineChain } from 'viem'
-import { CHAIN, PAYROLL_VAULT_ADDRESS, PAYROLL_VAULT_ABI, TOKEN_ADDRESS, TOKEN_ABI, isAllowedRpcUrl } from '../config.js'
+import { CHAIN, LEGACY_PAYROLL_VAULT_ABI, TOKEN_ABI, isAllowedRpcUrl } from '../config.js'
+import { assertValidationMatches, validateVaultForAction } from './vaultValidation.js'
 import { ensureBscTestnet } from './switchChain.js'
 import { emitFhe } from './fheStatus.js'
 
@@ -48,33 +49,84 @@ export async function connectWallet() {
   return { walletClient, address }
 }
 
-export const readVault = (functionName, args = [], vaultAddress = PAYROLL_VAULT_ADDRESS) =>
+// No address defaults anywhere below: an omitted vault/token is a bug, never
+// an implicit example-vault fallback.
+function requireExplicitAddress(address, label) {
+  if (!address) throw new Error(`${label} requires an explicit address; there is no example-vault fallback.`)
+  return address
+}
+
+export const readVault = (functionName, args = [], vaultAddress) =>
   publicClient.readContract({
-    address: vaultAddress,
-    abi: PAYROLL_VAULT_ABI,
+    address: requireExplicitAddress(vaultAddress, 'readVault'),
+    abi: LEGACY_PAYROLL_VAULT_ABI,
     functionName,
     args,
   })
 
-export async function writeVault(walletClient, account, functionName, args = [], vaultAddress = PAYROLL_VAULT_ADDRESS) {
+/** Live reader adapter for validateVaultForAction (read-only RPC). */
+export function vaultReader(vaultAddress) {
+  return {
+    getCode: (address) => publicClient.getCode({ address }),
+    readVault: (functionName, args = []) => readVault(functionName, args, vaultAddress),
+  }
+}
+
+export function validateLiveVault({ action, account, chainId, vaultAddress, tokenAddress, officialVaults }) {
+  return validateVaultForAction({
+    action, account, chainId, vaultAddress, tokenAddress, officialVaults,
+    reader: vaultReader(vaultAddress),
+  })
+}
+
+/**
+ * Vault writes require a fresh validation record matching the exact
+ * account/chain/vault/token context. Callers validate first (role-aware);
+ * this guard makes stale or skipped validation unable to send.
+ */
+export async function writeVault(walletClient, account, functionName, args = [], vaultAddress, validation) {
+  requireExplicitAddress(vaultAddress, 'writeVault')
+  assertValidationMatches(validation, {
+    account, chainId: CHAIN.id, vaultAddress, tokenAddress: validation?.tokenAddress,
+  })
   const sealed = ['setSalary', 'fundRun'].includes(functionName) ? 'Payroll sealed onchain' : 'Confirmed onchain'
   return submitAndConfirm(() => walletClient.writeContract({
-    address: vaultAddress, abi: PAYROLL_VAULT_ABI, functionName, args, account,
+    address: vaultAddress, abi: LEGACY_PAYROLL_VAULT_ABI, functionName, args, account,
   }), sealed)
 }
 
-export const readToken = (functionName, args = [], tokenAddress = TOKEN_ADDRESS) =>
-  publicClient.readContract({ address: tokenAddress, abi: TOKEN_ABI, functionName, args })
-export async function writeToken(walletClient, account, functionName, args = [], tokenAddress = TOKEN_ADDRESS) {
+export const readToken = (functionName, args = [], tokenAddress) =>
+  publicClient.readContract({
+    address: requireExplicitAddress(tokenAddress, 'readToken'),
+    abi: TOKEN_ABI, functionName, args,
+  })
+
+export async function writeToken(walletClient, account, functionName, args = [], tokenAddress, vaultGuard) {
+  requireExplicitAddress(tokenAddress, 'writeToken')
+  // Granting a vault operator rights over a confidential balance is a vault
+  // trust decision: it requires the same fresh vault validation as writes.
+  if (functionName === 'setOperator') {
+    if (!vaultGuard?.vaultAddress) {
+      throw new Error('setOperator requires vault validation context; operator grant blocked.')
+    }
+    assertValidationMatches(vaultGuard.validation, {
+      account, chainId: CHAIN.id,
+      vaultAddress: vaultGuard.vaultAddress, tokenAddress,
+    })
+    if (String(args[0]).toLowerCase() !== vaultGuard.vaultAddress.toLowerCase()) {
+      throw new Error('setOperator target does not match the validated vault; operator grant blocked.')
+    }
+  }
   return submitAndConfirm(
     () => walletClient.writeContract({ address: tokenAddress, abi: TOKEN_ABI, functionName, args, account }),
     'Confirmed onchain')
 }
 
 export const readContract = (address, abi, functionName, args = []) =>
-  publicClient.readContract({ address, abi, functionName, args })
+  publicClient.readContract({ address: requireExplicitAddress(address, 'readContract'), abi, functionName, args })
 
 export async function writeContract(walletClient, account, address, abi, functionName, args = [], value) {
+  requireExplicitAddress(address, 'writeContract')
   return submitAndConfirm(() => walletClient.writeContract({
     address, abi, functionName, args, account,
     ...(value !== undefined ? { value } : {}),

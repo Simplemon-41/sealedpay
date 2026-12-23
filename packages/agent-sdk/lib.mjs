@@ -1,6 +1,7 @@
 // SealedPay agent SDK core — shared by the CLI and the MCP server.
 // BSC testnet only (chain 97). Read-only helpers need no key; writes use the
 // agent's own wallet from SEALEDPAY_PRIVATE_KEY (never commit a key).
+import { readFileSync } from 'node:fs'
 import { createPublicClient, createWalletClient, http, defineChain, parseAbi, formatEther } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 
@@ -23,32 +24,27 @@ export const CONTRACTS = {
 export const DECIMALS = 6
 export const RUN_STATES = ['None', 'Draft', 'PendingVerification', 'Active', 'Rejected', 'Completed', 'Cancelled','Expired']
 
-export const VAULT_ABI = parseAbi([
-  'function employer() view returns (address)',
-  'function auditor() view returns (address)',
-  'function token() view returns (address)',
-  'function nextRunId() view returns (uint256)',
-  'function openRunId() view returns (uint256)',
-  'function roster() view returns (address[])',
-  'function isEmployee(address) view returns (bool)',
-  'function claimedInRun(uint256, address) view returns (bool)',
-  'function addEmployees(address[] employees)',
-  'function setSalary(address employee, bytes32 encAmount, bytes inputProof)',
-  'function createRun() returns (uint256)',
-  'function fundRun(uint256 runId, bytes32 encTotal, bytes inputProof)',
-  'function finalizeRun(uint256 runId, bool matchesCleartext, bytes decryptionProof)',
-  'function claim(uint256 runId)',
-  'function claimFor(uint256 runId, address employee, uint256 deadline, bytes signature)',
-  'function claimNonces(address employee) view returns (uint256)',
-  'function grantAuditor(address newAuditor)',
-  'function salaryOf(address employee) view returns (bytes32)',
-  'function totalPayroll() view returns (bytes32)',
-  'function runTotal(uint256 runId) view returns (bytes32)',
-  'function runMatches(uint256 runId) view returns (bytes32)',
-  'function runState(uint256 runId) view returns (uint8)',
-  'function canDecryptTotal(address who) view returns (bool)',
-  'constructor(address confidentialToken)',
-])
+// Artifact-versioned ABIs (see artifacts/payroll-vault/manifest.json in repo
+// root; drift check: node scripts/artifacts.mjs --check).
+// - LEGACY: analytics-era ABI, commit 61a795b, 73/73 (dedicated analytics
+//   vault). Active Live vaults are older eras (cPAY f818576, cUSDCMock
+//   6da84d9) sharing core selectors; compliance/analytics calls only work
+//   on the dedicated newer vaults.
+// - CANDIDATE: role-separation source, commit eddf61e, local-only until
+//   owner-approved migration. SDK deploy-vault deploys the CANDIDATE and
+//   labels it as such; interactions with existing vaults use the legacy ABI
+//   subset that both versions share.
+const loadArtifactJson = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'))
+export const LEGACY_VAULT_ABI = loadArtifactJson('./artifacts/legacy/PayrollVault.abi.json')
+export const CANDIDATE_VAULT_ABI = loadArtifactJson('./artifacts/candidate/PayrollVault.abi.json')
+export const CANDIDATE_VAULT_BYTECODE = readFileSync(
+  new URL('./artifacts/candidate/PayrollVault.bytecode.txt', import.meta.url), 'utf8').trim()
+export const VAULT_ARTIFACTS = Object.freeze({
+  legacy: { status: 'deployed analytics era (dedicated analytics vault); active vaults older f818576/6da84d9', sourceCommit: '61a795b6da2044e6dff646b29172e44bc8a9bddf', tests: '73/73' },
+  candidate: { status: 'local-only — not deployed by SealedPay', sourceCommit: 'eddf61ed2b1dfa637fd80613604bf109a22d1a89' },
+})
+/** Back-compat alias: existing-vault interactions use the legacy ABI. */
+export const VAULT_ABI = LEGACY_VAULT_ABI
 
 export const TOKEN_ABI = parseAbi([
   'function claimDemo()',
@@ -94,6 +90,73 @@ export async function write(wc, address, abi, functionName, args = []) {
   const receipt = await publicClient.waitForTransactionReceipt({ hash })
   if (receipt.status !== 'success') throw new Error(`Transaction reverted: ${hash}`)
   return hash
+}
+
+const isAddress = (v) => typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v)
+const norm = (v) => String(v ?? '').toLowerCase()
+const ROLE_BY_ACTION = {
+  createRun: 'employer', addEmployees: 'employer', setSalary: 'employer',
+  fundRun: 'employer', grantAuditor: 'employer', operatorGrant: 'employer',
+  claim: 'employee', auditorTotal: 'auditor',
+  finalizeRun: 'any', read: 'any',
+}
+
+/**
+ * Validate vault configuration + caller role before preparing a transaction.
+ * No default/example vault: `vault` and `expectedToken` are explicit.
+ * A readable interface does not prove a custom vault is safe; this only
+ * proves chain/code/token-binding/employer/roster/auditor facts.
+ */
+export async function validateVaultForAction({ action = 'read', account, vault, expectedToken, reader = publicClient } = {}) {
+  const role = ROLE_BY_ACTION[action]
+  if (!role) throw new Error(`Unknown vault action: ${action}. Transaction preparation blocked.`)
+  if (!vault) throw new Error('Explicit --vault address required; there is no example/reference-vault fallback for transactions.')
+  if (!isAddress(vault)) throw new Error(`Invalid vault address: ${vault}`)
+  if (!isAddress(expectedToken)) throw new Error('Explicit expected token address required for vault validation.')
+  if (role !== 'any' && !isAddress(account)) throw new Error('A signer account is required for this vault action.')
+  let code
+  try { code = await reader.getCode({ address: vault }) } catch {
+    throw new Error('RPC unavailable while validating vault; transaction preparation blocked. Retry when BSC testnet RPC is reachable.')
+  }
+  if (!code || code === '0x' || code === '0x0') throw new Error(`No contract code at ${vault} on BSC testnet; transaction preparation blocked.`)
+  let boundToken, employer, auditor, roster
+  try {
+    ;[boundToken, employer, auditor, roster] = await Promise.all([
+      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'token' }),
+      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'employer' }),
+      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'auditor' }),
+      reader.readContract({ address: vault, abi: LEGACY_VAULT_ABI, functionName: 'roster' }),
+    ])
+  } catch {
+    throw new Error('Vault does not expose expected PayrollVault configuration (token/employer/auditor/roster) or RPC reads failed; transaction preparation blocked.')
+  }
+  if (norm(boundToken) !== norm(expectedToken)) {
+    throw new Error(`Vault token mismatch: vault is bound to ${boundToken}, expected ${expectedToken}. Transaction preparation blocked.`)
+  }
+  const isEmployer = norm(account) === norm(employer)
+  const isAuditor = norm(auditor) !== '0x0000000000000000000000000000000000000000' && norm(account) === norm(auditor)
+  const isEmployee = Array.isArray(roster) && roster.some((a) => norm(a) === norm(account))
+  if (role === 'employer' && !isEmployer) throw new Error(`Wallet ${account} is not the employer of vault ${vault} (employer is ${employer}); transaction preparation blocked.`)
+  if (role === 'employee' && !isEmployee) throw new Error(`Wallet ${account} is not on the roster of vault ${vault}; claim preparation blocked.`)
+  if (role === 'auditor' && !isAuditor) throw new Error(`Wallet ${account} is not the auditor of vault ${vault}; total decryption blocked (no public fallback).`)
+  const official = [CONTRACTS.referenceVault, CONTRACTS.cusdcVault].some((a) => norm(a) === norm(vault))
+  return Object.freeze({
+    ok: true, action, role, chainId: 97, vault, expectedToken, boundToken,
+    employer, auditor, roster: [...roster], isEmployer, isEmployee, isAuditor,
+    classification: official ? 'official-legacy' : 'unverified-custom',
+  })
+}
+
+export async function writeVaultValidated(wc, account, vault, functionName, args, validation) {
+  if (!validation?.ok || norm(validation.vault) !== norm(vault)) {
+    throw new Error('Fresh vault validation matching this vault is required before writing; transaction blocked.')
+  }
+  // Role is re-checked against the validation record for employer/employee
+  // writes; finalizeRun is permissionless by design.
+  const role = ROLE_BY_ACTION[functionName]
+  if (role === 'employer' && !validation.isEmployer) throw new Error('Validation does not prove employer role; write blocked.')
+  if (role === 'employee' && !validation.isEmployee) throw new Error('Validation does not prove employee role; write blocked.')
+  return write(wc, vault, LEGACY_VAULT_ABI, functionName, args)
 }
 
 let fhevmPromise = null
@@ -178,7 +241,8 @@ export async function info() {
     contracts: CONTRACTS,
     cpay: { symbol, decimals: Number(decimals), faucet: '10 cPAY per address per 24h via claimDemo()' },
     referenceVault: { address: vault, employer, auditor, rosterSize: roster.length, currentRun, runState },
-    note: 'Testnet only. Deploy your own vault (deploy-vault) to run your own payroll; only a vault employer can create runs on it.',
+    artifacts: VAULT_ARTIFACTS,
+    note: 'Testnet only. Reference vault is official Legacy. deploy-vault deploys the candidate role-separation bytecode (local-only until SealedPay migration) and you become its employer; only a vault employer can create runs on it.',
   }
 }
 
