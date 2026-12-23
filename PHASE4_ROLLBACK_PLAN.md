@@ -1,9 +1,12 @@
 # SealedPay Phase 4 — rollback plan
 
-Status: prepared before the single owner-approved GitHub Pages cutover
-deployment. Rollback is authorized **at most once**, only if production
-acceptance fails. Frontend rollback does not change contracts, escrow,
-operator/auditor state, claims, or any on-chain state.
+Status: **cutover deployed and production verification PASS — rollback not
+used.** Release main `2ea85b1`, Pages deployment `gh-pages` `e69ebe3`,
+pages-build-deployment run 51426103852 success, live bundle byte-identical
+to QA bundle. This plan remains the record of the conditional one-time
+rollback that was authorized only if production acceptance had failed.
+Frontend rollback would not change contracts, escrow, operator/auditor
+state, claims, or any on-chain state.
 
 ## Release candidate (local QA PASS)
 
@@ -77,9 +80,11 @@ shows:
 ## Rollback procedure (only if a condition above is met)
 
 1. Stop. Do not deploy a second fix attempt.
-2. Revert the Phase 4 release commit on main (frontend paths included), or
-   redeploy the previous known-good Pages tree, as **one** rollback
-   deployment. Do not touch contracts or send any blockchain transaction.
+2. Redeploy the previous known-good Pages tree to `gh-pages` (revert the
+   `e69ebe3` deployment commit or restore the `0c495d7` tree) as **one**
+   rollback deployment. Pages source is the legacy `gh-pages` branch, so
+   reverting main alone would not roll back production. Do not touch
+   contracts or send any blockchain transaction.
 3. Verify production returns to baseline behavior: bundle
    `assets/index-CuJhGefR.js` / SHA-256 above (or hash-identical rebuild of
    `cc86278` frontend), default legacy cPAY, cUSDCMock unchanged, routes

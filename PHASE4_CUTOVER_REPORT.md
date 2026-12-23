@@ -1,11 +1,11 @@
 # SealedPay Phase 4 — frontend cutover report
 
-Status at commit time: **local preparation + acceptance QA PASS; owner
-approved exactly one GitHub Pages cutover deployment** ("ya pages cutover saja
-sesuai perintah chat gpt", 24 Dec 2026 02:52 WIB). Production verification
-results are appended after deployment in a docs-only follow-up (no second
-Pages deployment). Rollback at most once, only if production acceptance
-fails — see `PHASE4_ROLLBACK_PLAN.md`.
+Status: **DEPLOYED + PRODUCTION VERIFICATION PASS; rollback not used.**
+Owner approved exactly one GitHub Pages cutover deployment ("ya pages
+cutover saja sesuai perintah chat gpt", 24 Dec 2026 02:52 WIB). Release
+main commit `2ea85b12c2815ae9d56cf52298d842d14d3b3fe6`; Pages deployment
+commit `gh-pages` `e69ebe38dd0645ba54b88e6e28e849f14f57edab`;
+pages-build-deployment run 51426103852 success. See §7.
 
 Hard boundaries held: no blockchain transaction, no wallet signing, no tBNB
 spend, no contract deployment, no operator/auditor change, no extra claim,
@@ -122,22 +122,22 @@ instance from current bytecode and labels it as such.
 
 ## 5. Deployment and rollback scope
 
-- One GitHub Pages deployment via the existing workflow
-  (`.github/workflows/pages.yml`) triggered by pushing this release to main
-  (frontend paths). No `gh-pages` branch push is needed for the Actions
-  deployment; the `gh-pages` baseline commit remains the rollback reference.
+- One GitHub Pages deployment: Pages source is the **legacy `gh-pages`
+  branch** (verified via GitHub Pages API: build_type legacy, source
+  gh-pages `/`). The local `.github/workflows/pages.yml` is gitignored and
+  not in the repo, so pushing main did **not** deploy. The single approved
+  deployment was pushing the exact QA `frontend/dist` tree to `gh-pages`
+  as commit `e69ebe38dd0645ba54b88e6e28e849f14f57edab`
+  ("Deploy: Phase 4 Official Current cPAY cutover (main 2ea85b1)"),
+  triggering pages-build-deployment run 51426103852 (success,
+  2026-12-23T20:03:59Z–20:04:49Z). No second deployment; rollback not used.
 - Rollback target: `gh-pages` `0c495d7fc450169696da24cd25bdff4ee7dd330b`,
   bundle `assets/index-CuJhGefR.js`, 1,003,257 bytes, SHA-256
   `9b39b88c5e76a0b3e931f2ab4126755fae06f78fcbbba713ebdd5211bc9a04a7`,
   previous default legacy cPAY. Conditions/procedure:
   `PHASE4_ROLLBACK_PLAN.md`.
-- Production verification after deployment: live bundle filename/SHA-256 vs
-  QA bundle, 10 routes × desktop/390/320, default/legacy/cUSDCMock banner
-  mapping, proofs content/links without wallet, labels, read-only RPC
-  candidate/run/ACL/operator-expired/nonce. Results appended below after
-  deployment; if acceptance fails under the rollback conditions, one
-  rollback deployment and baseline verification instead, no second fix
-  deployment.
+- Production verification: §7. Acceptance passed, so the conditional
+  one-time rollback was not used and no second deployment was made.
 
 ## 6. Drafts and next separate approvals
 
@@ -150,6 +150,39 @@ instance from current bytecode and labels it as such.
   renewal/auditor change/contract deployment/signing/spend, cUSDCMock
   migration, independent audit engagement.
 
-## 7. Production verification
+## 7. Production verification — PASS (rollback not used)
 
-PENDING at commit time — appended after the single Pages deployment.
+Verified 24 Dec 2026 ~03:05 WIB after the single deployment:
+
+- Live `https://sealedpay.cmd.page/` serves
+  `assets/index-S92UyMFv.js`. Downloaded live bundle is **byte-identical**
+  to the local QA bundle (`cmp` clean): 1,015,413 bytes, SHA-256
+  `831f126e032adf73e9a2b6635b4a7fcb3d412fac346381369df325c607482500`.
+  Live `/api/agent.json` and `/llms.txt` are also byte-identical to the QA
+  dist copies.
+- All 10 production routes return HTTP 200 and reference the same bundle:
+  `/`, `/employer/`, `/employee/`, `/auditor/`, `/company/`, `/proofs/`,
+  `/compliance/`, `/playground/`, `/security/`, `/guide/`.
+- Route/viewport behaviour (desktop/390/320, overflow 0, broken images 0,
+  unexpected app console 0, landing/proofs content, banner mapping default
+  Official Current / legacy deep link Official Legacy no-analytics /
+  cUSDCMock unchanged / Example Only / custom / invalid) was verified on
+  the **hash-identical exact bundle locally (30/30)**. Direct live browser
+  QA from this VM failed at navigation with `ERR_TUNNEL_CONNECTION_FAILED`
+  (VM egress proxy), so live rendered-route QA is claimed only via the
+  hash-identical-bundle method plus live HTTP/bundle/metadata checks above
+  — stated honestly, not as a direct live browser pass.
+- Read-only RPC recheck (chain 97, block 150212182): Alice claimed true,
+  Bob/Charlie/David/Eve false; salary own-only for all five (employer and
+  auditor false); total/analytics auditor-only (employer/Alice/outsider
+  false); `hasBeenAuditor` true; operator false (expired, not renewed);
+  employer nonce 110/110. No signing, no transaction, no spend in Phase 4.
+- Pages deployment: `gh-pages`
+  `e69ebe38dd0645ba54b88e6e28e849f14f57edab`, run 51426103852 success.
+  Rollback target remains baseline `0c495d7` / `index-CuJhGefR.js`;
+  **rollback not used**, no second deployment.
+- Correction recorded: two stale evidence strings in source
+  `frontend/src/verification.json` (pre-approval cutover/CI notes) were not
+  present in the shipped dist bundle (grep clean) and were corrected in a
+  main-only follow-up commit; that follow-up does not deploy Pages (legacy
+  `gh-pages` source) and `gh-pages` was not pushed again.

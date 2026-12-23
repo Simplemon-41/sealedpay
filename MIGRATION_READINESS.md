@@ -12,7 +12,10 @@ Official Legacy cPAY remains explicit-deep-link only and cUSDCMock Official
 Legacy is unchanged.** Full evidence: `PHASE3_CPAY_REPORT.md`,
 `phase3-cpay-state.json`, `PHASE4_PRE_CUTOVER_VERIFICATION.md`. Owner
 approved exactly one GitHub Pages cutover deployment for this release (plus
-one rollback only if production acceptance fails). cUSDCMock migration,
+one rollback only if production acceptance fails). Deployed as `gh-pages`
+`e69ebe3` from main `2ea85b1`; production verification PASS (live bundle
+byte-identical to QA bundle); rollback not used — see
+`PHASE4_CUTOVER_REPORT.md` §7. cUSDCMock migration,
 HackQuest edits, X posts, further claims/runs, operator renewal, auditor
 rotation, signing, and any blockchain transaction remain outside that
 approval and require separate explicit owner approval.
