@@ -10,16 +10,17 @@ import { menuUrl, siteRoot } from '../lib/sitePath.js'
 import PlaygroundPanel from '../features/playground/PlaygroundPanel.jsx'
 import { CURRENT_TESTS } from '../lib/verification.js'
 
-function Reveal({ children, delay = 0, className = '' }) {
+function Reveal({ children, delay = 0, className = '', as = 'div' }) {
   const reduce = useReducedMotion()
+  const MotionTag = as === 'li' ? motion.li : motion.div
   return (
-    <motion.div className={className}
+    <MotionTag className={className}
       initial={reduce ? false : { opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}>
       {children}
-    </motion.div>
+    </MotionTag>
   )
 }
 
@@ -79,7 +80,7 @@ export function LandingTop() {
             src={`${siteRoot()}SealedPay-demo.mp4`} />
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <a href={`${siteRoot()}SealedPay-demo.mp4`}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Watch demo video (0:40)</a>
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-700 px-5 font-extrabold text-white hover:bg-emerald-800">Watch demo video (0:40)</a>
             <a href="https://github.com/Simplemon-41/sealedpay/blob/main/PITCH.md" target="_blank" rel="noreferrer"
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-emerald-400/40 px-5 font-extrabold text-emerald-300 hover:bg-emerald-400/10">Read the pitch deck</a>
           </div>
@@ -90,17 +91,17 @@ export function LandingTop() {
         <SectionHead eyebrow="How it works" title="Three roles, one encrypted truth"
           sub="The same run, seen three ways — and each view is enforced by cryptography, not by trusting a server." />
         <ol className="relative mt-8 grid gap-4 lg:grid-cols-3">
-          <div aria-hidden="true" className="absolute top-10 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent lg:block" />
+          <li aria-hidden="true" className="absolute top-10 right-[16%] left-[16%] hidden h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent lg:block" />
           {STEPS.map(([Icon, title, desc], i) => (
-            <Reveal key={title} delay={i * 0.12}>
-              <li className="relative h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 text-center transition hover:border-cyan-400/40">
+            <Reveal as="li" key={title} delay={i * 0.12}>
+              <div className="relative h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 text-center transition hover:border-cyan-400/40">
                 <span className="relative mx-auto grid h-14 w-14 place-items-center rounded-full border border-emerald-400/30 bg-slate-950 text-emerald-300 shadow-[0_0_30px_rgba(16,185,129,0.35)]">
                   <Icon className="h-6 w-6" />
-                  <span className="absolute -top-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-emerald-500 text-xs font-extrabold text-white">{i + 1}</span>
+                  <span className="absolute -top-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-emerald-700 text-xs font-extrabold text-white">{i + 1}</span>
                 </span>
                 <h3 className="mt-4 font-extrabold text-white">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{desc}</p>
-              </li>
+              </div>
             </Reveal>
           ))}
         </ol>
@@ -108,7 +109,7 @@ export function LandingTop() {
           <PlaygroundPanel />
         </Reveal>
         <Reveal className="mt-8 text-center">
-          <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-500 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 hover:shadow-emerald-400/40">
+          <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-emerald-700 px-7 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-800 hover:shadow-emerald-400/40">
             Launch Testnet App <ArrowDown className="h-5 w-5" />
           </a>
           <p className="mt-2.5 text-xs text-slate-500">Demo mode needs no wallet. Live mode defaults to the Official Current cPAY vault on BSC testnet — no real funds. Legacy cPAY records remain available by explicit deep link.</p>
@@ -137,8 +138,8 @@ export function FaucetGuide({ faucet }) {
         sub="Free testnet tokens in about two minutes, on phone or laptop. No real funds anywhere in this demo." />
       <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {FAUCET_STEPS.map(([Icon, title, desc], i) => (
-          <Reveal key={title} delay={(i % 3) * 0.08}>
-            <li className="h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-amber-400/40">
+          <Reveal as="li" key={title} delay={(i % 3) * 0.08}>
+            <div className="h-full rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-amber-400/40">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-500/12 text-amber-300">
                 <Icon className="h-5 w-5" />
               </span>
@@ -147,7 +148,7 @@ export function FaucetGuide({ faucet }) {
               {i === 2 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-extrabold text-white shadow-lg shadow-amber-500/25 transition hover:bg-amber-400">
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-700 px-4 text-sm font-extrabold text-white shadow-lg shadow-amber-500/25 transition hover:bg-amber-800">
                     Official BNB Chain faucet <ExternalLink className="h-4 w-4" />
                   </a>
                   <a href="https://faucet.zalalena.com/bsc" target="_blank" rel="noreferrer"
@@ -158,16 +159,16 @@ export function FaucetGuide({ faucet }) {
               )}
               {i === 3 && (
                 <button onClick={faucet?.onClaim} disabled={faucet?.busy}
-                  className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 disabled:opacity-60">
+                  className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-700 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-800 disabled:opacity-60">
                   {faucet?.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Coins className="h-5 w-5" />}
                   Claim 10 cPAY faucet
                 </button>
               )}
-            </li>
+            </div>
           </Reveal>
         ))}
-        <Reveal delay={0.16}>
-          <li className="h-full rounded-3xl border border-red-400/30 bg-red-950/30 p-5">
+        <Reveal as="li" delay={0.16}>
+          <div className="h-full rounded-3xl border border-red-400/30 bg-red-950/30 p-5">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-red-500/12 text-red-300">
               <ShieldAlert className="h-5 w-5" />
             </span>
@@ -177,7 +178,7 @@ export function FaucetGuide({ faucet }) {
               <li>Never enter your seed phrase or private key on any website, including this one. SealedPay only asks your wallet to sign.</li>
               <li>Already claimed today? The cPAY faucet cooldown is 24 hours per address; the official tBNB faucet allows one claim per 24 hours (the third-party alternative, one per hour).</li>
             </ul>
-          </li>
+          </div>
         </Reveal>
       </ol>
       <p className="mt-4 text-center text-xs text-slate-500">
@@ -188,7 +189,7 @@ export function FaucetGuide({ faucet }) {
       <Reveal>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
           <p className="text-sm text-slate-300"><b className="text-white">Add BSC Testnet / cPAY / PAY to your wallet</b> — moved to the dedicated token page so this page stays clean.</p>
-          <a href={menuUrl('cPAY')} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400">Open cPAY page</a>
+          <a href={menuUrl('cPAY')} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-700 px-5 font-extrabold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-800">Open cPAY page</a>
         </div>
       </Reveal>
     </section>

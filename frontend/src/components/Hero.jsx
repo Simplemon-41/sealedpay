@@ -18,7 +18,7 @@ const CIPHER_ROWS = [
 export default function Hero({ controls }) {
   const reduce = useReducedMotion()
   return (
-    <header className="hero-shell relative overflow-hidden rounded-[2rem] border border-emerald-400/20 px-5 py-7 shadow-[0_30px_80px_-30px_rgba(16,185,129,0.45)] sm:px-8 sm:py-9">
+    <header className="hero-shell relative overflow-hidden rounded-[2rem] border border-emerald-400/20 px-5 py-5 shadow-[0_30px_80px_-30px_rgba(16,185,129,0.45)] sm:px-8 sm:py-8">
       <div className="hero-grid" aria-hidden="true" />
       <motion.div aria-hidden="true" className="hero-orb hero-orb-a"
         animate={reduce ? undefined : { x: [0, 36, 0], y: [0, 18, 0] }}
@@ -29,31 +29,33 @@ export default function Hero({ controls }) {
 
       <div className="relative grid min-w-0 items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
-          <motion.div {...fade(reduce)} className="mb-5 flex items-center gap-3">
+          <motion.div {...fade(reduce)} className="mb-4 flex items-center gap-3">
             <Logo className="h-11 w-11 drop-shadow-[0_0_18px_rgba(52,211,153,0.55)]" />
             <span className="text-xl font-extrabold tracking-tight text-white">Sealed<span className="text-emerald-300">Pay</span></span>
-            <span className="hidden text-sm text-slate-400 sm:inline">Confidential payroll on BNB Chain, sealed by FHE</span>
+            <span className="hidden text-sm text-slate-300 sm:inline">Powered by Zama FHE on BNB Smart Chain Testnet</span>
           </motion.div>
           <motion.div {...fade(reduce, 0.04)} className="flex flex-wrap gap-2">
-            <span className="hero-badge"><ShieldCheck className="h-3.5 w-3.5" /> BNB Privacy Hackathon · Zama Track</span>
-            <span className="hero-badge hero-badge-cyan"><Atom className="h-3.5 w-3.5" /> Built with lattice-based FHE</span>
-            <span className="hero-badge hero-badge-amber"><Radio className="h-3.5 w-3.5" /> BSC testnet · chain 97</span>
+            <span className="hero-badge"><ShieldCheck className="h-3.5 w-3.5" /> Powered by Zama FHE on BNB Smart Chain Testnet</span>
+            <span className="hero-badge hero-badge-cyan hidden sm:inline-flex"><Atom className="h-3.5 w-3.5" /> Built with lattice-based FHE</span>
+            <span className="hero-badge hero-badge-amber hidden min-[430px]:inline-flex"><Radio className="h-3.5 w-3.5" /> BSC testnet · chain 97</span>
           </motion.div>
 
           <motion.h1 {...fade(reduce, 0.08)}
-            className="mt-5 text-[2.65rem] leading-[0.98] font-extrabold tracking-tight text-white sm:text-6xl">
-            Sealed<span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Pay</span><span className="text-emerald-400">.</span><br />
-            <span className="text-[0.52em] leading-tight font-extrabold text-slate-100">Private Salaries. Verifiable Payroll.</span>
+            className="mt-4 text-[2.45rem] leading-[1.02] font-extrabold tracking-tight text-white min-[390px]:text-[2.7rem] sm:mt-5 sm:text-6xl">
+            Private Salaries.<br />
+            <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">Verifiable Payroll.</span>
           </motion.h1>
 
-          <motion.p {...fade(reduce, 0.16)} className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Confidential payroll on BNB Chain with encrypted salaries, verifiable
-            budget checks, and selective disclosure for auditors. The contract adds and
-            compares ciphertexts it cannot read — each employee decrypts only
-            their own pay, an independent auditor only the total and analytics.
+          <motion.p {...fade(reduce, 0.16)} className="mt-3 max-w-xl text-[15px] leading-relaxed text-slate-200 sm:mt-4 sm:text-lg">
+            Public blockchains can expose employee salaries. SealedPay keeps
+            payment amounts encrypted while letting authorized parties verify
+            payroll rules.
           </motion.p>
+          <motion.div {...fade(reduce, 0.2)} className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+            {controls}
+          </motion.div>
 
-          <motion.dl {...fade(reduce, 0.24)} className="mt-6 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <motion.dl {...fade(reduce, 0.24)} className="mt-5 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {[
               ['93/93', 'contract tests'],
               ['15/15', 'testnet transactions'],
@@ -108,7 +110,7 @@ export default function Hero({ controls }) {
               ))}
             </ul>
 
-            <div className="cipher-stream mt-4" aria-hidden="true">
+            <div className="cipher-stream mt-4 hidden sm:block" aria-hidden="true">
               <span>euint64 · FHE.add · FHE.eq · sum-check ✓ · ACL: employee-only · auditor: total-only · ML-DSA · TFHE lattice ·</span>
             </div>
 
@@ -124,10 +126,6 @@ export default function Hero({ controls }) {
         </motion.div>
       </div>
 
-      <motion.div {...fade(reduce, 0.32)}
-        className="relative mt-7 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
-        {controls}
-      </motion.div>
     </header>
   )
 }

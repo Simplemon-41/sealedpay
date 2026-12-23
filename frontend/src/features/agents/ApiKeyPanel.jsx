@@ -162,7 +162,7 @@ export default function ApiKeyPanel({ ctx }) {
         <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
           <div className="flex items-center gap-2 font-bold text-slate-100">
             <KeyRound className="h-4 w-4 text-emerald-400" /> API key
-            {keyMeta && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-extrabold text-white">active</span>}
+            {keyMeta && <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-extrabold text-white">active</span>}
           </div>
           {keyMeta && !shownKey && (
             <p className="mt-3 font-mono text-sm text-slate-300">

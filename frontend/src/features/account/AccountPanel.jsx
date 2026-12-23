@@ -42,7 +42,7 @@ function StatusPill({ status }) {
   const map = {
     // Honest label: this status lives only in this browser's localStorage.
     // No SealedPay server attests it, so it must not read as a global badge.
-    verified: ['Verified locally (this browser)', 'bg-emerald-500 text-white'],
+    verified: ['Verified locally (this browser)', 'bg-emerald-700 text-white'],
     pending: ['Waiting — not verified yet', 'bg-amber-500 text-slate-950'],
     none: ['Not connected', 'bg-slate-700 text-slate-200'],
   }

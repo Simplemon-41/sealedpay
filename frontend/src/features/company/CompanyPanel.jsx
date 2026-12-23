@@ -198,7 +198,7 @@ export default function CompanyPanel({ ctx }) {
               : <ul className="space-y-2">{runs.map((r) => (
                   <li key={r.id} className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-2.5 text-sm">
                     <span className="font-mono text-slate-300">Run #{r.id}</span>
-                    <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold ${r.state === 'Active' ? 'bg-emerald-500 text-white' : r.state === 'Rejected' ? 'bg-red-500 text-white' : 'bg-slate-800 text-slate-300'}`}>{r.state}</span>
+                    <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold ${r.state === 'Active' ? 'bg-emerald-700 text-white' : r.state === 'Rejected' ? 'bg-red-500 text-white' : 'bg-slate-800 text-slate-300'}`}>{r.state}</span>
                   </li>))}</ul>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={() => exportReport('json')} className={btnGhost}><Download className="h-4 w-4" /> Export JSON</button>

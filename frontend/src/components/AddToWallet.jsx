@@ -229,7 +229,7 @@ export default function AddToWallet() {
         <div className="mt-4 flex flex-wrap gap-2.5">
           <button type="button" onClick={() => addToken({ address: CPAY.token, symbol: 'cPAY', decimals: 6 })}
             disabled={busy === 'cPAY'}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 disabled:opacity-60 sm:flex-none">
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-800 disabled:opacity-60 sm:flex-none">
             <Coins className="h-5 w-5" /> {busy === 'cPAY' ? 'Check your wallet…' : 'Add cPAY to wallet'}
           </button>
           <button type="button" onClick={() => addToken({ address: SWAP.payToken, symbol: 'PAY', decimals: 6 })}

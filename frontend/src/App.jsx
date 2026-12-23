@@ -69,6 +69,37 @@ const DEMO_SEED = () => ({
 export default function App() {
   const [mode, setMode] = useState(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'live') ? 'live' : 'demo') // 'demo' | 'live'
   const pathSeg = typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '').split('/').pop() : ''
+  useEffect(() => {
+    const pages = {
+      '': ['SealedPay — Private Salaries. Verifiable Payroll.', 'Public blockchains can expose employee salaries. SealedPay keeps payment amounts encrypted with Zama FHE on BNB Smart Chain Testnet while authorized parties verify payroll rules.'],
+      playground: ['Interactive Demo — SealedPay Privacy Playground', 'Simulated SealedPay demo with no wallet: employer finalizes encrypted payroll, Alice claims her own pay, and an auditor verifies the total.'],
+      proofs: ['Onchain Proofs & Verification Center — SealedPay', 'Verify SealedPay Phase 3 confidential payroll evidence, Official Current and Legacy vaults, compliance booleans, and authorized-decryption labels on BSC Testnet.'],
+      employer: ['Employer Payroll — SealedPay', 'Run confidential payroll with encrypted salaries, verifiable budget checks, and selective auditor disclosure on BSC Testnet.'],
+      employee: ['Employee Pay & Claim — SealedPay', 'Decrypt only your own encrypted salary and claim confidential pay, including sponsored claims with zero employee tBNB gas.'],
+      auditor: ['Auditor Verification — SealedPay', 'Verify payroll totals and encrypted salary analytics as an independent auditor without seeing individual salaries.'],
+      compliance: ['Confidential Payroll Compliance — SealedPay', 'Verify minimum-wage, budget, and per-employee-cap policy booleans computed on encrypted payroll amounts.'],
+      faucet: ['Testnet Faucet Guide — SealedPay', 'Get BSC Testnet tBNB and claim demo cPAY to try SealedPay confidential payroll with no real funds.'],
+      whitepaper: ['Whitepaper — SealedPay', 'SealedPay confidential payroll architecture, Zama FHE ACL model, compliance proofs, tokenomics, and honest security boundaries.'],
+      api: ['API for Agents — SealedPay', 'SealedPay agent SDK and API documentation for confidential payroll on BNB Smart Chain Testnet.'],
+      company: ['Company Payroll Tools — SealedPay', 'Company roster, roles, schedules, and confidential payroll operations for SealedPay.'],
+      swap: ['Swap & Unwrap cPAY — SealedPay', 'Unwrap confidential cPAY and use SealedPay testnet swap tools; unwrapped amounts become public.'],
+      transfer: ['Confidential Transfer — SealedPay', 'Transfer encrypted cPAY balances on BSC Testnet with Zama FHE.'],
+      quantum: ['Post-Quantum FHE Notes — SealedPay', 'How lattice-based Zama TFHE protects recorded salary ciphertexts, and where ECDSA boundaries remain.'],
+      guide: ['How to Use SealedPay', 'Step-by-step SealedPay guide for the simulated demo and Live BSC Testnet payroll.'],
+      security: ['Security & Privacy Model — SealedPay', 'SealedPay ACL privacy model, public metadata boundaries, internal testing status, and external-audit requirement.'],
+      roadmap: ['Roadmap — SealedPay', 'SealedPay product roadmap: confidential payroll, compliance, analytics, external audit, and mainnet readiness.'],
+      profile: ['Profile — SealedPay', 'Your SealedPay browser profile and testnet activity.'],
+      wallet: ['Wallet — SealedPay', 'SealedPay wallet connection and BSC Testnet account tools.'],
+      settings: ['Settings — SealedPay', 'SealedPay browser settings and RPC configuration.'],
+      connect: ['Connect X — SealedPay', 'Optional SealedPay X account connection tools.'],
+      cPAY: ['cPAY Token — SealedPay', 'cPAY ERC-7984 confidential salary token, fixed supply, faucet, and wallet setup on BSC Testnet.'],
+    }
+    const [title, description] = pages[pathSeg] ?? ['Page Not Found — SealedPay', 'This SealedPay page does not exist. Open the interactive demo, onchain proofs, or Live BSC Testnet app.']
+    document.title = title
+    let tag = document.querySelector('meta[name="description"]')
+    if (!tag) { tag = document.createElement('meta'); tag.name = 'description'; document.head.appendChild(tag) }
+    tag.content = description
+  }, [pathSeg])
   const SUBPAGES_ALL = ['api','profile','wallet','settings','connect','roadmap','guide','security','cPAY','employer','employee','auditor','company','swap','transfer','quantum','faucet','whitepaper','playground','proofs','compliance']
   const [role, setRole] = useState({ api: 'agents', connect: 'connect-x' }[pathSeg] ?? (['profile','wallet','settings','roadmap','guide','security'].includes(pathSeg) ? pathSeg : 'employer'))
   // Demo state persists across role pages (employer fund -> employee claim)
@@ -525,11 +556,12 @@ export default function App() {
     const titles = { api: 'API for Agents', profile: 'Profile', wallet: 'Wallet', settings: 'Settings', connect: 'Connect X', roadmap: 'Roadmap', guide: 'How to Use SealedPay', security: 'Security Rules', employer: 'Employer', employee: 'Employee', auditor: 'Auditor', company: 'Company', swap: 'Swap cPAY', transfer: 'Transfer', quantum: 'Post-Quantum', faucet: 'Faucet Guide', whitepaper: 'Whitepaper', playground: 'Privacy Playground', proofs: 'Proofs', compliance: 'Confidential Payroll Compliance' }
     return (
       <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
-        <main className="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6">
+        <a href="#main-content" className="skip-link">Skip to content</a>
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-4 pb-16 outline-none sm:px-6 sm:py-6">
           <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex flex-wrap items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
             <a href={siteRoot()} className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></a>
             <span className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
-              <a href={menuUrl('api')} className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4"><Bot className="h-4 w-4" /> API</a>
+              <a href={menuUrl('api')} className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-800 sm:px-4"><Bot className="h-4 w-4" /> API</a>
               <WalletButton roleBadge={roleBadge} onNotice={say} compact />
               <TopMenu onGo={() => {}} />
             </span>
@@ -540,8 +572,8 @@ export default function App() {
           {['employer','employee','auditor','company','swap','transfer','quantum','faucet'].includes(pathSeg) && (
             <div className="mt-6 flex flex-wrap items-center gap-2">
               <div className="flex rounded-xl border border-white/12 bg-slate-950/60 p-1" role="tablist" aria-label="Mode">
-                <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>Demo — no wallet</button>
-                <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>Live · BSC testnet</button>
+                <button role="tab" aria-selected={mode === 'demo'} onClick={() => setMode('demo')} className={`${btn} ${mode === 'demo' ? 'bg-emerald-700 text-white' : 'text-slate-300'}`}>Demo — no wallet</button>
+                <button role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} className={`${btn} ${mode === 'live' ? 'bg-emerald-700 text-white' : 'text-slate-300'}`}>Live · BSC testnet</button>
               </div>
               {mode === 'live' && ['employer','employee','auditor','company'].includes(pathSeg) && (
                 <span className="flex items-center gap-2 text-xs text-slate-300">
@@ -550,7 +582,7 @@ export default function App() {
                     {PAYROLL_TOKENS.map((t) => (
                       <button role="tab" aria-selected={tokenId === t.id} key={t.id}
                         onClick={() => { setTokenId(t.id); setLive(null) }}
-                        className={`${btn} ${tokenId === t.id ? 'bg-emerald-500 text-white' : 'text-slate-300'}`}>{t.symbol}</button>
+                        className={`${btn} ${tokenId === t.id ? 'bg-emerald-700 text-white' : 'text-slate-300'}`}>{t.symbol}</button>
                     ))}
                   </span>
                 </span>
@@ -597,7 +629,8 @@ export default function App() {
   if (pathSeg && !SUBPAGES.includes(pathSeg)) {
     return (
       <div className="min-h-screen bg-slate-950">
-        <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <a href="#main-content" className="skip-link">Skip to content</a>
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-16 outline-none sm:px-6">
           <p className="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">SealedPay · 404</p>
           <h1 className="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Page not found</h1>
           <p className="mt-3 text-slate-400">
@@ -605,7 +638,7 @@ export default function App() {
             The confidential payroll app, interactive demo and onchain proofs are here:
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href={siteRoot()} className="inline-flex min-h-[48px] items-center rounded-2xl bg-emerald-500 px-5 font-extrabold text-white hover:bg-emerald-400">Back to SealedPay home</a>
+            <a href={siteRoot()} className="inline-flex min-h-[48px] items-center rounded-2xl bg-emerald-700 px-5 font-extrabold text-white hover:bg-emerald-800">Back to SealedPay home</a>
             <a href={menuUrl('playground')} className="inline-flex min-h-[48px] items-center rounded-2xl border border-emerald-400/50 px-5 font-extrabold text-emerald-200 hover:bg-emerald-400/10">Try Interactive Demo</a>
             <a href={menuUrl('proofs')} className="inline-flex min-h-[48px] items-center rounded-2xl border border-cyan-400/40 px-5 font-extrabold text-cyan-200 hover:bg-cyan-400/10">Verify Onchain Proof</a>
           </div>
@@ -617,14 +650,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]">
-      <main className="mx-auto max-w-6xl px-4 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-8">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-4 pb-24 outline-none sm:px-6 sm:py-6 sm:pb-8">
         <nav aria-label="Main" className="sticky top-3 z-50 mb-4 flex flex-wrap items-center gap-1 rounded-2xl border border-white/12 bg-slate-950/85 p-1.5 shadow-lg shadow-black/40 backdrop-blur sm:gap-2 sm:p-2">
           <span className="px-2 text-base font-extrabold tracking-tight whitespace-nowrap text-white sm:text-lg">Sealed<span className="text-emerald-300">Pay</span></span>
           <span className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
             <a href={menuUrl('employer')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">App</a>
             <a href={menuUrl('faucet')} className="hidden rounded-xl px-2.5 py-2 text-sm font-bold whitespace-nowrap text-slate-200 hover:bg-white/10 min-[560px]:block sm:px-3.5">Faucet</a>
             <a href={menuUrl('api')}
-              className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 sm:px-4">
+              className="hidden min-[560px]:inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-extrabold whitespace-nowrap text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-800 sm:px-4">
               <Bot className="h-4 w-4" /> API
             </a>
             <WalletButton roleBadge={roleBadge} onNotice={say} compact />
@@ -633,14 +667,14 @@ export default function App() {
         </nav>
         <WrongChainBanner />
         <Hero controls={<>
-            <a href={menuUrl('playground')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-emerald-500 px-6 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400">
+            <a href={menuUrl('playground')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-emerald-700 px-4 sm:px-6 font-extrabold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-800">
               <FlaskConical className="h-5 w-5" /> Try Interactive Demo
             </a>
-            <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-emerald-400/50 px-6 font-extrabold text-emerald-200 transition hover:bg-emerald-400/10">
-              <Radio className="h-5 w-5" /> Launch Testnet App
-            </a>
-            <a href={menuUrl('proofs')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-cyan-400/40 px-6 font-extrabold text-cyan-200 transition hover:bg-cyan-400/10">
+            <a href={menuUrl('proofs')} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-cyan-400/40 px-4 sm:px-6 font-extrabold text-cyan-200 transition hover:bg-cyan-400/10">
               <BadgeCheck className="h-5 w-5" /> Verify Onchain Proof
+            </a>
+            <a href={`${menuUrl('employer')}?mode=live`} className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl border border-emerald-400/50 px-4 sm:px-6 font-extrabold text-emerald-200 transition hover:bg-emerald-400/10">
+              <Radio className="h-5 w-5" /> Launch Testnet App
             </a>
             <span className="text-xs text-slate-400">Demo needs no wallet. Testnet app uses the Official Current cPAY vault by default; legacy records stay reachable by explicit deep link.</span>
         </>} />

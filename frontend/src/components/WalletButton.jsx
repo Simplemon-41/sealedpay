@@ -528,7 +528,7 @@ export default function WalletButton({ roleBadge, onNotice, compact }) {
             {wrongChain
               ? <span className="font-sans font-bold">chain {chainId} ≠ 97</span>
               : <span>{balance ? `${Number(formatEther(balance.value)).toFixed(4)} tBNB` : '… tBNB'} · chain 97</span>}
-            {roleBadge && <span className="rounded bg-emerald-500 px-1.5 py-0.5 font-sans font-bold text-white">{roleBadge}</span>}
+            {roleBadge && <span className="rounded bg-emerald-700 px-1.5 py-0.5 font-sans font-bold text-white">{roleBadge}</span>}
           </span>
           <button type="button" onClick={() => disconnect()} className={`${btnGhost} min-h-[44px] shrink-0 px-3`} aria-label="Disconnect wallet">
             <LogOut className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Disconnect</span>
