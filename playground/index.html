@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="en">
-  <head><base href="../">
+  <head><base href="../"><link rel="modulepreload" crossorigin href="assets/PlaygroundPanel-D77mIFAy.js"><link rel="modulepreload" crossorigin href="assets/user-check-CxX6_DTf.js"><link rel="modulepreload" crossorigin href="assets/search-check-CItPDQOz.js"><link rel="modulepreload" crossorigin href="assets/index-coBpFkG_.js"><link rel="preload" href="fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Privacy: never leak the page URL to third-party links/fetches -->
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- Preload only the primary UI font; JetBrains Mono loads on demand. -->
+    <link rel="preload" href="./fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <title>SealedPay — Confidential payroll on BNB Chain, sealed by FHE</title>
     <meta name="description" content="SealedPay: confidential payroll on BNB Chain, sealed by Zama FHE. Encrypted salaries, selective disclosure, auditor totals-only, gasless claims on BSC testnet." />
     <meta property="og:type" content="website" />
@@ -20,10 +22,10 @@
     <meta name="twitter:image" content="https://sealedpay.cmd.page/og-image.png" />
     <meta name="twitter:title" content="SealedPay — Confidential payroll on BNB Chain, sealed by FHE" />
     <meta name="twitter:description" content="Encrypted salaries, selective disclosure, gasless claims. Zama FHE on BSC testnet." />
-    <script type="module" crossorigin src="./assets/index-BJqrazqR.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B3rD76MR.css">
-  </head>
+    <script type="module" crossorigin src="./assets/index-a1eCUztA.js"></script>
+    
+  <style>body{margin:0;background:#070d1a;color:#e2e8f0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}[data-shell]{min-height:100vh}[data-shell] main{max-width:72rem;margin:0 auto;padding:1rem 1rem 4rem;box-sizing:border-box}[data-shell] main>div:first-child{height:54px;margin-bottom:1rem;border:1px solid rgba(255,255,255,.12);border-radius:1rem;background:rgba(2,6,23,.85)}[data-shell] main>p{margin:0;font-size:.75rem;font-weight:800;letter-spacing:.22em;color:#34d399;text-transform:uppercase}[data-shell] h1{margin:.5rem 0 0;font-size:1.875rem;line-height:2.25rem;font-weight:800;letter-spacing:-.025em;color:#fff}[data-shell] main>div:last-child{margin-top:1.5rem;display:grid;gap:1rem}[data-shell] section{min-width:0;border:1px solid #1e293b;border-radius:1rem;background:rgba(15,23,42,.7);padding:1.25rem}[data-shell] section>div:first-child{margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}[data-shell] h2{margin:0;font-size:.875rem;font-weight:700;letter-spacing:.025em;color:#e2e8f0;text-transform:uppercase}[data-shell] section p{margin:1rem 0 0;font-size:.875rem;line-height:1.625;color:#cbd5e1}[data-shell] section>div:nth-child(2){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}[data-shell] section>div:nth-child(2) span{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.1);border-radius:999px;padding:.25rem .75rem;font-size:.75rem;font-weight:800;letter-spacing:.025em;color:#fde68a;text-transform:uppercase}[data-shell] ul{margin:.75rem 0 0;padding:0;list-style:none;display:grid;gap:.5rem}[data-shell] li{display:flex;min-height:44px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;border-radius:.75rem;background:rgba(2,6,23,.6);padding:.625rem .875rem;box-sizing:border-box}[data-shell] li span:first-child{font-size:.875rem;color:#cbd5e1}[data-shell] li span:last-child{font-size:.875rem;font-weight:700;color:#f1f5f9}@media(min-width:640px){[data-shell] main{padding:1.5rem 1.5rem 4rem}[data-shell] h1{font-size:2.25rem;line-height:2.5rem}}</style></head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div data-shell class="min-h-screen bg-[radial-gradient(1100px_550px_at_75%_-10%,#064e3b55,transparent),radial-gradient(800px_450px_at_10%_0%,#1e3a8a44,transparent)]"><main class="mx-auto max-w-6xl px-4 py-4 pb-16 sm:px-6 sm:py-6"><div aria-hidden="true" style="height:54px" class="mb-4 rounded-2xl border border-white/12 bg-slate-950/85"></div><p class="text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">SealedPay · /playground</p><h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Privacy Playground</h1><div class="mt-6 grid gap-4"><section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-2xl backdrop-blur"><div class="mb-4 flex items-center justify-between gap-3"><h2 class="flex items-center gap-2 text-sm font-bold tracking-wide text-slate-200 uppercase">Privacy Playground — guided simulated demo</h2></div><div class="flex flex-wrap items-center gap-2"><span class="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-extrabold tracking-wide text-amber-200 uppercase">Simulated Demo · no wallet · no transaction</span></div><p class="mt-4 text-sm leading-relaxed text-slate-300">Follow one simulated payroll from employer to employee to auditor. Amounts are demo numbers (Alice 2,000 / Bob 4,000 / total 6,000 cPAY), not a real vault. Progress is saved only in this browser; leaving and returning keeps your place. Nothing here opens a wallet prompt.</p><div aria-hidden="true" class="mt-5 grid gap-2"><span class="block h-12 rounded-xl bg-slate-950/50"></span><span class="block h-12 rounded-xl bg-slate-950/50"></span></div></section></div></main></div></div><link rel="stylesheet" crossorigin href="./assets/index-B0ZBDFVf.css">
   </body>
 </html>
