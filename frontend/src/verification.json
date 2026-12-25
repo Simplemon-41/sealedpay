@@ -33,7 +33,7 @@
       "claimDeadline": 1800646985,
       "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
       "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
-      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "compliance": "4/4 PASS \u2014 three configured policy checks plus one combined result \u2014 PUBLICLY VERIFIED booleans",
       "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
       "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
       "employees": 5,
@@ -81,7 +81,7 @@
       "claimDeadline": 1800646985,
       "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
       "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
-      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "compliance": "4/4 PASS \u2014 three configured policy checks plus one combined result \u2014 PUBLICLY VERIFIED booleans",
       "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
       "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
       "employees": 5,
@@ -128,7 +128,7 @@
       "claimDeadline": 1800646985,
       "claimDeadlineWib": "23 Jan 2027 02:43:05 WIB",
       "claimTx": "0xd6a49f59c5f32a8f167fd81e1a7223f51ae033a60701e549158f5f75059e97cc",
-      "compliance": "4/4 PASS \u2014 PUBLICLY VERIFIED",
+      "compliance": "4/4 PASS \u2014 three configured policy checks plus one combined result \u2014 PUBLICLY VERIFIED booleans",
       "deploymentTx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
       "employeeGasPaid": "0 tBNB for sponsored Alice claim; employer paid gas",
       "employees": 5,
@@ -201,7 +201,7 @@
       "vault": "0x33892fA5E4E38fbe0B64ef6332326CaC8C522e6e"
     },
     "officialCurrentCpay": {
-      "capabilities": "compliance + analytics + permanent role separation",
+      "capabilities": "compliance + eligible salary analytics + contract-enforced auditor-role separation",
       "codeCommit": "eddf61e",
       "runtimeBytes": 17322,
       "vault": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6"

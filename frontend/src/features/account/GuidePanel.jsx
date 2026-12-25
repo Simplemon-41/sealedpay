@@ -26,7 +26,7 @@ const SECURITY = [
   'Privacy boundary, honestly: salary amounts and balances are encrypted; roster addresses, timing and claim events are public metadata.',
   'Unwrapping cPAY to PAY makes only that amount public; your remaining cPAY balance stays encrypted.',
   'Connect X verification is a signed code posted publicly — never post your seed phrase, keys, or wallet password as a "code".',
-  'Confidential is not anonymous: addresses, timing and claim events are public; salary amounts are encrypted and only the employee (own salary) or granted auditor (run total only) can decrypt.',
+  'Addresses, transaction timing and claim events are public. Employees can decrypt their own pay. The authorized auditor can decrypt the payroll total and eligible aggregate analytics on the Official Current vault, without access to individual salary handles.',
 ]
 const PRIVACY = [
   ['No analytics, no tracking, no SealedPay server', 'This is a static site on GitHub Pages. There is no SealedPay backend collecting visitor data, no analytics, no ads, no error reporting, and fonts/icons are self-hosted. We cannot see your salary, your decrypted balances, or what you type — decrypted values live only in your browser memory and are never stored or sent anywhere.'],

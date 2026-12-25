@@ -115,9 +115,13 @@ await ok('proofs page needs no wallet and carries Phase 3 evidence labels', () =
     'Verified Confidential Payroll Run', 'View Official Current Contract', 'Deployment tx',
     'Funding tx', 'Finalization tx', 'Gasless Employee Claim tx',
     'VERIFIED ON-CHAIN', 'PUBLICLY VERIFIED', 'AUTHORIZED DECRYPTION',
-    'VERIFIED LOCAL', 'PENDING', 'NOT AUDITED', '15/15', '4/4',
+    'VERIFIED LOCAL', 'VERIFIED BY OWNER · WalletConnect real device',
+    'Android Chrome + Rabby', 'NOT AUDITED', '15/15',
+    'Three policy checks + combined boolean PASS',
     'not public on BscScan',
   ]) assert.ok(src.includes(needle), `proofs missing: ${needle}`)
+  assert.ok(!src.includes('PENDING · WalletConnect real device'), 'proofs stale WalletConnect pending label')
+  assert.ok(!src.includes('permanent role separation'), 'proofs stale role-separation wording')
   assert.ok(!/WalletButton|useConnection|signTypedData|writeContract/.test(src), 'proofs must not require wallet/signing')
 })
 

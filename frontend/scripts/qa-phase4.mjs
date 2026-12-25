@@ -88,9 +88,9 @@ for (const vp of VIEWPORTS) {
     if (route === '/proofs/' && vp.name === 'desktop') {
       for (const needle of [
         'Verified Confidential Payroll Run', 'BSC Testnet', '5 employees', 'Confidential funding',
-        'Sum-check', 'PASS', '4/4 PASS', 'Salary analytics', 'Successful', '15/15',
+        'Sum-check', 'PASS', 'Three policy checks + combined boolean PASS', 'Salary analytics', 'Successful', '15/15',
         'VERIFIED ON-CHAIN', 'PUBLICLY VERIFIED', 'AUTHORIZED DECRYPTION', 'VERIFIED LOCAL',
-        'PENDING', 'NOT AUDITED', 'Historical Proof', 'Example Only', 'Official Legacy',
+        'VERIFIED BY OWNER', 'Android Chrome + Rabby', 'NOT AUDITED', 'Historical Proof', 'Example Only', 'Official Legacy',
         'not public on BscScan', '23 Jan 2027', 'View Official Current Contract', 'Deployment tx',
         'Funding tx', 'Finalization tx', 'Gasless Employee Claim tx',
       ]) check(m.text.toLowerCase().includes(needle.toLowerCase()), `proofs missing: ${needle}`)

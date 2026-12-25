@@ -85,10 +85,10 @@ export default function EmployerPanel({ ctx }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <input className={inputCls} placeholder="0x auditor address" value={forms.auditorAddr} onChange={setF('auditorAddr')} />
         <button onClick={actions.grantAuditor} disabled={!!busy} className={btnGhost}>
-          {busy === 'auditor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Grant auditor (total only)
+          {busy === 'auditor' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Grant auditor access
         </button>
       </div>
-      <p className="mt-3 text-xs text-slate-500">{vaultClassification?.capabilities?.analytics ? 'Run total and analytics are independent-auditor-only on this vault — there is no public total proof option. The contract permanently rejects employer/employee as auditor and current/former auditor as employee. FHE ACL grants are irrevocable. The sum-check and compliance booleans are the public proofs.' : 'This legacy vault has no compliance/analytics or contract role-separation enforcement. Run total is auditor-only by ACL, but the contract does not reject employer/employee as auditor — this UI check is defense-in-depth only. Use the Official Current cPAY vault for compliance, analytics and permanent role separation.'}</p>
+      <p className="mt-3 text-xs text-slate-500">{vaultClassification?.capabilities?.analytics ? 'The authorized auditor can decrypt the payroll total and aggregate salary analytics for rosters of at least five employees. Individual salary handles remain inaccessible to the auditor. The contract enforces auditor-role separation. Existing FHE ACL grants are irrevocable. Funding and policy verification results are publicly decryptable booleans.' : 'This legacy vault supports auditor access to the payroll total only. Salary analytics, policy checks and contract-enforced auditor-role separation are unavailable. Use the Official Current cPAY vault for these capabilities. The contract does not reject employer/employee as auditor — this UI role check is defense-in-depth only and does not guarantee contract-level restriction.'}</p>
     </Card>
     {mode === 'live' && tokenOpt.faucet && (
       <Card title="cPAY demo faucet — fixed-supply allocation" icon={Coins}>
