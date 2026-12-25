@@ -15,7 +15,7 @@ const GROUPS = [
   ['Produk', [
     ['employer', Building2, 'Employer', 'Run encrypted payroll'],
     ['employee', User, 'Employee', 'Decrypt & claim pay'],
-    ['auditor', ShieldCheck, 'Auditor', 'Verify run total only'],
+    ['auditor', ShieldCheck, 'Auditor', 'Verify payroll totals'],
     ['company', Building2, 'Company', 'CSV, roles, schedules'],
   ]],
   ['Token & Dana', [

@@ -383,7 +383,7 @@ export default function App() {
         if (connectedAddress && candidate.toLowerCase() === connectedAddress.toLowerCase())
           throw new Error('The employer cannot become auditor. Choose an independent address.')
         setDemo((d) => ({ ...d, auditor: candidate }))
-        say('ok', 'Demo: independent auditor granted decryption of totals/analytics only — never individual salaries. ACL grants are irrevocable.')
+        say('ok', 'Demo: auditor access granted for payroll verification. Individual salaries remain private.')
       } else {
         const { wallet: w, validation } = await requireValidated('grantAuditor')
         if (candidate.toLowerCase() === validation.employer.toLowerCase())
@@ -391,7 +391,7 @@ export default function App() {
         if (validation.roster.some((a) => a.toLowerCase() === candidate.toLowerCase()))
           throw new Error('An employee cannot become auditor: they would see the total/analytics plus their own salary. Choose an independent address.')
         const hash = await writeVault(w.walletClient, w.address, 'grantAuditor', [candidate], vaultAddr, validation)
-        say('ok', 'Independent auditor granted totals/analytics-only decryption onchain. ACL grants are irrevocable; permanent role separation is enforced by the Official Current vault contract (legacy vaults do not enforce it).', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
+        say('ok', 'Auditor access granted onchain. Eligible vaults support aggregate analytics. Existing FHE ACL grants are irrevocable. The Official Current vault enforces auditor-role separation.', `${CHAIN.explorer}/tx/${hash}`); refreshLive()
       }
     }),
     finalizeRun: () => run('finalize', async () => {
@@ -732,7 +732,7 @@ export default function App() {
           <p className="text-center text-xs font-extrabold tracking-[0.22em] text-emerald-400 uppercase">Start</p>
           <h2 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">What do you want to do?</h2>
           <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: total only'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide'],[menuUrl('playground'),'Privacy Playground','Same run, five views'],[menuUrl('proofs'),'Proofs','Contracts, txs, test results'],[menuUrl('compliance'),'Compliance','Policy proof, salaries sealed'],[`${menuUrl('employer')}?mode=live`,'View live payroll','BSC testnet, real contracts']].map(([href,t,d]) => (
+            {[[menuUrl('faucet'),'Claim free faucet','10 cPAY + tBNB guide'],[menuUrl('employer'),'Run payroll','Employer: encrypted salaries'],[menuUrl('employee'),'Claim my pay','Employee: decrypt & claim'],[menuUrl('auditor'),'Verify totals','Auditor: verify totals'],[menuUrl('company'),'Company tools','CSV, roles, schedules'],[menuUrl('swap'),'Swap cPAY','Unwrap, swap, transfer'],[menuUrl('api'),'Build with API','Agent SDK & MCP'],[menuUrl('roadmap'),'Roadmap','Done, now, next'],[menuUrl('guide'),'How to use','Step-by-step guide'],[menuUrl('playground'),'Privacy Playground','Same run, five views'],[menuUrl('proofs'),'Proofs','Contracts, txs, test results'],[menuUrl('compliance'),'Compliance','Policy proof, salaries sealed'],[`${menuUrl('employer')}?mode=live`,'View live payroll','BSC testnet, real contracts']].map(([href,t,d]) => (
               <a key={href} href={href} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-emerald-400/40">
                 <span className="font-extrabold text-white">{t}</span>
                 <span className="mt-1 block text-sm text-slate-400">{d}</span>

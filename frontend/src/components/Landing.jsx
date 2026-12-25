@@ -39,7 +39,7 @@ const FEATURES = [
   [Fuel, 'Sponsored employee claims', 'In the Phase 3 test payroll Alice paid 0 tBNB gas: she signed offchain and the employer sponsored the claim transaction. Gas is always paid by whoever submits a transaction.'],
   [Coins, 'cPAY fixed-supply token', 'Our own ERC-7984 salary token: 100,000,000 minted once at genesis, never again. Encrypted balances, confidential transfers.'],
   [Scale, 'Confidential Payroll with Verifiable Compliance', 'Prove every salary meets minimum wage, the total fits the declared budget, and no salary exceeds the cap — pass/fail booleans only, no salary or total revealed. Verified 4/4 on the Official Current cPAY vault.'],
-  [SearchCheck, 'Confidential salary analytics', 'Average, count above threshold and remaining budget computed on ciphertexts on the Official Current cPAY vault — auditor-only, suppressed for groups under 5 so small teams cannot be re-identified.'],
+  [SearchCheck, 'Confidential salary analytics', 'Average salary, count above threshold and remaining budget are computed on encrypted amounts. Analytics are restricted to the authorized auditor and suppressed for groups below five to reduce inference risk.'],
   [Atom, 'Built with lattice-based FHE', 'TFHE lattice cryptography is from the post-quantum family, so recorded salary ciphertexts resist harvest-now-decrypt-later under standard lattice assumptions. Wallet keys and BSC consensus are still ECDSA.'],
   [Building2, 'Built for companies', 'CSV roster import, monthly schedules, admin/HR/auditor roles, approval limits, and auditor exports without individual salaries.'],
 ]
@@ -47,7 +47,7 @@ const FEATURES = [
 const STEPS = [
   [Users, 'Employer funds blind', 'Salaries are encrypted in the browser and funded as one encrypted total. A homomorphic sum-check proves the total matches — without revealing any salary.'],
   [UserCheck, 'Employee decrypts & claims', 'Each employee reveals only their own pay with an authorized decryption, then claims confidentially — gasless, holding zero tBNB.'],
-  [SearchCheck, 'Auditor verifies the total', 'Selective disclosure: the auditor decrypts the run total only. Individual salaries stay denied by ACL, verified live.'],
+  [SearchCheck, 'Auditor verifies payroll', 'The authorized auditor can decrypt the payroll total and eligible aggregate analytics. Individual salary handles remain protected by the FHE ACL.'],
 ]
 
 export function LandingTop() {
@@ -205,7 +205,7 @@ const ALLOC = [
 ]
 
 const FAQS = [
-  ['Can anyone see my salary?', 'No. Salaries, claimable balances and token balances are FHE ciphertexts. Only you can decrypt your own pay; the auditor can decrypt the run total only, and that boundary is enforced by the FHE ACL — we verified live that an auditor decrypting an individual salary is denied.'],
+  ['Can anyone see my salary?', 'Your salary is encrypted. You can decrypt your own pay, and your employer knows the amount they entered. The authorized auditor can access payroll totals and eligible aggregate analytics without receiving access to individual salary handles. Addresses and transaction timing remain public.'],
   ['Do employees need BNB for gas?', 'Not for a sponsored claim: the employee signs a claim authorization offchain and the employer submits claimFor and pays the tBNB gas. In the Phase 3 test payroll Alice paid 0 tBNB gas and received an authorized-decryption-proven 1,000 cPAY. A self-submitted claim still costs the submitter gas.'],
   ['What is cPAY?', 'Our ERC-7984 confidential salary token with a fixed supply of 100,000,000, minted once at genesis — there is no mint function after that. It is the token employees receive, never the gas token; gas is always tBNB. Testnet tokens have no monetary value and no return is promised.'],
   ['How do I cash out to BNB or USDT?', 'Unwrap cPAY 1:1 to public PAY, then swap on the built-in pool to tBNB or USDT, or transfer PAY to an exchange deposit address. The unwrapped amount becomes public; your remaining cPAY balance stays encrypted.'],
@@ -214,7 +214,7 @@ const FAQS = [
 ]
 
 const ROADMAP = [
-  ['done', 'Done', 'Confidential payroll core', 'FHE-encrypted salaries on BSC testnet: employer funds a run, the contract sum-checks ciphertexts, each employee decrypts only their own pay, an auditor only the total. Confidential, not anonymous: addresses and timing stay public, amounts do not.'],
+  ['done', 'Done', 'Confidential payroll core', 'FHE-encrypted payroll on BSC Testnet with encrypted funding verification, employee-only salary decryption, and selective auditor access to totals and eligible analytics. Addresses and timing remain public.'],
   ['done', 'Done', 'Gasless employee claim', 'Employees sign an EIP-712 permit offchain and the employer sponsors tBNB gas — proven live with an employee holding exactly 0 tBNB. Decryption shows a loading state while the relayer responds.'],
   ['done', 'Done', 'Auditor-only disclosure', 'The euint128 run-total handle is decryptable by the granted auditor only, and there is no public total proof; individual salaries are never publicly decryptable. The employer still knows the total they funded (the funded handle is ACL-granted to them as sender) — auditor-only describes the run-total handle, not employer ignorance.'],
   ['now', 'In progress', 'Product hardening', 'Internal self-audit fixes applied, adversarial tests green, UX polish from real wallet testing. AI-assisted output is verified, never trusted blindly.'],

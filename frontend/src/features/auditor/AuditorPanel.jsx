@@ -6,7 +6,7 @@ export default function AuditorPanel({ ctx }) {
   const { mode, demo, roster, forms, setF, actions, busy, revealed, wallet, live, currentRun, demoTotal, demoHandle, symbol, tokenOpt, gaslessPayload, vaultClassification } = ctx
   return (
 <>
-  <Card title="Auditor — total only, never individual salaries" icon={SearchCheck}>
+  <Card title="Auditor — payroll verification" icon={SearchCheck}>
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded-xl bg-slate-950/60 px-3 py-3">
         <span className="text-sm text-slate-300">Σ encrypted salaries (total payroll)</span>
@@ -44,7 +44,7 @@ export default function AuditorPanel({ ctx }) {
       <li>Employer encrypts each salary; contract keeps an encrypted running total (<span className="font-mono">FHE.add/sub</span>).</li>
       <li>Funding is encrypted; <span className="font-mono">FHE.eq(total, funded)</span> decides credits — under-funding pays encrypted zero, silently.</li>
       <li>Claims check <span className="font-mono">FHE.ge(claimable, salary)</span> on ciphertexts, once per employee per run.</li>
-      <li>Auditor decrypts totals to confirm the books balance; employees decrypt only themselves; the run total stays auditor-only; only the sum-check boolean is public.</li>
+      <li>The auditor verifies payroll totals. Eligible vaults also support aggregate salary analytics. Employees decrypt their own pay. The sum-check and supported policy results are publicly decryptable booleans.</li>
     </ol>
   </Card>
 </>
