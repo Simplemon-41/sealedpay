@@ -1,5 +1,15 @@
 # SEALEDPAY — PHASE 3 CPAY DEPLOYMENT REPORT
 
+> **Historical addendum — 25 December 2026.** This report preserves the Phase 3
+> deployment record as written on 24 December, when the candidate vault had not
+> yet become the frontend default. The frontend cutover subsequently completed;
+> the vault below is now the Official Current PayrollVault. The RC-A Final
+> frontend code `588a41a` was deployed to GitHub Pages as `7c01856` on
+> 24 December 2026 and owner Android Chrome + Rabby F01–F10 retest passed.
+> Current judge evidence is in [JUDGE_EVIDENCE_FINAL.md](JUDGE_EVIDENCE_FINAL.md).
+> Internal self-audit only; no independent external audit has been performed.
+> CI remains inactive.
+
 Date: 24 Dec 2026. Status: **COMPLETE — one cPAY candidate deployed and
 E2E-verified on BSC Testnet (chain 97); frontend NOT cut over.**
 

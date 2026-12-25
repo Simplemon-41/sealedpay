@@ -1,5 +1,13 @@
 # SealedPay Phase 5.6 Report — Release Stabilization (LOCAL ONLY)
 
+> **Historical addendum — 25 December 2026.** The “LOCAL ONLY, NOT DEPLOYED”
+> status below describes Phase 5.6 at the time of writing. RC-A subsequently
+> became the basis for Phase 5.8 code `588a41a`, deployed to GitHub Pages as
+> `7c01856` on 24 December 2026. Owner Android Chrome + Rabby D01–D12 and
+> F01–F10 QA passed. RC-B deferred WalletConnect was not selected for the
+> frozen release. The original report is preserved below as historical
+> evidence.
+
 **Status: LOCAL ONLY, NOT DEPLOYED.** No Pages deployment, no remote push,
 no external preview/tunnel/upload, no HackQuest/X/video, no signing,
 transaction, spend, contract deployment, claim, transfer, approval, or

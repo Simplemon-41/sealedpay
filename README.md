@@ -1,60 +1,49 @@
 ![SealedPay — Confidential payroll on BNB Chain, sealed by Zama FHE](assets/sealedpay-banner-1280x640.png)
 
-# SealedPay — Confidential payroll on BNB Chain, sealed by FHE
+# SealedPay — Confidential Payroll with Verifiable Policy Checks
 
-Contract tests: **93/93 current Official Current cPAY vault** (`eddf61e`,
-deployed on BSC testnet at `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`,
-Phase 3 E2E 15/15) and **73/73 Historical Proof analytics era** (`61a795b`)
-(`forge test` in `contracts/`; single source:
-[frontend/src/verification.json](frontend/src/verification.json)).
-Phase 4 frontend release: Live cPAY defaults to the Official Current vault;
-Official Legacy cPAY `0x893b79b266988Dd05931738809e741Db13751E0f` remains
-available only by explicit legacy deep link for existing records, and
-Official Legacy cUSDCMock `0xeFa9e7Eb65cE296d9d4098360cC91d954fe063dA` is
-unchanged. Dedicated compliance/analytics vaults are Historical Proof; the
-first-run vault is Example Only. CI workflow ready to enable:
-copy [docs/ci-tests.yml](docs/ci-tests.yml) to `.github/workflows/tests.yml`
-(the automation token lacks GitHub's `workflow` scope, so this one file needs a
-manual add — after that, GitHub Actions is the single source for the count).
+**Private salaries. Verifiable payroll.**
 
-**Private salaries. Verifiable payroll.** Built with lattice-based FHE (Zama TFHE).
-Internally tested. Independent audit pending — required before any mainnet use.
-Demo video (0:40 animated UI mock, music only — see [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)): https://sealedpay.cmd.page/SealedPay-demo.mp4 (also [SealedPay-demo.mp4](SealedPay-demo.mp4) in repo) · Pitch: [PITCH.md](PITCH.md) ·
-Contract checklist: [CONTRACT_CHECKLIST.md](CONTRACT_CHECKLIST.md) ·
-Compliance plan: [COMPLIANCE.md](COMPLIANCE.md) · Architecture/deployment/ACL/risks: [ARCHITECTURE.md](ARCHITECTURE.md)
+Conventional on-chain payroll can expose individual salaries and compensation
+patterns. SealedPay lets companies pay employees confidentially while proving
+payroll is correctly funded and follows declared salary policies, without
+exposing individual salaries.
 
-SealedPay is **Confidential Payroll with Verifiable Compliance**: confidential
-payroll with selective disclosure on BSC testnet, built for the
-BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
-Deadline 15 Jan 2027 23:59 UTC. Design: [DESIGN.md](DESIGN.md) ·
-[WHITEPAPER.md](WHITEPAPER.md) · [SECURITY_AUDIT.md](SECURITY_AUDIT.md) ·
-Guides: [docs/GUIDES.md](docs/GUIDES.md) · Live proof: [E2E_LIVE.md](E2E_LIVE.md) ·
-Self-audit 22 Dec: [SELF_AUDIT_20261222.md](SELF_AUDIT_20261222.md) (internal,
-not an independent external audit) · Proofs page: https://sealedpay.cmd.page/proofs/ ·
-Privacy Playground: https://sealedpay.cmd.page/playground/
+**Try the interactive demo (simulated, no wallet):**
+[Privacy Playground](https://sealedpay.cmd.page/playground/)
 
-- **Demo**: https://sealedpay.cmd.page/ (demo amounts are labelled cPAY;
-  live mode lets the employer choose cPAY, our ERC-7984 token, or cUSDCMock,
-  Zama's official wrapper — see the proofs page for both stacks)
-- **Custom domain**: `sealedpay.cmd.page` live on GitHub Pages (CNAME in `gh-pages`). (`sealedpay.js.org` was requested and rejected/closed; it is not a SealedPay address.)
-  (live on GitHub Pages; **WalletConnect is active** with the project's own
-  Reown projectId — QR on laptop, deep link into the wallet app on phone.
-  Session creation now times out with retry/another-wallet recovery instead
-  of spinning indefinitely; real-device WalletConnect verification is still
-  **PENDING owner verification**.
-  The demo origin is allowlisted in Reown; allowlist propagation can take
-  up to 6 hours, so if the QR is rejected for domain reasons, retry later
-  or use a browser-extension / in-app wallet meanwhile.)
-- **Code**: https://github.com/Simplemon-41/sealedpay
-- **Official Current PayrollVault (cPAY, BSC testnet, chain 97)**:
-  `0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`
-  ([explorer](https://testnet.bscscan.com/address/0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6))
-  — confidential payroll, compliance and salary analytics; Phase 3 proof in
-  [PHASE3_CPAY_REPORT.md](PHASE3_CPAY_REPORT.md).
-- **Example Only PayrollVault (first live run, historical)**:
-  `0x61486F5C6B6e2ff65e55e251E15957C3caA47aea`
-- **cPAY + gasless vaults + swap** (16 Dec 2026): see
-  [cPAY, gasless claims, and swap](#cpay-gasless-claims-and-swap-16-dec-2026) below.
+**Verify the Phase 3 proof (no wallet):**
+[Verification Center](https://sealedpay.cmd.page/proofs/) ·
+[Compliance and ACL](https://sealedpay.cmd.page/compliance/) ·
+[Judge evidence](JUDGE_EVIDENCE_FINAL.md)
+
+On BSC Testnet (chain 97), a five-employee payroll was funded and finalized
+with 15,000 cPAY in 15/15 successful transactions. The sum-check passed;
+minimum-salary, budget-cap, and per-employee-cap checks passed with their
+combined boolean. Alice received 1,000 cPAY through a sponsored claim and paid
+0 tBNB gas; four employees remained unclaimed at verification. Contract tests:
+93/93 local tests.
+
+| Data | Employer | Employee | Authorized auditor | Public |
+|---|---|---|---|---|
+| Individual salary | Knows input; no decrypt grant | Own only | No | No |
+| Run total / analytics | Knows funding; no decrypt grant | No | Total; analytics if roster ≥ 5 | No |
+| Funding/policy results | Yes | Yes | Yes | Booleans only |
+| Roster, timing, thresholds | Yes | Yes | Yes | Yes |
+
+Official Current vault:
+[`0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`](https://testnet.bscscan.com/address/0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6).
+Contract source `eddf61e`; deployed frontend code is tagged
+[`deployed-frontend-588a41a`](https://github.com/Simplemon-41/sealedpay/tree/deployed-frontend-588a41a);
+GitHub Pages deployment `7c01856`. Owner Android Chrome + Rabby QA D01–D12 and
+F01–F10 passed. Reproduce with `cd contracts && forge test`.
+
+Confidential is not anonymous: addresses, timing, run state, claim events, and
+policy thresholds are public. Policy checks prove declared rules, not legal
+compliance. Internal self-audit only; no independent external audit has been
+performed. CI is inactive.
+
+## Detailed documentation
 
 ## Problem
 
@@ -62,11 +51,11 @@ A company cannot pay salaries everyone can read. Onchain payroll today leaks
 every salary and pay band to coworkers and competitors, so payroll stays
 offchain or hides behind opaque intermediaries. Here amounts are FHE
 ciphertexts end to end: the contract sum-checks and pays salaries it cannot
-see, employees decrypt only their own salary, and an auditor can verify the
-total without seeing any individual amount. If the data were public, the
+see, employees decrypt only their own salary, and an authorized auditor can
+decrypt the total and eligible analytics without seeing individual amounts. If the data were public, the
 product would not exist — confidentiality is the product, not a feature.
 
-## Live end-to-end proof (16 Dec 2026)
+## Historical Example Only end-to-end proof (16 Dec 2026)
 
 One full run with real BSC-testnet transactions, Alice 2,500 + Bob 3,500 =
 6,000 cUSDCMock, Draft → PendingVerification → Active → Completed.
@@ -82,7 +71,8 @@ Full table in [E2E_LIVE.md](E2E_LIVE.md); highlights:
 Verified live via the Zama relayer (custom chain-97 SDK config, same as the
 frontend): sum-check boolean public-decrypted `true` with KMS proof, Alice
 decrypted her own salary (2,500) and token balance (2,500), auditor
-decrypted the run total only (6,000), and the auditor decrypting Alice's
+decrypted the run total (6,000) in that historical example, and the auditor
+decrypting Alice's
 salary was **denied by ACL**. Reproduce with `frontend/scripts/e2e-live.mjs`
 (needs your own testnet employer wallet + tBNB; see script header).
 
@@ -93,8 +83,9 @@ the total. The employer publishes a policy onchain (thresholds are public
 plaintext): minimum wage, total budget cap, and per-employee compensation
 cap (the ceiling salary + bonus must stay under). At `fundRun` the contract
 evaluates on ciphertexts — every salary >= minWage, run total <= budgetCap,
-every salary <= perEmployeeCap, and their AND — and makes only those four
-booleans publicly decryptable, exactly like the sum-check. The policy is
+every salary <= perEmployeeCap, and their AND — and makes the three policy
+result booleans plus their combined boolean publicly decryptable, like the
+sum-check. The policy is
 snapshotted into the run at funding time and frozen while a run is pending
 or active. Honest limit: compliance proves the run against the employer's
 stated policy; a trivial policy proves little, which is why the policy
@@ -129,7 +120,8 @@ also check `runState` is Active or Completed. Thresholds are literal:
 any positive total/salary; 0 minimum wage passes vacuously), so set all
 three. This 22 Dec compliance run is on the Historical Proof compliance
 vault; the same compliance capability is live on the Official Current cPAY
-vault (Phase 3, 4/4 publicly verified booleans).
+vault (Phase 3: three policy checks plus combined boolean publicly
+verified).
 
 ## Confidential Salary Analytics + Privacy Transparency (22 Dec 2026)
 
@@ -241,7 +233,7 @@ Employer ──wrap USDCMock→cUSDCMock──▶ PayrollVault (BSC testnet, Zam
    │                                     │  ebool sum-check (public-decryptable)
 Employee ─ claim(runId) ────────────────▶│  confidentialTransfer(salary)
    └─ decrypt own salary (EIP-712 permit, ACL-checked by KMS/relayer)
-Auditor ── decrypt run total only (grantAuditor; never individual salaries)
+Auditor ── decrypt run total + eligible analytics (never individual salaries)
 Anyone ─── public-decrypt sum-check, relay finalizeRun(cleartext, KMS proof)
 ```
 
@@ -249,9 +241,8 @@ Anyone ─── public-decrypt sum-check, relay finalizeRun(cleartext, KMS proo
   `@fhevm/solidity` 0.14.9, solc 0.8.27): `PayrollVault.sol` — roster,
   encrypted salaries, run lifecycle, sum-check finalize with KMS proof,
   ERC-7984 payouts, auditor selective disclosure.
-  *Note: contract sources are being added to this repo after stripping the
-  embedded template clone's git metadata; until then the deployed bytecode
-  and `frontend-abi.json` are the public reference.*
+  Contract sources are in [`contracts/src/`](contracts/src/); deployed
+  bytecode/ABI artifacts and version manifests are in `artifacts/`.
 - **Confidential token**: official Zama wrapper, not our own — there is no
   cUSDT wrapper on BSC testnet, so we use Zama's official test pair as-is:
 
@@ -390,23 +381,26 @@ Confidential is not anonymous (a point the Zama team stressed at the
 22 Dec 2026 BNB workshop): addresses, timing, and called functions stay
 public; only values are hidden. That is what makes the design
 compliance-friendly — an auditor can be granted decryption of the run
-total handle alone, never of individual salary handles.
+total and eligible analytics handles, never individual salary handles.
 Demo mode in the frontend simulates ciphertext handles locally and labels
 them as simulated; live mode talks to the real contracts. The browser-wallet
-live path uses the same SDK config proven by the Node E2E run, but has not
-yet been exercised from a real browser wallet. GitHub Pages cannot set
+live path uses the same SDK config proven by the Node E2E run. Owner
+real-device QA on Android Chrome + Rabby passed D01–D12 and, after the RC-A
+Final Pages deployment, F01–F10. GitHub Pages cannot set
 COOP/COEP headers (verified 16 Dec 2026: no such headers served,
 `crossOriginIsolated === false`, no SharedArrayBuffer), so WASM runs
 single-threaded on the public demo; demo mode is unaffected and verified
 working there (employee decrypt 2,500, auditor total 6,000, no console
 errors). Live-mode SDK encryption from a browser wallet on Pages is
-therefore slower/untested, not blocked by design.
+therefore slower than a cross-origin-isolated deployment; the tested owner
+device flow passed within that constraint.
 
 ## Judging criteria mapping (Zama track)
 
 - **Use case**: payroll breaks if public — confidentiality unlocks it.
 - **Confidentiality design**: ACL matrix above; selective disclosure per
-  party (employee own salary, auditor total only, public match boolean).
+  party (employee own salary, authorized auditor total/eligible analytics, public
+  funding/policy booleans).
 - **Functionality**: full lifecycle live on BSC testnet with tx proof
   ([E2E_LIVE.md](E2E_LIVE.md)), including a denied cross-decryption.
 - **UX**: three role panels; employee sees one number — theirs; amounts
@@ -547,7 +541,7 @@ What the session confirmed for SealedPay's design:
   with an explicit warning to verify AI output and audit before mainnet.
 
 Two SealedPay questions were asked in the workshop chat (multi-role ACL
-best practices for employee-own-salary vs auditor-total-only, and
+best practices for employee-own-salary vs selective auditor disclosure, and
 documentation/testing expectations for mainnet readiness) but were not
 picked in the live Q&A; follow-up route is the Zama community forum or support@zama.ai. The recording and demo repo
 were promised for later publication; no specific URLs were shared live.
@@ -565,8 +559,10 @@ were promised for later publication; no specific URLs were shared live.
 - [x] Contract sources pushed
 - [x] GitHub Pages demo live + public verification (16 Dec 2026)
 - [x] Workshop Zama 22 Dec 2026 17:00 WIB — attended live (see notes below)
-- [x] X thread, HackQuest submission on the Zama track; 40-second demo video (`SealedPay-demo.mp4`, animated UI mock, music only) illustrating encrypted salaries, auditor-only total, compliance and testnet proofs
-  (submitted 16 Dec 2026, editable until 15 Jan 2027 23:59 UTC)
+- [x] HackQuest submission on the Zama track (submitted 16 Dec 2026,
+  editable until 15 Jan 2027 23:59 UTC)
+- [x] Historical 40-second animated UI mock (`SealedPay-demo.mp4`, music only)
+  retained as an early asset, not the final judge demo
 
 
 ## Getting tBNB (gas)

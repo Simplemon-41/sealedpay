@@ -1,5 +1,13 @@
 # SealedPay Phase 5.8 — Targeted Playground/Proofs Mobile LCP Optimization
 
+> **Deployment update — 24 December 2026.** The exact RC-A Final build described
+> below, frontend code `588a41a`, was subsequently deployed to GitHub Pages as
+> `7c01856`. Owner Android Chrome + Rabby F01–F10 post-deployment retest
+> passed, and the release entered feature freeze. The deployed frontend code is
+> tagged `deployed-frontend-588a41a`. The original pre-deployment report is
+> preserved below; its “LOCAL ONLY, NOT DEPLOYED” status and next-approval
+> section are historical and superseded by this addendum.
+
 **Status: LOCAL ONLY, NOT DEPLOYED.** Branch `phase58-rc-a-final` from RC-A
 head `8f490c1` (code `ac439d7`). Production remains Pages `065a565`
 (rollback baseline). RC-B untouched/frozen. No push, preview, tunnel,
