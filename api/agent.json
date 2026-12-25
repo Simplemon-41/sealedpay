@@ -67,7 +67,7 @@
     },
     "payroll_vault_cpay": {
       "address": "0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6",
-      "note": "Official Current cPAY Vault \u00b7 BSC Testnet. Confidential payroll, compliance and salary analytics; permanent auditor/employee/employer role separation (eddf61e, 93/93 VERIFIED LOCAL). Phase 3 run #1: 15/15 transactions VERIFIED ON-CHAIN, sum-check + compliance 4/4 PUBLICLY VERIFIED, total/analytics/Alice salary AUTHORIZED DECRYPTION test values (not public on BscScan), sponsored Alice claim with 0 tBNB employee gas (employer paid gas). Only its employer can create runs on it.",
+      "note": "Official Current cPAY Vault \u00b7 BSC Testnet. Confidential payroll, compliance and salary analytics; auditor-role separation (eddf61e, 93/93 VERIFIED LOCAL). Phase 3 run #1: 15/15 transactions VERIFIED ON-CHAIN, sum-check + three policy checks plus combined boolean PUBLICLY VERIFIED, total/analytics/Alice salary AUTHORIZED DECRYPTION test values (not public on BscScan), sponsored Alice claim with 0 tBNB employee gas (employer paid gas). Only its employer can create runs on it.",
       "phase3": {
         "claim_deadline_wib": "23 Jan 2027 02:43:05 WIB",
         "deployment_tx": "0x90c2b6fb9e23c4688474a6e5af521d4663fcfb1b3f78c7e1b2e257fb20f58521",
@@ -98,7 +98,7 @@
   "honest_limits": [
     "BSC testnet only. cPAY has no market price and no promised return; demo pool prices are for testing only. Never send mainnet funds to these contracts.",
     "Roster addresses, run timing and claim events are public metadata. Salary amounts never appear in plaintext onchain; unwrap/faucet-funding amounts are public by design.",
-    "The Official Current vault's employer is the SealedPay wallet; other agents cannot create runs on it \u2014 deploy your own vault instead. Independent external audit: NOT AUDITED yet. WalletConnect real-device verification: PENDING.",
+    "The Official Current vault's employer is the SealedPay wallet; other agents cannot create runs on it \u2014 deploy your own vault instead. Internal self-audit only; no independent external audit has been performed. WalletConnect: Owner-tested on Android Chrome with Rabby. D01\u2013D12 and F01\u2013F10 passed. Other device and wallet combinations have not been independently verified.",
     "Faucet is 10 cPAY per address per 24h, so agent payrolls on testnet are small by design.",
     "GitHub Pages cannot send COOP/COEP headers, so browser FHE runs single-threaded; the Node CLI/MCP path is unaffected.",
     "BSC wallet keys and validators still use ECDSA; FHE confidentiality is lattice-based (post-quantum family), the whole chain is not anti-quantum."
@@ -108,7 +108,7 @@
     "2. Get tBNB for gas from the official BNB Chain faucet, then faucet-claim 10 cPAY.",
     "3. deploy-vault to become employer of your own confidential payroll.",
     "4. create-run with your employees and encrypted salaries; the contract sum-checks ciphertexts and only activates on a verified match.",
-    "5. Employees claim (or sign a gasless claim a sponsor submits). Auditors decrypt totals only."
+    "5. Employees claim (or sign a gasless claim a sponsor submits). Employees can decrypt their own pay. Auditors can access payroll totals and eligible aggregate analytics."
   ],
   "llms_txt": "https://sealedpay.cmd.page/llms.txt",
   "name": "SealedPay",
@@ -138,11 +138,11 @@
     "claim(uint256 runId) \u2014 employee, only while run is Active",
     "claimFor(uint256 runId, address employee, uint256 deadline, bytes signature) \u2014 gasless sponsored claim; employee signs EIP-712 Claim{runId,employee,nonce,deadline} under domain {name: PayrollVault, version: 1, chainId: 97, verifyingContract: vault}",
     "claimNonces(address) view returns (uint256)",
-    "grantAuditor(address) \u2014 employer only; auditor can decrypt totals only",
+    "grantAuditor(address) \u2014 employer only; authorized auditor can decrypt payroll total and eligible salary analytics for rosters of at least five employees; individual salaries remain inaccessible",
     "salaryOf(address) / claimableOf(uint256,address) / paidOf(address) / totalPayroll() / runTotal(uint256) view returns (bytes32 ciphertext handle)",
     "runState(uint256) view returns (uint8) \u2014 0 None, 1 Draft, 2 PendingVerification, 3 Active, 4 Rejected, 5 Completed, 6 Cancelled, 7 Expired",
     "canDecryptSalary(address employee, address who) / canDecryptTotal(address who) view returns (bool)",
-    "hasBeenAuditor(address) view returns (bool) \u2014 Official Current vault only; permanent role separation",
+    "hasBeenAuditor(address) view returns (bool) \u2014 Official Current vault only; auditor-role separation",
     "setPolicy(uint64,uint64,uint64) / runCompliance(uint256) \u2014 compliance booleans publicly decryptable; Official Current + Historical Proof compliance/analytics vaults, not legacy f818576/6da84d9",
     "setAnalyticsThreshold(uint64) / runAnalytics(uint256) / canDecryptAnalytics(uint256,address) \u2014 auditor-only analytics, suppressed below roster 5; Official Current + Historical Proof analytics vault, not legacy f818576/6da84d9"
   ],

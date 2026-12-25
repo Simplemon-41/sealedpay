@@ -3,9 +3,13 @@
 > Confidential payroll on BNB Chain with encrypted salaries, verifiable
 > budget checks, and selective disclosure for auditors. The contract
 > sum-checks ciphertexts it cannot read; each employee decrypts only their
-> own pay; an independent auditor decrypts only total/analytics. BSC testnet
-> (chain 97), Zama track of the BNB Privacy Hackathon. Independent external
-> audit: NOT AUDITED yet. WalletConnect real-device: PENDING.
+> own pay; the authorized auditor can decrypt the payroll total and eligible
+> salary analytics for rosters of at least five employees. Individual salaries
+> remain inaccessible to the auditor. BSC testnet (chain 97), Zama track of
+> the BNB Privacy Hackathon. Internal self-audit only; no independent external
+> audit has been performed. WalletConnect: Owner-tested on Android Chrome with
+> Rabby. D01–D12 and F01–F10 passed. Other device and wallet combinations have
+> not been independently verified.
 
 Machine-readable manifest: https://sealedpay.cmd.page/api/agent.json
 (same file at /.well-known/agent.json)
@@ -34,10 +38,10 @@ Agent SDK + CLI + MCP: https://github.com/Simplemon-41/sealedpay/tree/main/packa
   Encrypted balances: balanceOf reverts by design; use
   confidentialBalanceOf(address) handle + Zama EIP-712 decryption permit.
 - Official Current PayrollVault(cPAY) (eddf61e, compliance + analytics +
-  permanent role separation, 93/93, Phase 3 E2E 15/15):
+  auditor-role separation, 93/93, Phase 3 E2E 15/15):
   0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6
   Confidential payroll, compliance and salary analytics. Sum-check +
-  compliance 4/4 PUBLICLY VERIFIED; total/analytics/Alice salary are
+  three policy checks plus combined boolean PUBLICLY VERIFIED; total/analytics/Alice salary are
   AUTHORIZED DECRYPTION test values, not public on BscScan. Sponsored Alice
   claim: employee gas paid 0 tBNB, employer paid gas.
   (only its employer can create runs; agents deploy their own vault)
