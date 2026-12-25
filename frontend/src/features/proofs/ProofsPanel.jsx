@@ -135,7 +135,7 @@ export default function ProofsPanel() {
           </li>
           <Row label="Confidential funding" value="Verified — VERIFIED ON-CHAIN receipt + funded handle bound by sum-check" mono={false} />
           <Row label="Sum-check" value="PASS — PUBLICLY VERIFIED boolean" mono={false} />
-          <Row label="Compliance (min wage / budget / cap / all)" value="4/4 PASS — PUBLICLY VERIFIED booleans" mono={false} />
+          <Row label="Compliance (min wage / budget / cap / combined)" value="Three policy checks + combined boolean PASS — PUBLICLY VERIFIED" mono={false} />
           <Row label="Salary analytics" value="Verified — AUTHORIZED DECRYPTION by auditor only (roster ≥ 5)" mono={false} />
           <Row label="Employee claim" value="Successful — Alice sponsored claim, VERIFIED ON-CHAIN receipt" mono={false} />
           <Row label="Employee gas paid" value={`${PHASE3_PROOF.employeeGasPaid} (sponsored Alice claim; employer paid gas)`} mono={false} />
@@ -157,7 +157,7 @@ export default function ProofsPanel() {
       <Card title="Verification Center — Official Current vs Legacy vs Historical Proof" icon={BadgeCheck}>
         <p className="text-sm leading-relaxed text-slate-300">
           Default Live cPAY in this release is the <b>Official Current</b> vault (eddf61e, compliance +
-          analytics + permanent role separation). The former cPAY vault stays reachable only by explicit
+          analytics + auditor-role separation). The former cPAY vault stays reachable only by explicit
           legacy deep link; cUSDCMock stays Official Legacy at the same address. Dedicated analytics /
           compliance vaults are <b>Historical Proof</b>, and the first run vault is <b>Example Only</b>.
           Nothing below mixes those categories.
@@ -175,7 +175,7 @@ export default function ProofsPanel() {
           <Row label="VERIFIED LOCAL · Coverage" value={`lines ${VERIFICATION.currentVersion.coverage.lines} · statements ${VERIFICATION.currentVersion.coverage.statements} · branches ${VERIFICATION.currentVersion.coverage.branches} · functions ${VERIFICATION.currentVersion.coverage.functions}`} mono={false} />
           <Row label="VERIFIED LOCAL · Gas snapshot + artifact drift" value={`${VERIFICATION.currentVersion.gasSnapshot.entries} gas entries · legacy ABI 88 / current ABI 92 · drift negative controls 5/5`} href="https://github.com/Simplemon-41/sealedpay/blob/main/artifacts/payroll-vault/manifest.json" mono={false} />
           <Row label="VERIFIED LOCAL · Frontend state tests" value={`WalletConnect ${VERIFICATION.frontendTests.walletConnectState} · vault validation ${VERIFICATION.frontendTests.vaultValidationMock} · gas/checkpoint ${VERIFICATION.frontendTests.gasCheckpoint} · cutover tests local`} mono={false} />
-          <Row label="PENDING · WalletConnect real device" value="QR/deep-link on a physical phone still needs owner verification" mono={false} />
+          <Row label="VERIFIED BY OWNER · WalletConnect real device" value="Android Chrome + Rabby. D01–D12 passed on the hotfix release. F01–F10 passed on the RC-A Final release." mono={false} />
           <Row label="Independent audit" value="NOT AUDITED — internal self-audit only; external audit required before mainnet" mono={false} />
           <Row label="CI" value="Not active for contract tests — docs/ci-tests.yml ready, not enabled; no CI claim" href="https://github.com/Simplemon-41/sealedpay/blob/main/docs/ci-tests.yml" mono={false} />
           <Row label="Legacy cPAY deep link" value="?mode=live&vault=legacy-cpay stays on the Legacy vault; switching clears decrypted state and revalidates" href={`${menuUrl('employer')}?mode=live&vault=legacy-cpay`} mono={false} />

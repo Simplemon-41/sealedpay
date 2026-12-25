@@ -153,20 +153,20 @@
     "aliceSalaryAndAuditorTotalAnalytics": "AUTHORIZED DECRYPTION (test payroll values; not public on BscScan)",
     "analyticsSuppressionBelowFive": "VERIFIED LOCAL",
     "auditorSeparation": "VERIFIED ON-CHAIN on Official Current cPAY vault; not enforced on legacy vaults",
-    "ci": "Not active \u2014 workflow file ready in docs/ci-tests.yml, not enabled; no CI claim. GitHub Pages source is legacy gh-pages branch; Phase 4 deployed exact QA dist as gh-pages e69ebe3.",
+    "ci": "Not active \u2014 workflow file ready in docs/ci-tests.yml, not enabled; no CI claim. GitHub Pages deployment branch is gh-pages; RC-A Final frontend source 588a41a (tag deployed-frontend-588a41a) was deployed 24 Dec 2026 as Pages 7c01856; documentation main bff53e0.",
     "contractTests93": "93/93 VERIFIED LOCAL",
     "currentDeploymentReceiptsAclRun": "VERIFIED ON-CHAIN",
-    "frontendCutover": "DEPLOYED Phase 4 \u2014 gh-pages e69ebe38dd0645ba54b88e6e28e849f14f57edab, live bundle assets/index-S92UyMFv.js SHA-256 831f126e032adf73e9a2b6635b4a7fcb3d412fac346381369df325c607482500, production verification PASS, rollback not used",
+    "frontendCutover": "DEPLOYED RC-A Final 24 Dec 2026 \u2014 frontend source 588a41a, tag deployed-frontend-588a41a, GitHub Pages 7c01856, live bundle assets/index-a1eCUztA.js (898340 bytes) SHA-256 ad376e455ac4163909c3c9678aa05d2cc677afdd7e17ee3ee0fe322374aba863, documentation main bff53e0, owner F01\u2013F10 PASS, rollback not used",
     "independentAudit": "NOT AUDITED \u2014 internal self-audit only; external audit required before mainnet",
     "legacyAnalyticsTests73": "73/73 VERIFIED LOCAL (Historical Proof 61a795b)",
     "sumCheckAndCompliance": "PUBLICLY VERIFIED (booleans only)",
-    "walletConnectRealDevice": "PENDING owner verification"
+    "walletConnectRealDevice": "Owner-tested on Android Chrome with Rabby. D01\u2013D12 and F01\u2013F10 passed. Other device and wallet combinations have not been independently verified."
   },
   "frontendTests": {
     "artifactDrift": "5/5",
     "cutover": "see frontend/scripts/test-cutover.mjs",
     "gasCheckpoint": "8/8",
-    "note": "Mock/simulated/local tests only; Phase 4 cutover itself signs nothing and sends no blockchain transaction. WalletConnect real-device QR/deep-link remains PENDING owner verification.",
+    "note": "Mock/simulated/local tests only; website label correction signs nothing and sends no blockchain transaction. Owner-tested on Android Chrome with Rabby. D01\u2013D12 and F01\u2013F10 passed. Other device and wallet combinations have not been independently verified.",
     "vaultValidationMock": "16/16",
     "walletConnectState": "12/12"
   },
