@@ -4,10 +4,16 @@
 
 **Private salaries. Verifiable payroll.**
 
-Conventional on-chain payroll can expose individual salaries and compensation
-patterns. SealedPay lets companies pay employees confidentially while proving
-payroll is correctly funded and follows declared salary policies, without
-exposing individual salaries.
+Conventional on-chain payroll can expose individual salaries and
+compensation patterns. SealedPay uses Zama Fully Homomorphic Encryption
+(FHE) on BNB Smart Chain Testnet to process confidential payroll,
+enforce funding equality, and evaluate configured payroll policies
+without publicly revealing individual salaries.
+
+**BNB Privacy Hackathon · Zama Track**
+
+[▶ Watch the official demo (2:57)](https://youtu.be/NeNzCOv0ajI)
+· [Read the official X thread](https://x.com/mindamin98/status/2137701862413611431)
 
 **Try the interactive demo (simulated, no wallet):**
 [Privacy Playground](https://sealedpay.cmd.page/playground/)
@@ -33,14 +39,29 @@ combined boolean. Alice received 1,000 cPAY through a sponsored claim and paid
 
 Official Current vault:
 [`0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6`](https://testnet.bscscan.com/address/0xdC7B8ad6a16d2503732a7Fe05fD0f78CEC9eCea6).
-Contract source `eddf61e`; deployed frontend code is tagged
-[`deployed-frontend-588a41a`](https://github.com/Simplemon-41/sealedpay/tree/deployed-frontend-588a41a);
-GitHub Pages deployment `7c01856`. Owner Android Chrome + Rabby QA D01–D12 and
-F01–F10 passed. Reproduce with `cd contracts && forge test`.
+Contract source `eddf61e`.
 
-Confidential is not anonymous: addresses, timing, run state, claim events, and
-policy thresholds are public. Policy checks prove declared rules, not legal
-compliance. Internal self-audit only; no independent external audit has been
+Current deployed frontend source:
+[`c4f8bc2`](https://github.com/Simplemon-41/sealedpay/tree/c4f8bc2f8bcf4135ec20943c69078c3cdc766a9f).
+
+GitHub Pages deployment:
+[`3362b61`](https://github.com/Simplemon-41/sealedpay/commit/3362b61326a26e968a60f5dc874af21766bcbe58).
+
+Historical RC-A Final source:
+[`deployed-frontend-588a41a`](https://github.com/Simplemon-41/sealedpay/tree/deployed-frontend-588a41a).
+
+Owner device QA passed on Android Chrome with Rabby (D01–D12 and F01–F10).
+
+Reproduce contract tests with `cd contracts && forge test`.
+
+Confidentiality does not provide anonymity. Addresses, timing, run
+state, claim events, and policy thresholds remain public.
+
+Funding equality gates finalization. The three configured payroll
+policy checks and their combined result are informational and do not
+block finalization. They do not constitute legal certification.
+
+Internal self-audit only. No independent external audit has been
 performed. CI is inactive.
 
 ## Detailed documentation
@@ -129,8 +150,8 @@ Aggregates computed on ciphertexts at `fundRun`: average salary, count of
 salaries strictly above a public threshold, and remaining budget
 (`budgetCap - total`, floored at zero). **Auditor-only** — the employer and
 employees get no decrypt grant — and **suppressed below a minimum group of
-5 employees** (encrypted zeros, vault-only ACL) so small teams cannot be
-re-identified from aggregates. The Privacy Transparency Panel on the
+5 employees** (encrypted zeros, vault-only ACL)
+to reduce the risk of inferring individual salaries from small-group aggregates. The Privacy Transparency Panel on the
 [compliance page](https://sealedpay.cmd.page/compliance/) shows, in one
 place, what each role can and cannot decrypt, the public policy, the
 compliance booleans, and the analytics availability — checkable live
@@ -144,10 +165,10 @@ threshold, 5,000 budget remaining; employer/employee analytics ACL false.
 Evidence: `analytics-state.json`, reproduce with
 `frontend/scripts/e2e-analytics.mjs`.
 
-Unlike payroll tools that hide amounts behind a trusted intermediary or a
-private ledger, SealedPay's compliance and analytics are evaluated by the
-contract on FHE ciphertexts and verified against public booleans and ACL
-grants onchain — nobody, including us, holds a plaintext copy to leak.
+SealedPay evaluates payroll policies and eligible analytics on FHE
+ciphertexts. Public verification results and on-chain ACL grants
+support selective disclosure. Employers know the salary amounts
+they enter, and authorized users can decrypt permitted values.
 
 ## cPAY, gasless claims, and swap (16 Dec 2026)
 
@@ -389,9 +410,9 @@ real-device QA on Android Chrome + Rabby passed D01–D12 and, after the RC-A
 Final Pages deployment, F01–F10. GitHub Pages cannot set
 COOP/COEP headers (verified 16 Dec 2026: no such headers served,
 `crossOriginIsolated === false`, no SharedArrayBuffer), so WASM runs
-single-threaded on the public demo; demo mode is unaffected and verified
-working there (employee decrypt 2,500, auditor total 6,000, no console
-errors). Live-mode SDK encryption from a browser wallet on Pages is
+single-threaded on the public demo. The current simulated Playground
+uses Alice 2,000 and Bob 4,000 for a total of 6,000 cPAY.
+Live-mode SDK encryption from a browser wallet on Pages is
 therefore slower than a cross-origin-isolated deployment; the tested owner
 device flow passed within that constraint.
 
